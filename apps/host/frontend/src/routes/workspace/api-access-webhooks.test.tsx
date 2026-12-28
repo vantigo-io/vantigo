@@ -59,6 +59,7 @@ const endpoint = (overrides: Partial<WebhookEndpoint> = {}): WebhookEndpoint => 
   ...overrides,
 });
 
+// Not a real secret: a made-up fixture that decodes to "secret-secret-…".
 const secret = "whsec_c2VjcmV0LXNlY3JldC1zZWNyZXQtc2VjcmV0LXNlY3I=";
 
 const renderTab = async (archived = false) => {
