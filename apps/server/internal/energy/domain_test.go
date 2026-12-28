@@ -15,7 +15,7 @@ import (
 // decode either an infinity or a NaN; that is exactly why only a direct test
 // can hold the behaviour. Mirrors products' own copy in pricing_test.go,
 // including its finding that NaN is *not* unstorable: Postgres numeric has
-// its own NaN, so only the two infinities fail to scan.
+// its own NaN.
 func TestNumericFromFloat_RejectsUnstorableValues(t *testing.T) {
 	t.Parallel()
 	for _, v := range []float64{math.Inf(1), math.Inf(-1)} {

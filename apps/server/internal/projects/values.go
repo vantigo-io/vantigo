@@ -3,6 +3,7 @@ package projects
 import (
 	"context"
 	"fmt"
+	"math"
 	"regexp"
 	"slices"
 	"strconv"
@@ -568,11 +569,14 @@ func dateFromPgtype(d pgtype.Date) *openapi_types.Date {
 // scale does the rounding rather than Go — the same conversion products
 // makes for its prices.
 //
-// Scan's error is returned rather than discarded: it can only fire for an
-// infinity, which encoding/json refuses to decode, so nothing reachable from
-// a request produces one today. Discarding it would store a silent SQL NULL
-// for a number the caller actually sent.
+// An infinity is refused here: pgtype scans one without error, though
+// encoding/json refuses to decode one, so nothing reachable from a request
+// produces it today. Scan's own error is returned rather than discarded, which
+// would store a silent SQL NULL for a number the caller actually sent.
 func numericFromFloat(v float64) (pgtype.Numeric, error) {
+	if math.IsInf(v, 0) {
+		return pgtype.Numeric{}, fmt.Errorf("projects: %v is not a storable decimal", v)
+	}
 	var n pgtype.Numeric
 	if err := n.Scan(strconv.FormatFloat(v, 'f', -1, 64)); err != nil {
 		return pgtype.Numeric{}, fmt.Errorf("projects: %v is not a storable decimal: %w", v, err)

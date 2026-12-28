@@ -5,4 +5,12 @@ output: internal/apicommon/gen/api.gen.go
 generate:
   models: true
 output-options:
+  # An optional field that is unset stays off the wire, nullable or not.
+  # oapi-codegen 2.9 would otherwise write every nullable one as null. A field
+  # that is always written names its json tag in the contract, with
+  # x-oapi-codegen-extra-tags.
+  struct-tags:
+    tags:
+      - name: json
+        template: '{{.FieldName}}{{if or .OmitEmpty .IsOptional}},omitempty{{end}}{{if .OmitZero}},omitzero{{end}}'
   skip-prune: true

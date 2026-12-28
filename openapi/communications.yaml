@@ -123,7 +123,8 @@ components:
                         $ref: '#/components/schemas/ChannelEndpointResponse'
                     nullable: true
                     type: array
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: endpoints
                 key:
                     description: A channel's provider value, smtp, a mailbox provider (`entra`, `google`) or a messenger provider (`meta`).
                     type: string
@@ -139,7 +140,8 @@ components:
                 type:
                     description: The channel type the provider serves, email (smtp and the mailbox providers) or messenger. Always answered; optional in the schema only because the recorded exchanges predate it.
                     type: string
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: type
                 warning:
                     description: tenant_wide while the provider's grant reaches every mailbox in the tenant; null otherwise.
                     nullable: true
@@ -227,7 +229,8 @@ components:
                         - onClose
                         - folder
                     type: object
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: mailbox
                 provider:
                     type: string
                 settings:
@@ -271,7 +274,8 @@ components:
                         - error
                         - lastSyncedAt
                     type: object
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: sync
                 type:
                     description: The channel's type, email or messenger. A messenger channel's address is its Page's id and its provider the key of a messenger provider (`meta`); its defaults, the default channel of the type, are kept per type.
                     type: string
@@ -451,7 +455,8 @@ components:
                         - $ref: '#/components/schemas/ReplyWindow'
                     description: The reply window, null when the channel has none (e-mail).
                     nullable: true
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: window
             required:
                 - subject
                 - html
@@ -482,29 +487,34 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/ConversationCapabilities'
                     description: What a message on the conversation's channel may carry, whatever the channel's type, so a caller (an agent) never branches on it. Always answered; optional in the schema only because the recorded exchanges predate it.
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: capabilities
                 channelAddress:
                     description: The email address of the conversation's channel. Always answered; optional in the schema only because the recorded exchanges predate it.
                     type: string
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: channelAddress
                 channelDisplayName:
                     description: The display name of the conversation's channel, or null when unset. Always answered; optional in the schema only because the recorded exchanges predate it.
                     nullable: true
                     type: string
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: channelDisplayName
                 channelId:
                     format: uuid
                     type: string
                 channelType:
                     description: The type of the conversation's channel, email or messenger; the thread and the composer render by it. Always answered; optional in the schema only because the recorded exchanges predate it.
                     type: string
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: channelType
                 componentLimits:
                     allOf:
                         - $ref: '#/components/schemas/MessageComponentLimits'
                     description: What a message on the conversation's channel may carry beside its text, and its text limit; null when the channel takes no components (every e-mail channel). Always answered; optional in the schema only because the recorded exchanges predate it.
                     nullable: true
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: componentLimits
                 createdAt:
                     format: date-time
                     type: string
@@ -530,13 +540,15 @@ components:
                     format: int64
                     nullable: true
                     type: integer
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: maxAttachmentBytes
                 maxMessageBytes:
                     description: The largest message the conversation's channel sends, in bytes of MIME (a mailbox provider's, `entra` or `google`); null for SMTP. Always answered; optional in the schema only because the recorded exchanges predate it.
                     format: int64
                     nullable: true
                     type: integer
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: maxMessageBytes
                 messages:
                     items:
                         properties:
@@ -565,7 +577,8 @@ components:
                                         role:
                                             description: file, or card for the image of one of the message's cards, which the thread shows in the carousel and not among the files. Always answered; optional in the schema only because the recorded exchanges predate it.
                                             type: string
-                                            x-omitempty: false
+                                            x-oapi-codegen-extra-tags:
+                                                json: role
                                         scanStatus:
                                             type: string
                                         sizeBytes:
@@ -589,7 +602,8 @@ components:
                                     - $ref: '#/components/schemas/MessageAnswer'
                                 description: The answer an inbound message of a messenger conversation is, to an option of an earlier message; null for any other message. Always answered; optional in the schema only because the recorded exchanges predate it.
                                 nullable: true
-                                x-omitempty: false
+                                x-oapi-codegen-extra-tags:
+                                    json: answerTo
                             authorUserId:
                                 format: uuid
                                 nullable: true
@@ -597,13 +611,15 @@ components:
                             autoSubmitted:
                                 description: An inbound message an automatic system sent — an out-of-office answer, a bounce, a list — by its Auto-Submitted, X-Auto-Response-Suppress, Precedence or X-Autoreply header. Always answered; optional in the schema only because the recorded exchanges predate it.
                                 type: boolean
-                                x-omitempty: false
+                                x-oapi-codegen-extra-tags:
+                                    json: autoSubmitted
                             components:
                                 allOf:
                                     - $ref: '#/components/schemas/MessageComponents'
                                 description: What the message carries beside its text — answer options, a request for an e-mail address, cards; null for a message with none, every e-mail message and every message from before components. Always answered; optional in the schema only because the recorded exchanges predate it.
                                 nullable: true
-                                x-omitempty: false
+                                x-oapi-codegen-extra-tags:
+                                    json: components
                             createdAt:
                                 format: date-time
                                 type: string
@@ -644,17 +660,20 @@ components:
                             echo:
                                 description: An outbound message sent from the platform itself — Meta Business Suite, say — and imported into the thread; the thread marks it. Always answered; optional in the schema only because the recorded exchanges predate it.
                                 type: boolean
-                                x-omitempty: false
+                                x-oapi-codegen-extra-tags:
+                                    json: echo
                             fromAddress:
                                 description: The sender's personal directory email address when sendAs is personal; null otherwise. Always answered; optional in the schema only because the recorded exchanges predate it.
                                 nullable: true
                                 type: string
-                                x-omitempty: false
+                                x-oapi-codegen-extra-tags:
+                                    json: fromAddress
                             fromDisplayName:
                                 description: The sender's display name when sendAs is personal; null otherwise. Always answered; optional in the schema only because the recorded exchanges predate it.
                                 nullable: true
                                 type: string
-                                x-omitempty: false
+                                x-oapi-codegen-extra-tags:
+                                    json: fromDisplayName
                             htmlBody:
                                 nullable: true
                                 type: string
@@ -693,17 +712,20 @@ components:
                                 description: Where the message as it was received — the original, RFC 5322, its HTML unsanitised — is downloaded, GET /api/v1/communications/messages/{id}/raw; null when Vantigo keeps no original (every message but an inbound one). Always answered; optional in the schema only because the recorded exchanges predate it.
                                 nullable: true
                                 type: string
-                                x-omitempty: false
+                                x-oapi-codegen-extra-tags:
+                                    json: rawDownloadPath
                             replyToAddress:
                                 description: The conversation channel's Reply-To address when sendAs is personal; null otherwise. Always answered; optional in the schema only because the recorded exchanges predate it.
                                 nullable: true
                                 type: string
-                                x-omitempty: false
+                                x-oapi-codegen-extra-tags:
+                                    json: replyToAddress
                             sendAs:
                                 description: Whether an outbound message was sent from the channel mailbox (channel) or the author's own connected address (personal). Always answered; optional in the schema only because the recorded exchanges predate it.
                                 nullable: true
                                 type: string
-                                x-omitempty: false
+                                x-oapi-codegen-extra-tags:
+                                    json: sendAs
                             subject:
                                 nullable: true
                                 type: string
@@ -713,7 +735,8 @@ components:
                             unreadable:
                                 description: An inbound message Vantigo could not read; its text says so and its original is downloadable. Always answered; optional in the schema only because the recorded exchanges predate it.
                                 type: boolean
-                                x-omitempty: false
+                                x-oapi-codegen-extra-tags:
+                                    json: unreadable
                         required:
                             - id
                             - direction
@@ -762,18 +785,21 @@ components:
                         - $ref: '#/components/schemas/MessengerLink'
                     description: The participant of a messenger conversation and its contact link; null for an e-mail conversation.
                     nullable: true
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: messengerLink
                 personalSender:
                     allOf:
                         - $ref: '#/components/schemas/PersonalSenderResponse'
                     description: Whether the caller can send from their own connected address, through a personal mailbox provider, in this conversation's composer. Always answered; optional in the schema only because the recorded exchanges predate it.
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: personalSender
                 replyWindow:
                     allOf:
                         - $ref: '#/components/schemas/ReplyWindow'
                     description: Whether a reply may be sent in a messenger conversation now, by the participant's newest message; null for an e-mail conversation. Always answered; optional in the schema only because the recorded exchanges predate it.
                     nullable: true
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: replyWindow
                 replyRecipients:
                     description: 'Who a reply answers, from the latest inbound message with a sender: replyTo is its sender and canReply whether there is one; replyAllCc the participants its Cc named — without the channel''s own address and the sender, distinct by address in any case, at most 100 — and canReplyAll whether there are any.'
                     properties:
@@ -892,7 +918,8 @@ components:
                 channelType:
                     description: The type of the conversation's channel, email or messenger; the inbox shows its icon. Always answered; optional in the schema only because the recorded exchanges predate it.
                     type: string
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: channelType
                 customerAssociationSource:
                     nullable: true
                     type: string

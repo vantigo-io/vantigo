@@ -348,7 +348,8 @@ components:
                     format: uuid
                     nullable: true
                     type: string
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: invitationChannel
                 revision:
                     format: int32
                     type: integer
@@ -785,7 +786,8 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/MailboxSyncProvider'
                     nullable: true
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: provider
                 detail:
                     $ref: '#/components/schemas/MailboxSyncDetail'
                 enabled:

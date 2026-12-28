@@ -2497,6 +2497,9 @@ test seam, which its fake Meta, `internal/meta/metatest`, comes in through — o
    the generated package `internal/<name>/gen`) and the two matching
    `//go:generate` lines in `apps/server/generate.go`: one oapi-codegen line and one
    `sqlc generate -f internal/<name>/sqlc.yaml`.
+   Copy an existing config whole, its `struct-tags` too: they keep an unset optional field
+   off the wire. A field that is always written, `null` included, though the schema has it
+   optional, names its tag in the contract with `x-oapi-codegen-extra-tags`.
 4. Add a `NNNNN_<name>_baseline.sql` migration owning only its own schema.
 5. Add a depguard rule set for it in `apps/server/.golangci.yml`, and add its import
    paths to every other module's deny list, so every pairwise isolation rule covers

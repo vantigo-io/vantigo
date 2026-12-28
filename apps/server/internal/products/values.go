@@ -2,6 +2,7 @@ package products
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"unicode"
@@ -218,15 +219,17 @@ func formatAmount(v float64) string {
 // products inventory §2 says Postgres's numeric(p,s) column scale is where
 // rounding happens, exactly as .NET relied on Postgres to do it.
 //
-// Scan's error is returned rather than discarded. It can only fire for an
-// infinity ("+Inf"/"-Inf"): Postgres's numeric type has a NaN of its own, so
-// Scan accepts "NaN" and the infinities are the only unstorable float64s.
-// Either way nothing reaches this from a request today, because every value
-// arrives through encoding/json, which refuses to decode a NaN or an
-// infinity. Discarding the error would store a silent SQL NULL for a number
-// the caller actually sent, so the one remaining way to reach it (a future
-// non-JSON caller) fails loudly instead.
+// An infinity is refused here: pgtype scans one without error, and a
+// numeric(p,s) column cannot hold it. Postgres's numeric type has a NaN of its
+// own, so Scan accepts "NaN". Either way nothing reaches this from a request
+// today, because every value arrives through encoding/json, which refuses to
+// decode a NaN or an infinity. Scan's own error is returned rather than
+// discarded, which would store a silent SQL NULL for a number the caller
+// actually sent.
 func numericFromFloat(v float64) (pgtype.Numeric, error) {
+	if math.IsInf(v, 0) {
+		return pgtype.Numeric{}, fmt.Errorf("products: %v is not a storable decimal", v)
+	}
 	var n pgtype.Numeric
 	if err := n.Scan(strconv.FormatFloat(v, 'f', -1, 64)); err != nil {
 		return pgtype.Numeric{}, fmt.Errorf("products: %v is not a storable decimal: %w", v, err)

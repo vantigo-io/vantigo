@@ -22,8 +22,7 @@ var pricingNow = time.Date(2026, time.August, 9, 12, 0, 0, 0, time.UTC)
 // NaN is deliberately not treated as unstorable: Postgres's numeric type has
 // its own NaN and Scan accepts "NaN", so NaN was never at risk of becoming a
 // silent NULL, and rejecting it here would invent a rule neither Postgres nor
-// .NET has. Measured, not assumed — of the three non-finite float64s only the
-// two infinities fail to scan.
+// .NET has.
 func TestNumericFromFloat_RejectsUnstorableValues(t *testing.T) {
 	t.Parallel()
 	for _, v := range []float64{math.Inf(1), math.Inf(-1)} {
