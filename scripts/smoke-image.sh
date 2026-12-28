@@ -86,7 +86,7 @@ env_args=(
 # --- migrate -------------------------------------------------------------------
 
 docker run --rm --network "$NET" "${env_args[@]}" "$IMAGE" migrate >/dev/null
-docker exec "$PG" psql -U vantigo -d vantigo -tAc "SELECT to_regclass('platform.rate_limit') IS NOT NULL" | grep -qx t ||
+grep -qx t <<<"$(docker exec "$PG" psql -U vantigo -d vantigo -tAc "SELECT to_regclass('platform.rate_limit') IS NOT NULL")" ||
   fail "migrate did not create platform.rate_limit"
 pass "migrate applies the schema"
 
@@ -136,15 +136,15 @@ pass "cross-site POST rejected"
 pass "foreign Host rejected"
 
 [ "$(status "$base/api/v1/identity/system/status")" = 200 ] || fail "identity system/status is not 200"
-curl -fsS "$base/api/v1/identity/system/status" | grep -q '"maintenance":false' || fail "identity system/status has no maintenance:false"
+grep -q '"maintenance":false' <<<"$(curl -fsS "$base/api/v1/identity/system/status")" || fail "identity system/status has no maintenance:false"
 pass "identity system/status"
 
 [ "$(status "$base/api/v1/identity/session")" = 401 ] || fail "identity session is not 401 without a cookie"
-curl -s "$base/api/v1/identity/session" | grep -q unauthenticated || fail "identity session 401 body has no unauthenticated"
+grep -q unauthenticated <<<"$(curl -s "$base/api/v1/identity/session")" || fail "identity session 401 body has no unauthenticated"
 pass "identity session demands authentication"
 
 [ "$(status "$base/api/v1/identity/bootstrap-status")" = 200 ] || fail "identity bootstrap-status is not 200"
-curl -fsS "$base/api/v1/identity/bootstrap-status" | grep -q '"available":true' || fail "identity bootstrap-status has no available:true"
+grep -q '"available":true' <<<"$(curl -fsS "$base/api/v1/identity/bootstrap-status")" || fail "identity bootstrap-status has no available:true"
 pass "identity bootstrap-status is available"
 
 [ "$(status "$base/api/v1/customers")" = 401 ] || fail "customers is not 401 without a session"

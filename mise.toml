@@ -4,31 +4,31 @@
 # tools/toolchain was removed with the .NET tree, along with the .NET SDK pin
 # and .bun-version files it reconciled.
 [tools]
-bun = "1.4.4"
+bun = "1.5.0"
 # Astro (the documentation site) runs under Node, not Bun, and states its
 # minimum Node in its engines field; the docs CI job installs it from here.
-node = "24.22.1"
-go = "1.27.4"
+node = "26.15.1"
+go = "1.27.5"
 # Used by CI to scan container images.
-trivy = "0.76.1"
+trivy = "0.77.0"
 # Only the EHF oracle (tools/ehf, `mise run ehf:validate`) needs a JDK: Saxon
 # runs the official XSD and Schematron artefacts over the goldens. This is the
 # 21.0.12.1+1 respin, which mise's index listed as 21.0.12+101 until 2026-11-21.
-java = "temurin-21.0.12.1+1.0.LTS"
+java = "temurin-21.0.13.1+2.0.LTS"
 
 # Go server: lint, release and supply-chain tools. CI installs only the subset
 # each job needs (mise-action install_args).
-"aqua:golangci/golangci-lint" = "2.15.0"
-"aqua:goreleaser/goreleaser" = "2.19.0"
-"aqua:caarlos0/svu" = "3.4.1"
-"aqua:sigstore/cosign" = "3.1.4"
-"aqua:anchore/syft" = "1.55.0"
+"aqua:golangci/golangci-lint" = "2.16.0"
+"aqua:goreleaser/goreleaser" = "2.20.7"
+"aqua:caarlos0/svu" = "3.4.4"
+"aqua:sigstore/cosign" = "3.1.7"
+"aqua:anchore/syft" = "1.58.0"
 "aqua:rhysd/actionlint" = "1.7.12"
-"aqua:koalaman/shellcheck" = "0.11.0"
-"aqua:sqlc-dev/sqlc" = "1.31.1"
+"aqua:koalaman/shellcheck" = "0.12.0"
+"aqua:sqlc-dev/sqlc" = "1.32.0"
 # The breaking-change check on the integrator's API (lint_server). The aqua
 # registry has no oasdiff, so it comes from its GitHub releases.
-"github:oasdiff/oasdiff" = "1.38.0"
+"github:oasdiff/oasdiff" = "1.46.0"
 
 # ─── Go server tasks: `mise run <task>` ─────────────────────────────────────
 
@@ -48,7 +48,7 @@ run = "go test -count=1 ./..."
 description = "golangci-lint, govulncheck, shellcheck, actionlint, the GoReleaser config, and the schema compatibility check of the migrations this branch adds"
 run = [
   "cd apps/server && golangci-lint run",
-  "cd apps/server && go run golang.org/x/vuln/cmd/govulncheck@v1.7.0 ./...",
+  "cd apps/server && go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...",
   "shellcheck scripts/*.sh tools/ehf/*.sh tools/mva/*.sh tools/saft/*.sh",
   "actionlint",
   "goreleaser check",
