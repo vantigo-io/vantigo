@@ -312,12 +312,16 @@ func centsFromNumeric(n pgtype.Numeric) (int64, error) {
 // products make for their prices. nil stays an invalid (SQL NULL)
 // pgtype.Numeric.
 //
-// Scan's error is returned rather than discarded: it can only fire for an
-// infinity, which nothing reachable produces, and discarding it would store a
-// silent NULL for a rate that was actually resolved.
+// An infinity, which nothing reachable produces, is refused here: pgtype scans
+// one without error, and no rate is infinite. Scan's own error is returned
+// rather than discarded, which would store a silent NULL for a rate that was
+// actually resolved.
 func numericFromFloatPtr(v *float64) (pgtype.Numeric, error) {
 	if v == nil {
 		return pgtype.Numeric{}, nil
+	}
+	if math.IsInf(*v, 0) {
+		return pgtype.Numeric{}, fmt.Errorf("time: %v is not a storable decimal", *v)
 	}
 	var n pgtype.Numeric
 	if err := n.Scan(strconv.FormatFloat(*v, 'f', -1, 64)); err != nil {

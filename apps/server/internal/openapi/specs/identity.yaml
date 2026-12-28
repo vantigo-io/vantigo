@@ -193,7 +193,8 @@ components:
                     type: string
                     x-enum-varnames:
                         - AvatarManagedByStaff
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: avatarManagedBy
                 avatarUrl:
                     nullable: true
                     type: string
@@ -201,7 +202,8 @@ components:
                     description: The colour scheme the person chose, 'light' or 'dark', or null when they follow the computer. Always answered; optional in the schema only because the recorded exchanges predate it.
                     nullable: true
                     type: string
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: colorScheme
                 displayName:
                     type: string
                 email:
@@ -217,7 +219,8 @@ components:
                     description: The user's own time zone (time zones design D5), an IANA name, or null when they follow the workspace's business time zone. The zone in effect, whichever it is, is the session's timeZone. Always answered; optional in the schema only because the recorded exchanges predate it.
                     nullable: true
                     type: string
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: timeZone
             required:
                 - id
                 - displayName

@@ -882,7 +882,8 @@ components:
                     format: uuid
                     nullable: true
                     type: string
-                    x-omitempty: false
+                    x-oapi-codegen-extra-tags:
+                        json: sendChannel
                 sendChannelState:
                     description: 'What the stored sendChannel is now: disabled (none chosen), ready (the channel can send), unavailable (it exists but cannot send now - its provider is off or an SMTP channel has no credentials) or gone (no active channel has the id, or Communications is off). Anything but ready sends nothing: GET /meta answers mailAvailable false. Always answered; optional only because the recorded exchanges predate it.'
                     enum:

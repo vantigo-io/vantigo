@@ -161,10 +161,14 @@ func pgDate(d time.Time) pgtype.Date { return pgtype.Date{Time: d, Valid: true} 
 // rounding rather than Go — the conversion projects and products make for their
 // prices.
 //
-// Scan's error is returned rather than discarded: it can only fire for an
-// infinity, which validation has already refused, and discarding it would store
-// a silent NULL for a value that was actually given.
+// An infinity, which validation has already refused, is refused here too:
+// pgtype scans one without error. Scan's own error is returned rather than
+// discarded, which would store a silent NULL for a value that was actually
+// given.
 func numericFromFloat(v float64) (pgtype.Numeric, error) {
+	if math.IsInf(v, 0) {
+		return pgtype.Numeric{}, fmt.Errorf("expenses: %v is not a storable decimal", v)
+	}
 	return numericFromText(strconv.FormatFloat(v, 'f', -1, 64))
 }
 
