@@ -34,15 +34,7 @@ interface ProjectDetailGate {
 }
 
 type ProjectDetailView =
-  | "overview"
-  | "tasks"
-  | "people"
-  | "billing"
-  | "economy"
-  | "time"
-  | "expenses"
-  | "invoicing"
-  | "planning";
+  "overview" | "tasks" | "people" | "billing" | "economy" | "time" | "expenses" | "invoicing" | "planning";
 
 interface ProjectDetailTab extends ProjectDetailGate {
   value: ProjectDetailView;

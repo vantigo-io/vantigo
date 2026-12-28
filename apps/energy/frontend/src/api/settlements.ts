@@ -10,12 +10,7 @@ import { request } from "./request";
  */
 
 export type SettlementBlocker =
-  | "period_open"
-  | "no_tariff"
-  | "no_consumption"
-  | "incomplete"
-  | "price_gap"
-  | "price_preliminary";
+  "period_open" | "no_tariff" | "no_consumption" | "incomplete" | "price_gap" | "price_preliminary";
 export type SettlementState = "draft" | "invoiced" | "released";
 export type SettlementKind = "regular" | "correction";
 

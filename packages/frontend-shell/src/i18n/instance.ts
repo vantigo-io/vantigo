@@ -5,6 +5,16 @@ import { settingsCatalog } from "./catalogs/settings";
 import { diagnosticsEnabled, reportI18nProblem } from "./diagnostics";
 import { resolveLocale, type SupportedLocale } from "./locale";
 
+// Catalogs are registered at runtime and carry no key types, so i18next 27's
+// compile-time interpolation check has nothing to check here and only makes
+// `t` unassignable to the `(key, values?) => string` helpers the modules take.
+// missingInterpolationHandler below reports a forgotten value instead.
+declare module "i18next" {
+  interface CustomTypeOptions {
+    strictInterpolationChecks: false;
+  }
+}
+
 const initialLocale = resolveLocale();
 
 const documentLocale = (locale: string): SupportedLocale => {

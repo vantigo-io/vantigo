@@ -792,7 +792,7 @@ describe("the timeline's follow-ups", () => {
     // And red, which is `followUpTone`'s whole job. Mantine's `c` prop lands as
     // a `color` declaration naming its own variable, so that variable — not a
     // resolved colour jsdom has no stylesheet to compute — is what to assert.
-    expect(openLine).toHaveStyle({ color: "var(--mantine-color-red-text)" });
+    expect(openLine.style.color).toBe("var(--mantine-color-red-text)");
 
     // The done line is matched by ITS OWN wording ("Followed up …"), never by
     // /done/i: the Mark done BUTTON on the other row matches that too, so a

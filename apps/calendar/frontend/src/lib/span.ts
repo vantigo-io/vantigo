@@ -2,8 +2,7 @@ import { addDays, daysBetween } from "./dates";
 
 /** When an appointment or one occurrence is: two civil days, inclusive, or two instants, the end exclusive. */
 export type Span =
-  | { allDay: true; startDate: string; endDate: string }
-  | { allDay: false; startsAt: string; endsAt: string };
+  { allDay: true; startDate: string; endDate: string } | { allDay: false; startsAt: string; endsAt: string };
 
 /** The span an appointment or an item carries, whichever pair it has. */
 export const spanOf = (value: {

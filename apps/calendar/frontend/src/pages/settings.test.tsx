@@ -139,7 +139,7 @@ describe("SettingsPage: calendars from elsewhere", () => {
     expect(within(partner).getByText("calendar.partner.example")).toBeInTheDocument();
     expect(within(partner).getByText("Busy only")).toBeInTheDocument();
     const error = within(partner).getByText("The address answered a page, not a calendar");
-    expect(error).toHaveStyle({ color: "var(--mantine-color-red-text)" });
+    expect(error.style.color).toBe("var(--mantine-color-red-text)");
   });
 
   it("adds a calendar, posting the write", async () => {

@@ -397,9 +397,9 @@ describe("TaskTimelineView zoom and rescheduling", () => {
     fireEvent.click(bar);
     expect(onOpen).toHaveBeenCalledTimes(1);
 
-    fireEvent.pointerDown(bar, { pointerId: 2, button: 0, clientX: 100 });
-    fireEvent.pointerMove(bar, { pointerId: 2, clientX: 200 });
-    fireEvent.pointerCancel(bar, { pointerId: 2 });
+    fireEvent.pointerDown(bar, { pointerId: 1, button: 0, clientX: 100 });
+    fireEvent.pointerMove(bar, { pointerId: 1, clientX: 200 });
+    fireEvent.pointerCancel(bar, { pointerId: 1 });
     fireEvent.click(bar);
     expect(onOpen).toHaveBeenCalledTimes(2);
   });

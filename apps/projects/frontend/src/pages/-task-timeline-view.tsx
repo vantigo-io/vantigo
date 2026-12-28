@@ -391,8 +391,8 @@ export const TaskTimelineView = ({ projectId, tasks, canContribute, onOpen }: Ta
     suppressClickRef.current = false;
     const edge = (event.target as HTMLElement).dataset.edge;
     const mode: DragMode = edge === "start" || edge === "end" ? edge : "move";
-    // jsdom, and some old browsers, have no pointer capture; the drag still
-    // works while the pointer stays over the bar.
+    // Some old browsers have no pointer capture; the drag still works while
+    // the pointer stays over the bar.
     if (typeof event.currentTarget.setPointerCapture === "function") {
       event.currentTarget.setPointerCapture(event.pointerId);
     }

@@ -32,7 +32,7 @@ const variant = (packagings: PackagingResponse[]): VariantResponse => ({
 
 const renderEditor = (packagings: PackagingResponse[]) =>
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <ModalsProvider>
         <Notifications />
         <QueryClientProvider

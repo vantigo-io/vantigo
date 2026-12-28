@@ -17,7 +17,7 @@ describe("AppShellLayout", () => {
       </MantineProvider>,
     );
     expect(screen.queryByRole("navigation", { name: "Primary navigation" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Open navigation" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Open navigation")).not.toBeInTheDocument();
     expect(screen.getByText("content")).toBeInTheDocument();
   });
 
@@ -47,7 +47,8 @@ describe("AppShellLayout", () => {
       </MantineProvider>,
     );
     expect(screen.getByRole("navigation", { name: "Primary navigation" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open navigation" })).toBeInTheDocument();
+    // The burger is for small screens: jsdom's window is a desktop's, where CSS hides it.
+    expect(screen.getByLabelText("Open navigation")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Customers" })).toBeInTheDocument();
   });
 

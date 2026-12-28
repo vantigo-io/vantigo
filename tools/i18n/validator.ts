@@ -7,11 +7,7 @@ const EXPORTED_CATALOG_PATTERN = /\bexport\s+(?:const|let|var)\s+([A-Za-z_$][\w$
 const INTERPOLATION_PATTERN = /\{\{\s*(-?)\s*([^{}]+?)\s*\}\}/g;
 
 export type CatalogIssueKind =
-  | "empty-string"
-  | "interpolation-mismatch"
-  | "invalid-catalog"
-  | "key-mismatch"
-  | "type-mismatch";
+  "empty-string" | "interpolation-mismatch" | "invalid-catalog" | "key-mismatch" | "type-mismatch";
 
 export type CatalogIssue = {
   catalog: string;

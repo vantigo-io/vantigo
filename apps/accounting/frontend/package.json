@@ -18,7 +18,6 @@
     "@tanstack/react-router": "catalog:",
     "@vantigo/frontend-api-client": "workspace:*",
     "@vantigo/frontend-shell": "workspace:*",
-    "dayjs": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },

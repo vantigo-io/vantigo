@@ -10,17 +10,14 @@
   },
   "dependencies": {
     "@mantine/core": "catalog:",
-    "@mantine/dates": "catalog:",
     "@mantine/form": "catalog:",
     "@mantine/hooks": "catalog:",
     "@mantine/modals": "catalog:",
     "@mantine/notifications": "catalog:",
     "@tabler/icons-react": "catalog:",
     "@tanstack/react-query": "catalog:",
-    "@tanstack/react-router": "catalog:",
     "@vantigo/frontend-api-client": "workspace:*",
     "@vantigo/frontend-shell": "workspace:*",
-    "dayjs": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
