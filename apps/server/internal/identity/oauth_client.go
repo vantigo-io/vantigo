@@ -499,6 +499,15 @@ func (f *oauthFetcher) fetchDocument(ctx context.Context, target string) ([]byte
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", oauthUserAgent)
+	// CodeQL reports this as go/request-forgery; it is a false positive. The
+	// client_id is by design the URL of the client's metadata document (C6),
+	// and both callers, oauthClientFor and revalidate, hold it to
+	// oauthClientIDURL first: https, port 443, a DNS name, not this
+	// installation's own hosts. The transport uses no proxy and dials through
+	// netguard.DialContext, which refuses private, loopback and link-local
+	// addresses and dials the address it checked; the client follows no
+	// redirect. oauthDocumentBudget bounds the time, oauthDocumentMaxBytes the
+	// body.
 	resp, err := f.client.Do(req)
 	if err != nil {
 		if errors.Is(err, netguard.ErrDisallowed) {

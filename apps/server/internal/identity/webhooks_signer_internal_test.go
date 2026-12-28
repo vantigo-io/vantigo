@@ -10,7 +10,8 @@ import (
 
 // TestWebhookSigner_ReproducesTheSvixVector is the Standard Webhooks
 // symmetric test vector Svix publishes (outgoing webhooks research §2,
-// design W13): nothing else is built on the signer until it holds.
+// design W13): nothing else is built on the signer until it holds. The secret
+// is the published vector's, not a real one.
 func TestWebhookSigner_ReproducesTheSvixVector(t *testing.T) {
 	t.Parallel()
 	const (
@@ -33,7 +34,8 @@ func TestWebhookSigner_ReproducesTheSvixVector(t *testing.T) {
 }
 
 // TestWebhookSigner_TheReferenceExample is the signed example
-// reference/webhooks.md shows, so the page stays true.
+// reference/webhooks.md shows, so the page stays true. Its secret is not a real
+// one: it decodes to "an example secret for the docs!!".
 func TestWebhookSigner_TheReferenceExample(t *testing.T) {
 	t.Parallel()
 	key, err := webhookSecretKey("whsec_YW4gZXhhbXBsZSBzZWNyZXQgZm9yIHRoZSBkb2NzISE=")
