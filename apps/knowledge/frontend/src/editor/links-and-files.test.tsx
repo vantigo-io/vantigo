@@ -405,7 +405,7 @@ describe("pasted Vantigo URLs", () => {
     act(() => {
       const data = { getData: (kind: string) => (kind === "text/plain" ? text : ""), files: [] as unknown as FileList };
       editor.view.someProp("handlePaste", (handler) =>
-        handler(editor.view, { clipboardData: data } as unknown as ClipboardEvent, editor.state.doc.slice(0, 0)),
+        handler(editor.view, { clipboardData: data } as unknown as ClipboardEvent, editor.state.doc.slice(0, 0), false),
       );
     });
 

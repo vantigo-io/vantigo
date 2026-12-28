@@ -184,7 +184,7 @@ describe("the product's Stock card", () => {
     const bergen = screen.getByRole("button", { name: /BGO · Bergen butikk/ });
     expect(oslo).toHaveTextContent("reorder ≤ 10 pcs");
     expect(bergen).toHaveTextContent("reorder ≤ 10 pcs");
-    expect(within(bergen).getByText("reorder ≤ 10 pcs")).toHaveStyle({ color: "var(--mantine-color-red-text)" });
-    expect(within(oslo).getByText("reorder ≤ 10 pcs")).not.toHaveStyle({ color: "var(--mantine-color-red-text)" });
+    expect(within(bergen).getByText("reorder ≤ 10 pcs").style.color).toBe("var(--mantine-color-red-text)");
+    expect(within(oslo).getByText("reorder ≤ 10 pcs").style.color).not.toBe("var(--mantine-color-red-text)");
   });
 });

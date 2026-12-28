@@ -26,8 +26,7 @@ import type { knowledgeCatalog } from "../i18n";
 
 /** What choosing a block does: change the chain, or ask the editor's host for a file to upload. */
 export type BlockAction =
-  | { kind: "chain"; run: (chain: ChainedCommands) => ChainedCommands }
-  | { kind: "upload"; accept: "image" | "file" };
+  { kind: "chain"; run: (chain: ChainedCommands) => ChainedCommands } | { kind: "upload"; accept: "image" | "file" };
 
 /**
  * A block in the slash menu (knowledge design K18). Its name is a catalog key,

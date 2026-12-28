@@ -11,10 +11,7 @@
   },
   "dependencies": {
     "@mantine/core": "catalog:",
-    "@mantine/dates": "catalog:",
-    "@mantine/form": "catalog:",
     "@mantine/hooks": "catalog:",
-    "@mantine/modals": "catalog:",
     "@mantine/notifications": "catalog:",
     "@mantine/tiptap": "catalog:",
     "@tabler/icons-react": "catalog:",
@@ -42,7 +39,6 @@
     "@tiptap/starter-kit": "catalog:",
     "@vantigo/frontend-api-client": "workspace:*",
     "@vantigo/frontend-shell": "workspace:*",
-    "dayjs": "catalog:",
     "lowlight": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

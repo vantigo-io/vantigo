@@ -11,7 +11,6 @@
   "dependencies": {
     "@mantine/core": "catalog:",
     "@mantine/dates": "catalog:",
-    "@mantine/form": "catalog:",
     "@mantine/hooks": "catalog:",
     "@mantine/modals": "catalog:",
     "@mantine/notifications": "catalog:",

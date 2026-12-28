@@ -25,8 +25,7 @@ import { SEARCH_DEBOUNCE_MS } from "../lib/search";
  * must never look empty because of that.
  */
 export type RateModalState =
-  | { mode: "create"; userId?: string; displayName?: string }
-  | { mode: "edit"; rate: PersonRate };
+  { mode: "create"; userId?: string; displayName?: string } | { mode: "edit"; rate: PersonRate };
 
 /** The currency a Norwegian installation writes its rates in unless it says otherwise. */
 export const DEFAULT_RATE_CURRENCY = "NOK";

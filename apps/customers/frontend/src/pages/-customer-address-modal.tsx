@@ -27,9 +27,7 @@ import "../i18n";
  * transition that seeds the form from them can never disagree.
  */
 export type AddressModalState =
-  | { mode: "add"; initialValues?: Partial<AddressFormValues> }
-  | { mode: "edit"; address: CustomerAddress }
-  | null;
+  { mode: "add"; initialValues?: Partial<AddressFormValues> } | { mode: "edit"; address: CustomerAddress } | null;
 
 interface AddressFormValues {
   type: string;
