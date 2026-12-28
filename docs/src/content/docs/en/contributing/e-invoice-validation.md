@@ -33,7 +33,7 @@ Each document goes through three layers.
   sources only, so the oracle compiles `PEPPOL-EN16931-UBL.sch` to XSLT with SchXslt,
   once per pin.
 
-Both rule sets run through Saxon-HE 12.7. The oracle reads the SVRL report itself: an
+Both rule sets run through Saxon-HE 13.1. The oracle reads the SVRL report itself: an
 assertion flagged `fatal` fails the document, and a `warning` is printed and never
 fails it.
 

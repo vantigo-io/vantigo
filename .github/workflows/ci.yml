@@ -50,7 +50,7 @@ jobs:
           persist-credentials: false
 
       - name: 💾 Set up toolchain
-        uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: "aqua:caarlos0/svu"
 
@@ -105,7 +105,7 @@ jobs:
           persist-credentials: false
 
       - name: 💾 Set up toolchain
-        uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           # Only bun: the rest of mise.toml (Go, the JDK, the release tools)
           # is other jobs' business.
@@ -134,17 +134,7 @@ jobs:
         continue-on-error: true
 
       - name: 🛡️ Audit frontend dependencies (fail on High/Critical)
-        # GHSA-ch52-4w7c-c8xp (http-cache-semantics, max-stale handling) has
-        # no patched release. It reaches us only through Astro, which uses it
-        # at build time for the documentation site; nothing it caches is ever
-        # served. Drop the ignore when a fixed version ships.
-        #
-        # GHSA-fc5q-39xc-vjpf (picomatch, ReDoS through repeated extglobs) has
-        # no patched release either: 4.0.7, the latest, is affected. It reaches
-        # us only through build tooling (Astro, Vite, Vitest, the linter),
-        # which matches glob patterns we write ourselves; nothing a user sends
-        # reaches it. Drop the ignore when a fixed version ships.
-        run: bun audit --audit-level=high --ignore=GHSA-ch52-4w7c-c8xp --ignore=GHSA-fc5q-39xc-vjpf
+        run: bun audit --audit-level=high
 
       - name: 🌐 Check translation catalogs
         run: bun run translations:check
@@ -194,7 +184,7 @@ jobs:
           persist-credentials: false
 
       - name: 💾 Set up toolchain
-        uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: "bun"
 
@@ -227,7 +217,7 @@ jobs:
           persist-credentials: false
 
       - name: 💾 Set up toolchain
-        uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           # Bun, and Node for Astro: the rest of mise.toml (Go, the JDK, the
           # release tools) is other jobs' business.
@@ -283,7 +273,7 @@ jobs:
           persist-credentials: false
 
       - name: 💾 Set up toolchain
-        uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           # Only bun: the rest of mise.toml (Go, the JDK, the release tools)
           # is other jobs' business.
@@ -328,7 +318,7 @@ jobs:
           fetch-depth: 2
 
       - name: 💾 Set up toolchain
-        uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: "go bun aqua:golangci/golangci-lint aqua:goreleaser/goreleaser aqua:rhysd/actionlint aqua:koalaman/shellcheck aqua:sqlc-dev/sqlc github:oasdiff/oasdiff"
 
@@ -405,7 +395,7 @@ jobs:
 
       - name: 🛡️ govulncheck
         working-directory: apps/server
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.7.0 ./...
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
       - name: 🔍 GoReleaser configuration
         run: goreleaser check
@@ -528,7 +518,7 @@ jobs:
           persist-credentials: false
 
       - name: 💾 Set up toolchain
-        uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: "go"
 
@@ -640,7 +630,7 @@ jobs:
           persist-credentials: false
 
       - name: 💾 Set up toolchain
-        uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: "java"
 
@@ -672,7 +662,7 @@ jobs:
           persist-credentials: false
 
       - name: 💾 Set up toolchain
-        uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: "java"
 
@@ -698,7 +688,7 @@ jobs:
           persist-credentials: false
 
       - name: 💾 Set up toolchain
-        uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: "java"
 
@@ -764,13 +754,13 @@ jobs:
           persist-credentials: false
 
       - name: 🔍 Initialize CodeQL
-        uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
 
       - name: 🔎 Perform CodeQL analysis
-        uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:${{ matrix.language }}
 
@@ -792,7 +782,7 @@ jobs:
           persist-credentials: false
 
       - name: 💾 Set up toolchain
-        uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: "go bun node trivy"
 
@@ -866,7 +856,7 @@ jobs:
           persist-credentials: false
 
       - name: 💾 Set up toolchain
-        uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: "trivy"
 
@@ -901,7 +891,7 @@ jobs:
           platforms="$(docker buildx imagetools inspect --raw "$IMAGE:$PINNED" \
             | jq -r '.manifests[].platform | select(.os != "unknown") | .os + "/" + .architecture' | sort -u)"
           for expected in linux/amd64 linux/arm64; do
-            echo "$platforms" | grep -qx "$expected" || { echo "::error::The pushed index is missing $expected."; exit 1; }
+            grep -qx "$expected" <<<"$platforms" || { echo "::error::The pushed index is missing $expected."; exit 1; }
           done
           {
             echo "### Preview image"
@@ -962,7 +952,7 @@ jobs:
           persist-credentials: false
 
       - name: 💾 Set up toolchain
-        uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: "go bun node trivy aqua:sigstore/cosign"
 
@@ -1058,7 +1048,7 @@ jobs:
           platforms="$(docker buildx imagetools inspect --raw "$IMAGE:$VERSION" \
             | jq -r '.manifests[].platform | select(.os != "unknown") | .os + "/" + .architecture' | sort -u)"
           for expected in linux/amd64 linux/arm64; do
-            echo "$platforms" | grep -qx "$expected" || { echo "::error::The pushed index is missing $expected."; exit 1; }
+            grep -qx "$expected" <<<"$platforms" || { echo "::error::The pushed index is missing $expected."; exit 1; }
           done
           digest="$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{.Manifest.Digest}}')"
           [ -n "$digest" ] || { echo "::error::Could not resolve the digest of $IMAGE:$VERSION."; exit 1; }
@@ -1170,7 +1160,7 @@ jobs:
           persist-credentials: false
 
       - name: 💾 Set up toolchain
-        uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: "go bun node aqua:goreleaser/goreleaser aqua:sigstore/cosign aqua:anchore/syft"
 

@@ -9,11 +9,11 @@
 # xmlresolver-, schxslt-, en16931-ubl-, peppol-bis-invoice-3-, UBL- — so a
 # bumped file keeps its prefix.
 
-# Saxon-HE 12.7 and the two jars its POM requires (xmlresolver 5.3.3, and its
+# Saxon-HE 13.1 and the two jars its POM requires (xmlresolver 6.1.0, and its
 # "data" classifier), from Maven Central.
-Saxon-HE-12.7.jar c607e8b395d4ee237495ad163183971ca3453d491534c847ebb55e0462772086 https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/12.7/Saxon-HE-12.7.jar
-xmlresolver-5.3.3.jar 1fe4d5b92f708dcdb82dbce12919e0171e6b5ca62c6dca6220483625098feb5f https://repo1.maven.org/maven2/org/xmlresolver/xmlresolver/5.3.3/xmlresolver-5.3.3.jar
-xmlresolver-5.3.3-data.jar b0c487ad2f3e558be8d829c916d2458d10aca6a5bafa7a4d0524b70845e48a5c https://repo1.maven.org/maven2/org/xmlresolver/xmlresolver/5.3.3/xmlresolver-5.3.3-data.jar
+Saxon-HE-13.1.jar 91986ee8d80c4bafce10decfff01e618c00bd6368f0103da59b2b88b19cf75d3 https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/13.1/Saxon-HE-13.1.jar
+xmlresolver-6.1.0.jar bf787a469cfc591e3a896dc8ef388c2c8bce11500cc7d37aed16113728382033 https://repo1.maven.org/maven2/org/xmlresolver/xmlresolver/6.1.0/xmlresolver-6.1.0.jar
+xmlresolver-6.1.0-data.jar 1d6e4db99401ae8ba3c390ab7cb4d794a46084e1a36bdcafae91e2338e7c5b0d https://repo1.maven.org/maven2/org/xmlresolver/xmlresolver/6.1.0/xmlresolver-6.1.0-data.jar
 
 # SchXslt 1.10.1 compiles the Peppol Schematron to XSLT: the Peppol repository
 # ships .sch sources only (checked at v3.0.20: rules/sch has no XSLT, and the
