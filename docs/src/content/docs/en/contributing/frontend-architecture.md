@@ -4,6 +4,9 @@ description: "Workspace layout, how a module reaches the host, the side panel ho
 sources:
   - packages/frontend-shell/src/assist-targets.ts
   - packages/frontend-shell/src/side-panel.tsx
+  - packages/frontend-api-client/src/index.ts
+  - apps/host/frontend/src/lib/browser-telemetry.ts
+  - apps/host/frontend/src/lib/browser-telemetry-scrub.ts
   - apps/host/frontend/src/routes/__root.tsx
   - apps/communications/frontend/src/hooks/useConversationsShell.tsx
   - packages/frontend-shell/src/ui
@@ -131,6 +134,39 @@ The host sets them for every client in one place,
 is added to `sessionClients` there — the file's test fails while a package under `apps/` with a
 `setUnauthorizedHandler` in `src/api/request.ts` is missing from it, and checks that a 401 from every
 client reaches the host's handlers.
+
+**Never call `fetch` for an `/api` request.** A request whose answer is JSON goes through the
+client's `request`. One that reads its own answer — a file, a stream, a form, a refusal with
+more in it than the client keeps — uses `apiFetch` from `@vantigo/frontend-api-client`, which
+takes and answers exactly what `fetch` does. An `XMLHttpRequest`, for an upload's progress,
+takes its `traceparent` from `traceRequest` and tells it the status. That is what gives the
+request a trace ID and reports its failure; `tools/frontend/direct-fetch.test.ts` fails on a
+direct call.
+
+## Error reports
+
+When the server puts `telemetry` in the page's boot config (`BROWSER_TELEMETRY_ENABLED`,
+[Browser errors](/en/admin/installation/#browser-errors)), `main.tsx` starts
+`src/lib/browser-telemetry.ts`, which reports uncaught errors, unhandled rejections, what
+`AppErrorBoundary` and `RouterError` caught (`reportRenderError`), and every request the API
+client saw answered 5xx or not at all. Without the setting, as under the Vite dev server,
+nothing is sent and no request carries a `traceparent`.
+
+- **Batches.** At most 20 events, sent 10 seconds after the first, or with `sendBeacon` on
+  `pagehide`. The same failure is reported at most once a minute. A batch that fails is lost:
+  the reporter uses the plain `fetch`, so its own failures are never reported, and it never
+  retries.
+- **Left out.** An error with a numeric `status` (a refusal, or a 5xx already reported as its
+  request), an aborted request, an `error` event with nothing thrown (another origin's
+  script, a `ResizeObserver` notice), and the `/pay` and `/rsvp` pages.
+- **What leaves the browser.** `browser-telemetry-scrub.ts` cleans messages, rewrites a stack
+  as `at name (/assets/file.js:line:column)` lines and replaces every value in an API path
+  with `{id}`. The server applies the same rules again; both run the cases in
+  `apps/server/internal/browsertelemetry/testdata/scrub.json`. Write an error's message as
+  words about the code, never with a person's name or what was typed in it: a name without
+  quotes around it cannot be told from any other word.
+- **Names the server must recognise.** A page's route is words and `$params`, and a contract's
+  path words, versions and parameters; a test on each side fails when a new one is not.
 
 ## Data fetching and state management
 
