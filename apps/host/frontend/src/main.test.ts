@@ -1,19 +1,20 @@
-import { act } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { startBrowserTelemetry } from "./lib/browser-telemetry";
-import { stubFetch } from "./test/fetch";
 
+const render = vi.hoisted(() => vi.fn());
+// Nothing is mounted: a live app would still be rendering when the test's document is gone.
+vi.mock("react-dom/client", () => ({ default: { createRoot: () => ({ render }) } }));
 vi.mock("./lib/browser-telemetry", () => ({ reportRenderError: vi.fn(), startBrowserTelemetry: vi.fn() }));
 
-it("starts the error reports with the matched route's pattern, before a page has loaded", async () => {
-  stubFetch(undefined, { session: null });
-  window.history.replaceState(null, "", "/sign-in?returnTo=%2Fcustomers%2F4711");
+it("starts the error reports with the matched route's pattern, before the app renders", async () => {
+  window.history.replaceState(null, "", "/customers/4711?search=Kari");
   const root = document.createElement("div");
   root.id = "root";
   document.body.append(root);
-  await act(async () => {
-    await import("./main");
-  });
-  expect(startBrowserTelemetry).toHaveBeenCalledOnce();
-  expect(vi.mocked(startBrowserTelemetry).mock.calls[0]?.[0]()).toBe("/sign-in");
+  await import("./main");
+  const start = vi.mocked(startBrowserTelemetry);
+  expect(start).toHaveBeenCalledOnce();
+  expect(start.mock.calls[0]?.[0]()).toMatch(/^\/customers\/\$customerId\/?$/);
+  expect(render).toHaveBeenCalledOnce();
+  expect(start.mock.invocationCallOrder[0]).toBeLessThan(render.mock.invocationCallOrder[0] ?? 0);
 });
