@@ -102,9 +102,14 @@ type SCIMConfig struct {
 // listener a control plane polls. A nil *ManagementConfig on Config means it
 // is disabled. It is bearer-authenticated and has no host filter, so it must
 // never be published or routed from the internet.
+//
+// Tokens reach every route and UsageTokens the status and the usage only
+// (Kubernetes readiness design KR40). Each holds at most two values, either
+// of which is accepted, so a token can be changed without downtime (KR41).
 type ManagementConfig struct {
-	Port  int
-	Token string
+	Port        int
+	Tokens      []string
+	UsageTokens []string
 }
 
 // Config is the validated process configuration. Load populates every field;
@@ -186,7 +191,8 @@ type Config struct {
 	BootstrapOwnerEmail string
 
 	// Management is the private management listener (MANAGEMENT_PORT, and
-	// MANAGEMENT_TOKEN for its protected routes). Nil disables it.
+	// MANAGEMENT_TOKEN and MANAGEMENT_USAGE_TOKEN for its protected routes).
+	// Nil disables it.
 	Management *ManagementConfig
 
 	TrustedProxyCIDRs []netip.Prefix
@@ -2567,15 +2573,17 @@ func bootstrapOwnerEmail(p *problems, env map[string]string) string {
 // management resolves the management listener. MANAGEMENT_PORT is the
 // switch: set, the listener opens and serves the health probes to anyone who
 // reaches it; MANAGEMENT_TOKEN then opens its other routes to a bearer of the
-// token, and without it every other route answers 401. A token without a
-// port is a mistake.
+// token, and MANAGEMENT_USAGE_TOKEN the status and the usage alone. Without
+// either, every other route answers 401. A token without a port is a mistake,
+// and so is one value in both variables: the usage token would then reach
+// everything.
 func management(p *problems, env map[string]string, c *Config) *ManagementConfig {
-	port, token := env["MANAGEMENT_PORT"], env["MANAGEMENT_TOKEN"]
-	switch {
-	case port == "" && token == "":
-		return nil
-	case port == "":
-		p.add("MANAGEMENT_PORT", "is required when MANAGEMENT_TOKEN is set")
+	if env["MANAGEMENT_PORT"] == "" {
+		for _, field := range []string{"MANAGEMENT_TOKEN", "MANAGEMENT_USAGE_TOKEN"} {
+			if env[field] != "" {
+				p.add("MANAGEMENT_PORT", "is required when %s is set", field)
+			}
+		}
 		return nil
 	}
 
@@ -2583,16 +2591,44 @@ func management(p *problems, env map[string]string, c *Config) *ManagementConfig
 	if m.Port != 0 && m.Port == c.Port {
 		p.add("MANAGEMENT_PORT", "must differ from PORT")
 	}
-	switch {
-	case token == "":
-	case containsWhitespace(token):
-		p.add("MANAGEMENT_TOKEN", "must not contain whitespace")
-	case len(token) < 32:
-		p.add("MANAGEMENT_TOKEN", "must be at least 32 characters")
-	default:
-		m.Token = token
+	m.Tokens = managementTokens(p, env, "MANAGEMENT_TOKEN")
+	m.UsageTokens = managementTokens(p, env, "MANAGEMENT_USAGE_TOKEN")
+	for _, token := range m.UsageTokens {
+		if slices.Contains(m.Tokens, token) {
+			p.add("MANAGEMENT_USAGE_TOKEN", "must differ from MANAGEMENT_TOKEN")
+			break
+		}
 	}
 	return m
+}
+
+// managementTokens reads field, one token or, while it is being changed, two
+// separated by a comma (KR41). Each is held to the same rule.
+func managementTokens(p *problems, env map[string]string, field string) []string {
+	v := env[field]
+	if v == "" {
+		return nil
+	}
+	if containsWhitespace(v) {
+		p.add(field, "must not contain whitespace")
+		return nil
+	}
+	tokens := strings.Split(v, ",")
+	if len(tokens) > 2 {
+		p.add(field, "must be one token, or two separated by a comma")
+		return nil
+	}
+	for _, token := range tokens {
+		if len(token) < 32 {
+			if len(tokens) == 1 {
+				p.add(field, "must be at least 32 characters")
+			} else {
+				p.add(field, "must be at least 32 characters on each side of the comma")
+			}
+			return nil
+		}
+	}
+	return tokens
 }
 
 // drainDelay reads SHUTDOWN_DRAIN_DELAY, which unlike the other durations

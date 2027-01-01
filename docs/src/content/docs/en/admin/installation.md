@@ -350,7 +350,9 @@ deletes what the module keeps past its periods every hour, and the Assistant's `
 a restart left running, and `assistant-retention`, always, which deletes conversations past
 their retention once a day, and identity's `identity.api-keys` unless `IDENTITY_API_KEYS_ENABLED=0`, which audits
 each API key's expiry once and deletes a key's row 90 days after it expired, and `identity.webhook-sender` unless
-`IDENTITY_WEBHOOKS_ENABLED=0`, which sends the integrations' webhook messages — and the platform's events dispatcher `events.dispatch`,
+`IDENTITY_WEBHOOKS_ENABLED=0`, which sends the integrations' webhook messages — and the platform's events dispatcher `events.dispatch`
+and its `platform.usage`, which samples the number of seats every 15 minutes for
+[the usage](/en/admin/management-listener/#the-usage) and deletes its days after 400, both
 always, whatever `MODULES` says) inside the
 API process: `WORKERS_IN_PROCESS=1`, the default. Deployments that scale the API
 horizontally should move them to one dedicated worker container, so that every extra
@@ -390,7 +392,8 @@ instances share the work without sending anything twice. `meta-split` takes the 
 events under a lease and `meta-retention` deletes in batches, so both are safe on any
 number of instances. `google-sweep` and
 `invoices.allocation_reconcile` take neither: each of their steps claims its rows in one
-statement, so two instances never handle the same row. The reminder worker sends one letter at a time, at most one a
+statement, so two instances never handle the same row. `platform.usage` may run anywhere
+at once: a second sample changes nothing. The reminder worker sends one letter at a time, at most one a
 second per instance, and each send must finish well inside its 60-second lease
 ([The reminder worker and mail](/en/admin/payments/#the-reminder-worker-and-mail)).
 The payments worker polls every second and handles every Vipps payment that is due in
@@ -862,6 +865,10 @@ wins over it, as it wins over every attribute Vantigo sets.
   `state` (`pending`, `failed`, `dead`, and `unfanned` for events not yet fanned out),
   from each process that runs workers. Two worker replicas report the same backlog: read
   it as a maximum, not a sum.
+- The usage as it is now, from the same processes and read the same way:
+  `vantigo.usage.seats`, `vantigo.usage.active_users` (the last 30 days) and
+  `vantigo.usage.database.size`, in bytes. They are for dashboards; bill from
+  [the usage endpoint](/en/admin/management-listener/#the-usage).
 - The database pool: `vantigo.db.pool.connections` by `state` (`acquired`, `idle`,
   `constructing`), `vantigo.db.pool.max`, and the counters `vantigo.db.pool.waits` and
   `vantigo.db.pool.wait_time`. Waits that keep climbing mean `DATABASE_POOL_SIZE` is too
@@ -1053,7 +1060,7 @@ page ([Database roles](#database-roles)).
   An Owner issues the token with **New token** on the card, and rotates it there with
   an overlap of at most 24 hours. See [SSO and SCIM operations](/en/admin/sso-scim/#scim).
 - `MANAGEMENT_PORT` and `MANAGEMENT_TOKEN` enable a private status endpoint for a
-  control plane; see the [management listener](/en/admin/management-listener/). The
+  control plane, and `MANAGEMENT_USAGE_TOKEN` the usage for a billing system; see the [management listener](/en/admin/management-listener/). The
   Compose stack deliberately does not publish that port: reach it from another
   container on the Compose network, never from the host's public interface.
 - **Remove `OWNERS_REQUIRE_MFA=0` and `OWNERS_ALLOW_INSECURE_NO_MFA=1` from

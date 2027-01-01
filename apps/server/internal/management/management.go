@@ -1,10 +1,12 @@
 // Package management serves the private management listener a control plane
-// polls (MANAGEMENT_PORT, MANAGEMENT_TOKEN). It is deliberately not part of
+// polls (MANAGEMENT_PORT, MANAGEMENT_TOKEN, MANAGEMENT_USAGE_TOKEN). It is
+// deliberately not part of
 // the public handler: it has no host filter, so that it can be reached by
 // Service name or pod address, and it is never routed from the internet. The
-// bearer token is its only protection; publish the port nowhere. An empty
-// configured token disables every protected route — each request is then
-// rejected — rather than leaving it open. The two health probes are the
+// bearer token is its only protection; publish the port nowhere. With no
+// token configured every protected route is disabled — each request is then
+// rejected — rather than left open. A usage token reaches the status and the
+// usage and nothing else (KR40). The two health probes are the
 // exception: they answer without a token (Kubernetes readiness design KR1,
 // KR3), so a kubelet can probe the pod on this port, and they reveal the
 // version and the names of failing checks, nothing else.
@@ -14,8 +16,6 @@ package management
 
 import (
 	"context"
-	"crypto/sha256"
-	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -42,7 +42,10 @@ type Installation struct {
 type Options struct {
 	Logger  *slog.Logger
 	Version string
-	Token   string
+	// Tokens reach every route; any of them is accepted (KR41).
+	Tokens []string
+	// UsageTokens reach GET /management/status and GET /management/usage only.
+	UsageTokens []string
 	// Health serves GET /health/live and GET /health/ready (health.Handler,
 	// the same checks as the public listener's) outside the bearer check.
 	// Nil serves neither.
@@ -50,6 +53,15 @@ type Options struct {
 
 	Installation  func(context.Context) (Installation, error)
 	DatabaseBytes func(context.Context) (int64, error)
+	// Usage answers the consumption of the UTC days from to to, both
+	// included (KR31). Nil does not serve GET /management/usage.
+	Usage func(ctx context.Context, from, to time.Time) (Usage, error)
+	// Tenant is VANTIGO_TENANT_ID, "" when unset, and Modules the enabled
+	// modules, as the usage reports them.
+	Tenant  string
+	Modules []string
+	// Clock dates the usage answer and its default range. Nil is time.Now.
+	Clock func() time.Time
 	// Deliveries is the operator's view of the domain-events outbox
 	// (events.Operator, orders design O4). Nil serves none of its routes.
 	Deliveries Deliveries
@@ -92,9 +104,10 @@ type usage struct {
 }
 
 // Handler serves GET /management/status — with Options.Live, the live hub's
-// state in it — and, with Options.Deliveries, the
+// state in it — and, with Options.Usage, GET /management/usage, either for a
+// management or a usage token; with Options.Deliveries, the
 // outbox's deliveries (GET /management/events/deliveries and the retry and
-// skip of one), behind the bearer token; and, with Options.Health, the two
+// skip of one), for a management token only; and, with Options.Health, the two
 // probes in front of it.
 func Handler(o Options) http.Handler {
 	mux := http.NewServeMux()
@@ -125,13 +138,21 @@ func Handler(o Options) http.Handler {
 		_ = json.NewEncoder(w).Encode(body)
 	})
 
+	if o.Usage != nil {
+		mountUsage(mux, o)
+	}
 	if o.Deliveries != nil {
 		mountDeliveries(mux, o)
 	}
 
-	protected := bearer(o.Token)(mux)
+	// Everything needs a management token unless it is named here, so a route
+	// added later is closed to a usage token.
+	guard := newGuard(o.Tokens, o.UsageTokens)
+	readable := guard.admit(scopeUsage, mux)
 	root := http.NewServeMux()
-	root.Handle("/", protected)
+	root.Handle("/", guard.admit(scopeAll, mux))
+	root.Handle("GET /management/status", readable)
+	root.Handle("GET /management/usage", readable)
 	if o.Health != nil {
 		root.Handle("GET /health/live", o.Health)
 		root.Handle("GET /health/ready", o.Health)
@@ -142,38 +163,6 @@ func Handler(o Options) http.Handler {
 		httpx.RequestLog(o.Logger, ""),
 		httpx.Recover(o.Logger),
 	)
-}
-
-// bearer admits only "Authorization: Bearer <token>" for a non-empty,
-// configured token. Digests are compared in constant time, so neither the
-// token's length nor its contents leak, and RequestLog, which logs only the
-// method, path, status and duration, never the header, keeps the token out
-// of the log line too.
-//
-// An empty configured token and an empty presented credential are each
-// rejected outright, before any digest comparison: without this, a caller
-// presenting "Bearer " (the prefix with no credential) against an empty
-// configured token would hash to the same sha256("") on both sides and
-// authenticate. Config validation requires MANAGEMENT_TOKEN to be at least
-// 32 characters, so an empty token should never reach here in practice — but
-// this listener has no host filter, the token is its only protection, and it
-// must fail closed on its own rather than lean on that upstream check.
-func bearer(token string) func(http.Handler) http.Handler {
-	expected := sha256.Sum256([]byte(token))
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			presented, ok := bearerToken(r.Header.Get("Authorization"))
-			digest := sha256.Sum256([]byte(presented))
-			authenticated := ok && token != "" && presented != "" &&
-				subtle.ConstantTimeCompare(digest[:], expected[:]) == 1
-			if !authenticated {
-				w.Header().Set("WWW-Authenticate", "Bearer")
-				httpx.WriteProblem(w, r, http.StatusUnauthorized, "A valid bearer token is required.")
-				return
-			}
-			next.ServeHTTP(w, r)
-		})
-	}
 }
 
 // bearerToken reads header the way identity/scim.go's scimBearer does: RFC

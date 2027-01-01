@@ -1703,9 +1703,10 @@ plain recursive resolver, not one that synthesizes or filters answers.
 | Variable | Purpose | Default |
 | --- | --- | --- |
 | `MANAGEMENT_PORT` | Port of the private control-plane listener (must differ from `PORT`) | unset (disabled) |
-| `MANAGEMENT_TOKEN` | Bearer token for it, ≥ 32 characters, no whitespace | unset (disabled) |
+| `MANAGEMENT_TOKEN` | Bearer token for it, ≥ 32 characters, no whitespace | unset |
+| `MANAGEMENT_USAGE_TOKEN` | Bearer token for its status and usage only, by the same rules | unset |
 
-The two are one switch: set both or neither. See
+With the port alone, the listener serves only the health probes. See
 [the management listener](/en/admin/management-listener/).
 
 Communications' own settings (`COMMUNICATIONS_*`) — among them

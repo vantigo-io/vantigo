@@ -24,9 +24,9 @@ var token = strings.Repeat("t", 32)
 func handler(o management.Options, tokenOverride ...string) http.Handler {
 	o.Logger = slog.New(slog.DiscardHandler)
 	o.Version = "1.4.2"
-	o.Token = token
+	o.Tokens = []string{token}
 	if len(tokenOverride) > 0 {
-		o.Token = tokenOverride[0]
+		o.Tokens = tokenOverride
 	}
 	if o.Installation == nil {
 		o.Installation = func(context.Context) (management.Installation, error) {
@@ -140,7 +140,7 @@ func TestStatus_AnEmptyConfiguredTokenRejectsEverything(t *testing.T) {
 	// MANAGEMENT_PORT without MANAGEMENT_TOKEN configures exactly this
 	// (KR3): the probes answer, and every protected route must refuse. This
 	// listener has no host filter and the token is its only defence, so
-	// bearer fails closed on its own. In particular, "Bearer " (the prefix with an empty credential)
+	// the guard fails closed on its own. In particular, "Bearer " (the prefix with an empty credential)
 	// must never authenticate just because both sides hash to the same
 	// digest of "".
 	h := handler(management.Options{}, "")
@@ -157,7 +157,7 @@ func TestStatus_AnEmptyConfiguredTokenRejectsEverything(t *testing.T) {
 }
 
 func TestStatus_AnUnknownPathStillRequiresTheToken(t *testing.T) {
-	// bearer wraps the mux, so an unauthenticated or wrongly authenticated
+	// the guard wraps the mux, so an unauthenticated or wrongly authenticated
 	// caller gets 401 for a path that does not exist too: it must not learn
 	// which routes this listener serves.
 	h := handler(management.Options{})

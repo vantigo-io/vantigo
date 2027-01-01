@@ -134,7 +134,7 @@ func (s SCIMConfig) redacted() redactedSCIMConfig {
 	return v
 }
 
-// Format prints m for every verb with the bearer token replaced.
+// Format prints m for every verb with the bearer tokens replaced.
 func (m ManagementConfig) Format(f fmt.State, verb rune) {
 	_, _ = fmt.Fprintf(f, fmt.FormatString(f, verb), m.redacted())
 }
@@ -142,15 +142,28 @@ func (m ManagementConfig) Format(f fmt.State, verb rune) {
 // LogValue is m as Format prints it with %+v.
 func (m ManagementConfig) LogValue() slog.Value { return slog.StringValue(fmt.Sprintf("%+v", m)) }
 
-// MarshalJSON encodes m with the token redacted; see Config.MarshalJSON.
+// MarshalJSON encodes m with the tokens redacted; see Config.MarshalJSON.
 func (m ManagementConfig) MarshalJSON() ([]byte, error) {
 	return json.Marshal(m.redacted())
 }
 
 func (m ManagementConfig) redacted() redactedManagementConfig {
 	v := redactedManagementConfig(m)
-	v.Token = redact(v.Token)
+	v.Tokens = redactAll(v.Tokens)
+	v.UsageTokens = redactAll(v.UsageTokens)
 	return v
+}
+
+// redactAll is redact for each of vs, in a slice of its own.
+func redactAll(vs []string) []string {
+	if vs == nil {
+		return nil
+	}
+	out := make([]string, len(vs))
+	for i, v := range vs {
+		out[i] = redact(v)
+	}
+	return out
 }
 
 // redact is redactedText for a set value and "" for an unset one, so a

@@ -1309,7 +1309,10 @@ dashbordet viser *erasureIncomplete* («An erased person»), og oppbevaringsarbe
 prøver igjen ved hver kjøring til brukeren er slettet eller allerede borte. For en
 `entra`-person der katalogkontoen ennå ikke er slettet, lar Ansatte en tom kobling stå
 slik at kontoarbeideren fortsatt sletter Entra-kontoen når **Slett en ekstern konto
-(dager etter slutt)** er passert etter at siste arbeidsforhold sluttet.
+(dager etter slutt)** er passert etter at siste arbeidsforhold sluttet. Én ting overlever
+slettingen med vilje: hvilke dager brukerens interne id brukte Vantigo, oppbevart i 400 dager
+som grunnlag for en faktura, uten navn eller adresse ved siden av
+([What is kept](/en/reference/usage-metrics/#what-is-kept)).
 
 ## Tersklene
 

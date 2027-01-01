@@ -1691,8 +1691,22 @@ func TestLoad_Management_DisabledByDefault(t *testing.T) {
 // listener for its probes, with no token, so every other route is refused.
 func TestLoad_ManagementWithoutToken(t *testing.T) {
 	cfg := mustLoad(t, with(validEnv(), "MANAGEMENT_PORT", "9090"))
-	if cfg.Management == nil || cfg.Management.Port != 9090 || cfg.Management.Token != "" {
+	if cfg.Management == nil || cfg.Management.Port != 9090 || len(cfg.Management.Tokens)+len(cfg.Management.UsageTokens) != 0 {
 		t.Errorf("Management = %+v, want port 9090 and no token", cfg.Management)
+	}
+}
+
+// KR40, KR41: each variable takes one token, or two while it is changed, and
+// the usage token needs no management token beside it.
+func TestLoad_ManagementTokens(t *testing.T) {
+	a, b, u, v := strings.Repeat("a", 32), strings.Repeat("b", 32), strings.Repeat("u", 32), strings.Repeat("v", 32)
+	m := mustLoad(t, with(validEnv(), "MANAGEMENT_PORT", "9090", "MANAGEMENT_TOKEN", a+","+b, "MANAGEMENT_USAGE_TOKEN", u+","+v)).Management
+	if !slices.Equal(m.Tokens, []string{a, b}) || !slices.Equal(m.UsageTokens, []string{u, v}) {
+		t.Errorf("tokens = %d and %d, want both values of each", len(m.Tokens), len(m.UsageTokens))
+	}
+	m = mustLoad(t, with(validEnv(), "MANAGEMENT_PORT", "9090", "MANAGEMENT_USAGE_TOKEN", u)).Management
+	if m.Tokens != nil || !slices.Equal(m.UsageTokens, []string{u}) {
+		t.Errorf("a usage token alone: %d and %d tokens", len(m.Tokens), len(m.UsageTokens))
 	}
 }
 
@@ -1730,7 +1744,7 @@ func TestLoad_ClockMaxSkew(t *testing.T) {
 func TestLoad_Management(t *testing.T) {
 	token := strings.Repeat("t", 32)
 	cfg := mustLoad(t, with(validEnv(), "MANAGEMENT_PORT", "9090", "MANAGEMENT_TOKEN", token))
-	if cfg.Management == nil || cfg.Management.Port != 9090 || cfg.Management.Token != token {
+	if cfg.Management == nil || cfg.Management.Port != 9090 || !slices.Equal(cfg.Management.Tokens, []string{token}) || cfg.Management.UsageTokens != nil {
 		t.Errorf("Management = %+v", cfg.Management)
 	}
 
@@ -1744,6 +1758,13 @@ func TestLoad_Management(t *testing.T) {
 		{[]string{"MANAGEMENT_PORT", "9090", "MANAGEMENT_TOKEN", "short"}, "MANAGEMENT_TOKEN: must be at least 32 characters"},
 		{[]string{"MANAGEMENT_PORT", "9090", "MANAGEMENT_TOKEN", strings.Repeat("t", 31) + " "}, "MANAGEMENT_TOKEN: must not contain whitespace"},
 		{[]string{"MANAGEMENT_PORT", "9090", "MANAGEMENT_TOKEN", "   "}, "MANAGEMENT_TOKEN: must not contain whitespace"},
+		{[]string{"MANAGEMENT_USAGE_TOKEN", token}, "MANAGEMENT_PORT: is required when MANAGEMENT_USAGE_TOKEN is set"},
+		{[]string{"MANAGEMENT_PORT", "9090", "MANAGEMENT_USAGE_TOKEN", "short"}, "MANAGEMENT_USAGE_TOKEN: must be at least 32 characters"},
+		{[]string{"MANAGEMENT_PORT", "9090", "MANAGEMENT_TOKEN", token + ","}, "MANAGEMENT_TOKEN: must be at least 32 characters on each side of the comma"},
+		{[]string{"MANAGEMENT_PORT", "9090", "MANAGEMENT_TOKEN", token + ",short"}, "MANAGEMENT_TOKEN: must be at least 32 characters on each side of the comma"},
+		{[]string{"MANAGEMENT_PORT", "9090", "MANAGEMENT_TOKEN", token + ", " + token}, "MANAGEMENT_TOKEN: must not contain whitespace"},
+		{[]string{"MANAGEMENT_PORT", "9090", "MANAGEMENT_TOKEN", token + "," + token + "," + token}, "MANAGEMENT_TOKEN: must be one token, or two separated by a comma"},
+		{[]string{"MANAGEMENT_PORT", "9090", "MANAGEMENT_TOKEN", token, "MANAGEMENT_USAGE_TOKEN", strings.Repeat("u", 32) + "," + token}, "MANAGEMENT_USAGE_TOKEN: must differ from MANAGEMENT_TOKEN"},
 	}
 	for _, tc := range cases {
 		msg := loadError(t, with(validEnv(), tc.pairs...))

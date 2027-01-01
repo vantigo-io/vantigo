@@ -189,7 +189,7 @@ func TestRunWorkers(t *testing.T) {
 
 func TestRun_UsageErrorsExit2(t *testing.T) {
 	code, _, stderr := runCapture()
-	if code != 2 || !strings.Contains(stderr, usage) {
+	if code != 2 || !strings.Contains(stderr, usageText) {
 		t.Errorf("no command: exit %d stderr %q", code, stderr)
 	}
 	code, _, stderr = runCapture("bogus")

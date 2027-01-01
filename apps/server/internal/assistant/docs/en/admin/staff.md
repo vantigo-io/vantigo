@@ -1297,7 +1297,9 @@ cannot be reached, the link records `erasure_incomplete`, the dashboard shows
 run until the user is erased or already gone. For an `entra` person whose directory
 account has not yet been deleted, Staff keeps a keyless link so the accounts worker still
 deletes the Entra account once **Delete an external account (days after the end)** has
-passed since the last employment ended.
+passed since the last employment ended. One thing outlives the erase on purpose: on which
+days the user's internal id used Vantigo, kept for 400 days as the basis of a bill, with no
+name or address beside it ([What is kept](/en/reference/usage-metrics/#what-is-kept)).
 
 ## The thresholds
 

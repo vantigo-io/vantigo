@@ -1,6 +1,6 @@
 ---
 title: "Management listener"
-description: "The private listener a control plane polls: the health probes in every command, the bearer-protected status, the stuck deliveries of the events outbox and their retry and skip, and seating the first Owner by invitation."
+description: "The private listener a control plane polls: the health probes in every command, the bearer-protected status, the usage a billing system reads with a token of its own, how a token is rotated, the stuck deliveries of the events outbox and their retry and skip, and seating the first Owner by invitation."
 sidebar:
   order: 40
 sources:
@@ -9,7 +9,7 @@ sources:
 ---
 A control plane that runs many Vantigo instances needs to ask each one three
 things without holding a user session: which version is running, whether its
-first Owner has been seated, and how much it is being used. The management
+first Owner has been seated, and [how much it is being used](#the-usage). The management
 listener answers exactly that — and lets the operator see and clear the deliveries of
 the events outbox that are stuck ([The events outbox](#the-events-outbox)) — and
 nothing else. It also serves the two health probes, so an orchestrator can probe
@@ -18,12 +18,15 @@ every pod on one port that no host filter guards ([The probes](#the-probes)).
 | Variable | Purpose | Default |
 | --- | --- | --- |
 | `MANAGEMENT_PORT` | Port of the private listener (must differ from `PORT`) | unset (disabled) |
-| `MANAGEMENT_TOKEN` | Bearer token for every route but the probes, at least 32 characters, no whitespace | unset (only the probes answer) |
+| `MANAGEMENT_TOKEN` | Bearer token for every route but the probes, at least 32 characters, no whitespace; two values separated by a comma while it is [rotated](#rotate-a-token) | unset |
+| `MANAGEMENT_USAGE_TOKEN` | Bearer token for `GET /management/status` and `GET /management/usage` only, by the same rules; must differ from `MANAGEMENT_TOKEN` | unset |
 
 `MANAGEMENT_PORT` is the switch. With it alone, the listener serves the probes and
 answers every other route `401`. With `MANAGEMENT_TOKEN` too, the routes below open
-to a bearer of the token. `MANAGEMENT_TOKEN` without `MANAGEMENT_PORT` is a
-configuration error.
+to a bearer of the token. `MANAGEMENT_USAGE_TOKEN` is for a billing system: it reads the
+status and the usage and reaches nothing else, so the system that holds it can neither see,
+retry nor skip a delivery. Either token may be set without the other. A token without
+`MANAGEMENT_PORT` is a configuration error.
 
 The listener runs in every command that serves: `api`, `server` and `worker`. It
 opens as soon as the database answers — before the clock is synced against it, before
@@ -46,7 +49,7 @@ this port: the public listener's host filter refuses a pod address with `400`
 
 ## The endpoint
 
-`GET /management/status` with `Authorization: Bearer <MANAGEMENT_TOKEN>`:
+`GET /management/status` with `Authorization: Bearer <token>`, either token:
 
 ```json
 {
@@ -72,16 +75,73 @@ The `live` block is left out of the answer of a `worker` process and when
 `LIVE_ENABLED=0`: it describes the replica you ask ([Live updates and your
 proxy](/en/admin/installation/#live-updates-and-your-proxy)).
 
-There is no `usage.storageBytes` field — usage is users, active users and
-database size only.
+There is no `usage.storageBytes` field: read what the object storage holds from its
+provider. What to bill by is in [the usage](#the-usage), not here.
 
 A wrong or missing token is `401` with `WWW-Authenticate: Bearer`, for
 `/management/status` and for every other path on this listener except the two
 probes: the bearer check wraps everything else, ahead of routing, so an
-unauthenticated caller cannot learn which routes exist. A failing dependency is
-`503`; the cause is logged, never returned. With no `MANAGEMENT_TOKEN` configured
+unauthenticated caller cannot learn which routes exist. The usage token is `403` on every
+path but the status and the usage, whether or not the path exists. A failing dependency is
+`503`; the cause is logged, never returned. With neither token configured
 the protected routes are closed, not open: every request to them is rejected, `401`,
 regardless of what is presented.
+
+## The usage
+
+`GET /management/usage` with either token answers what the installation uses, for the
+operator who bills for it:
+
+```json
+{
+  "tenant": "acme",
+  "version": "1.42.0",
+  "generatedAt": "2026-11-24T10:00:00Z",
+  "gauges": {
+    "seats": 38, "activeUsers30d": 30, "agents": 2, "integrations": 3,
+    "modules": ["customers", "invoices"], "databaseBytes": 123456789
+  },
+  "counters": [
+    { "metric": "invoices.issued", "day": "2026-11-20", "value": 118, "final": true },
+    { "metric": "seats.max", "day": "2026-11-20", "value": 38, "final": true },
+    { "metric": "users.active", "day": "2026-11-24", "value": 27, "final": false }
+  ]
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `tenant` | `VANTIGO_TENANT_ID`, or `null` when it is unset |
+| `gauges.seats` | People who can sign in now |
+| `gauges.activeUsers30d` | People who used Vantigo on any of the last 30 days, today included |
+| `gauges.agents`, `gauges.integrations` | Virtual employees and integrations that are switched on |
+| `gauges.modules` | The modules that are on (`MODULES`) |
+| `gauges.databaseBytes` | `pg_database_size` of the installation's database |
+| `counters` | One metric on one UTC day, by day and then metric. What each counts is in [Usage metrics](/en/reference/usage-metrics/) |
+| `final` | Whether the day is settled, 72 hours after it ended |
+
+`?from=` and `?to=` take dates, both included: `?from=2026-11-01&to=2026-11-30`. Without them
+the answer is the last 31 days, today included; a range is at most 400 days, which is as long
+as the counters are kept. A malformed or longer range is `400`. Like the status, the usage may
+answer `503` until the process is up.
+
+**To bill**, ask for a period, add up the days that are `final`, and ask again later for the
+rest. Any pod answers, `server` and `worker` alike, and all give the same answer: the counters
+are in the database. The seats are sampled by the `platform.usage` worker, so a worker must run.
+
+**What it tells about people:** how many, never who. The installation keeps which internal
+user ids were active on which day for 400 days, also after a person is deleted or erased
+([What is kept](/en/reference/usage-metrics/#what-is-kept)).
+
+### Verify
+
+```bash
+curl -H "Authorization: Bearer $MANAGEMENT_USAGE_TOKEN" http://<pod>:9090/management/usage
+```
+
+`gauges.seats` is the number of people who can sign in, and `counters` has a `seats.max` for
+today as soon as a worker has started. The same call to `/management/events/deliveries` is
+`403`.
 
 ## The events outbox
 
@@ -93,8 +153,8 @@ A delivery that fails is retried after 1 minute, 5 minutes, 30 minutes, 2 hours 
 12 hours, and every 12 hours from then on; after the eighth failure it is **dead** and
 is never tried again by itself. A failed or dead delivery also holds back the later
 deliveries to the same handler for the same document, so they stay in order. Clearing
-it is the operator's job, with three calls on this listener, behind the same bearer
-token. No tenant user and no permission reaches them.
+it is the operator's job, with three calls on this listener, behind `MANAGEMENT_TOKEN`.
+No tenant user and no permission reaches them.
 
 The dispatcher runs wherever the workers run — the `worker` command, or `api` with
 `WORKERS_IN_PROCESS=1` — and has no setting of its own. These calls work on the
@@ -182,12 +242,23 @@ Events whose deliveries are all done are deleted after 30 days.
 
 The public listener refuses any request whose `Host` is not `APP_URL`'s. The
 management listener deliberately has **no host filter**, so that it can be
-reached by a service name or a pod address. The bearer token is therefore its
+reached by a service name or a pod address. The bearer tokens are therefore its
 only protection: never publish the port, never route it from the internet, and
 restrict it at the network layer (in Kubernetes, a NetworkPolicy admitting only
-the control plane's namespace).
+the control plane's namespace, and the billing system's).
 
-Rotating the token means restarting the process with a new value.
+## Rotate a token
+
+`MANAGEMENT_TOKEN` and `MANAGEMENT_USAGE_TOKEN` each take two values separated by a comma,
+without spaces, and accept either. To change one without a gap:
+
+1. Set the variable to `<old>,<new>` and restart every process, or roll the pods.
+2. Move every caller to the new token.
+3. Set the variable to `<new>` and restart again. The old token is then `401`.
+
+Each value is at least 32 characters. A token must therefore not itself hold a comma: one from
+an earlier release that does is read as two, and the process refuses to start unless each part
+is long enough. Choose a new one.
 
 If the management listener itself fails after startup — the port it bound
 stops accepting, for instance — the failure is logged and the instance
