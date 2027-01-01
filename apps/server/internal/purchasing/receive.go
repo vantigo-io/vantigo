@@ -510,10 +510,11 @@ func replayed(ctx context.Context, q *store.Queries, r receiptRequest) (int64, b
 	return prior.ID, true, nil
 }
 
-// afterReplayCheck is called, when a test sets it for an order, between a
-// receipt's first replay check and its attempts: where a concurrent first
-// receipt can commit.
-var afterReplayCheck sync.Map // order id → func()
+// afterReplayCheck is called, when a test sets it for a clientRequestId,
+// between a receipt's first replay check and its attempts: where a concurrent
+// first receipt can commit. Not by order: parallel tests have a database each,
+// and the same order ids.
+var afterReplayCheck sync.Map // [16]byte, the client request id → func()
 
 // receive posts the receipt, trying the whole of it up to receiveAttempts
 // times (A7), and answers its id.
@@ -521,7 +522,7 @@ func (s *server) receive(ctx context.Context, r receiptRequest) (int64, error) {
 	if id, ok, err := replayed(ctx, s.store(), r); err != nil || ok {
 		return id, err
 	}
-	if hook, ok := afterReplayCheck.Load(r.orderID); ok {
+	if hook, ok := afterReplayCheck.Load(r.clientID); ok {
 		hook.(func())()
 	}
 	for attempt := 1; ; attempt++ {

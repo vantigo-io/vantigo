@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/google/uuid"
+
 	"github.com/vantigo-io/vantigo/server/internal/worker"
 )
 
@@ -56,10 +58,10 @@ func RunCycle(ctx context.Context, w worker.Worker) (int, error) {
 	return 0, fmt.Errorf("purchasing: %s is not one of this module's workers", w.Name())
 }
 
-// SetAfterReplayCheck has fn called once a receipt of the order has passed
-// its first replay check, before its attempts: where a concurrent first
+// SetAfterReplayCheck has fn called once a receipt of that clientRequestId has
+// passed its first replay check, before its attempts: where a concurrent first
 // receipt commits. The answer takes it away again.
-func SetAfterReplayCheck(orderID int64, fn func()) (unset func()) {
-	afterReplayCheck.Store(orderID, fn)
-	return func() { afterReplayCheck.Delete(orderID) }
+func SetAfterReplayCheck(clientRequestID uuid.UUID, fn func()) (unset func()) {
+	afterReplayCheck.Store([16]byte(clientRequestID), fn)
+	return func() { afterReplayCheck.Delete([16]byte(clientRequestID)) }
 }

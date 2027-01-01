@@ -177,7 +177,7 @@ func TestReceive_ReplayAfterTheOrderEnded(t *testing.T) {
 	racedIn := receiptInput(rline(raced.Lines[0].Id, "5", locShelfA))
 	var firstID int64
 	var unset func()
-	unset = purchasing.SetAfterReplayCheck(raced.Id, func() {
+	unset = purchasing.SetAfterReplayCheck(racedIn.ClientRequestId, func() {
 		unset()
 		r := receive(t, c, raced.Id, racedIn)
 		firstID = r.Receipt.Id
