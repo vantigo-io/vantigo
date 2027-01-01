@@ -13,6 +13,7 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/contracts"
 	"github.com/vantigo-io/vantigo/server/internal/mail"
 	"github.com/vantigo-io/vantigo/server/internal/module"
+	"github.com/vantigo-io/vantigo/server/internal/usage"
 )
 
 // This file fills contracts.OutboundMail (integrations design T4,
@@ -296,6 +297,7 @@ func (o *outboundMail) sendMailbox(ctx context.Context, row store.GetChannelByID
 	_, err = mailboxSend(ctx, m, mailbox, mime, out.Bcc)
 	switch {
 	case err == nil:
+		o.deps.Usage.Add(usage.MailSent, 1)
 		return nil
 	case errors.Is(err, contracts.ErrMailTooLarge):
 		return fmt.Errorf("communications: send through channel %s: %w", row.ID, err)

@@ -15,6 +15,7 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/invoices"
 	"github.com/vantigo-io/vantigo/server/internal/modtest"
 	"github.com/vantigo-io/vantigo/server/internal/peppol"
+	"github.com/vantigo-io/vantigo/server/internal/usage"
 )
 
 // Send all (invoices phase 6 design I36; plan E-1): the batch's refusals,
@@ -394,6 +395,11 @@ func TestSendWorker_EhfEmailAndPrint(t *testing.T) {
 	if res := issuer(t, h).Do(http.MethodGet, sendBatchPath(b.Batch.ID)+"/print.zip", nil); res.Status != http.StatusNotFound {
 		t.Errorf("print.zip once posted = %d, want 404", res.Status)
 	}
+	// Each counts when its channel takes it: the letter when it was left for
+	// printing, not again when posted; the EHF when its own worker submits it.
+	h.WantUsage(t, usage.InvoicesSentEmail, 1)
+	h.WantUsage(t, usage.InvoicesSentPrint, 1)
+	h.WantUsage(t, usage.InvoicesSentEHF, 0)
 }
 
 // A preferred channel that refuses fails the job with its code: no

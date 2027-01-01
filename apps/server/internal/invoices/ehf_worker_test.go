@@ -20,6 +20,7 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/modtest"
 	"github.com/vantigo-io/vantigo/server/internal/module"
 	"github.com/vantigo-io/vantigo/server/internal/peppol"
+	"github.com/vantigo-io/vantigo/server/internal/usage"
 )
 
 // ehfWorking is an installation ready to send as EHF whose stored
@@ -178,6 +179,7 @@ func TestEhfWorker_SubmitsOnceUnderALease(t *testing.T) {
 	if row := txRow(t, h, held); row.Status != "submitted" || len(h.storecove.Submissions()) != 2 {
 		t.Errorf("after the lease ran out: %s with %d submissions, want submitted with 2", row.Status, len(h.storecove.Submissions()))
 	}
+	h.WantUsage(t, usage.InvoicesSentEHF, 2)
 }
 
 // The submit claim asks the Peppol network again when the send's answer is a
@@ -389,6 +391,8 @@ func TestEhfWorker_TheUnprocessableRule(t *testing.T) {
 	if n := len(h.storecove.Submissions()); n != 1 {
 		t.Errorf("submissions = %d, want 1", n)
 	}
+	// The refused one and the one that moved under the claim count nothing.
+	h.WantUsage(t, usage.InvoicesSentEHF, 1)
 }
 
 // A transport failure or a 5xx counts an attempt and waits 2^n seconds,

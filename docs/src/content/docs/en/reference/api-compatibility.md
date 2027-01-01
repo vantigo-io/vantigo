@@ -54,6 +54,9 @@ keeps working, unchanged, until then.
 - A module an installation has switched off: its operations are not served, and the document
   leaves them out.
 
+The metric names of `GET /management/usage`, which no key can call, have a promise of their own:
+they are only ever added to ([Usage metrics](/en/reference/usage-metrics/)).
+
 ## How a breaking change is caught
 
 Every pull request to Vantigo builds the integrator's document — every operation a key can call,

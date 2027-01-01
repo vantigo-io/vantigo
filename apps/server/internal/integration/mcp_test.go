@@ -174,6 +174,10 @@ func TestMCP_AReadRunsAsTheKey(t *testing.T) {
 	if want := []string{"getCustomers", "getCustomers", "postApiMcp", "postApiMcp", "postApiMcp"}; !slices.Equal(ops, want) {
 		t.Errorf("logged %v, want %v", ops, want)
 	}
+	// The three envelopes count, and the two requests they made do not count
+	// again (Kubernetes readiness design KR32).
+	h.WantUsage(t, modtest.UsageMCPRequests, 3)
+	h.WantUsage(t, modtest.UsageAPIRequests, 0)
 }
 
 // Who reaches the endpoint (M3, M6, M27): no key and a person's session are

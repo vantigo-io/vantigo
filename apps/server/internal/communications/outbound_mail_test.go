@@ -182,6 +182,7 @@ func TestOutboundMail_SendFromAMicrosoft365ChannelGoesThroughTheMailbox(t *testi
 	if n := len(f.configs()); n != 0 {
 		t.Errorf("SMTP sends = %d, want none", n)
 	}
+	h.WantUsage(t, modtest.UsageMailSent, 1)
 }
 
 // TestOutboundMail_SendRefusesAChannelThatCannotSend: an SMTP channel without

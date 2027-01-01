@@ -22,6 +22,7 @@ sources:
   - apps/server/internal/brandscale
   - apps/server/internal/logoimage
   - apps/server/internal/telemetry
+  - apps/server/internal/usage
   - apps/server/internal/worker
   - packages/frontend-shell/src/brand
 ---
@@ -733,6 +734,32 @@ never holds one pooled connection while it asks for another, so it runs on a poo
 one. The operator's view — the stuck deliveries, a retry, a skip — is on the
 [management listener](/en/admin/management-listener/#the-events-outbox); no tenant
 permission reaches it.
+
+## The usage counters
+
+[`apps/server/internal/usage`](https://github.com/vantigo-io/vantigo/tree/main/apps/server/internal/usage)
+counts what an installation uses, per UTC day, for the operator who bills for it
+([design](https://github.com/vantigo-io/vantigo/blob/main/docs/superpowers/specs/2026-11-21-kubernetes-readiness-design.md), KR31–KR43).
+Its tables are `platform.usage_counters` and `platform.usage_active_users` (migration
+`00222_platform_usage.sql`), written by nothing else. What each metric counts is in
+[Usage metrics](/en/reference/usage-metrics/).
+
+To count something new, add its name to `metrics.go` and to that page — a name is a contract
+and is never renamed or given another meaning — and pick the path that fits:
+
+- **It has a domain event:** add the event to `usage.EventHandler`. It counts in the delivery's
+  transaction, on the day the event occurred.
+- **It is a business action in a transaction:** call `usage.Count(ctx, tx, metric, n, at)` on
+  that transaction, as `events.Publish` is called. It holds the metric's row of the day until the
+  transaction ends, so everyone who counts the same metric waits: call it last, or right after a
+  lock the same transactions share already, as accounting does after the voucher number.
+- **It is frequent, or has no transaction:** call `Deps.Usage.Add(metric, n)`, which adds it up
+  in process and writes every 30 seconds. It never waits and never fails, and a nil
+  `Deps.Usage` counts nothing.
+
+Never count what may still be undone outside its transaction, and never derive a count from the
+business tables: retention and erasure delete rows a bill was based on. Where a count cannot be
+exact, let it be low. In a test, `modtest`'s `Harness.WantUsage` reads a metric.
 
 ## Live updates
 

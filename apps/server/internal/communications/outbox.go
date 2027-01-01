@@ -23,6 +23,7 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/module"
 	"github.com/vantigo-io/vantigo/server/internal/secrets"
 	"github.com/vantigo-io/vantigo/server/internal/storage"
+	"github.com/vantigo-io/vantigo/server/internal/usage"
 	"github.com/vantigo-io/vantigo/server/internal/worker"
 )
 
@@ -576,6 +577,7 @@ func (w *OutboxWorker) sendThroughMailbox(ctx context.Context, job store.Communi
 	if err != nil {
 		return contracts.SentMessage{}, fmt.Errorf("communications: send outbound message through the mailbox: %w", err)
 	}
+	w.deps.Usage.Add(usage.MailSent, 1)
 	return sent, nil
 }
 
@@ -633,6 +635,7 @@ func (w *OutboxWorker) sendThroughPersonalMailbox(ctx context.Context, message s
 	if err != nil {
 		return contracts.SentMessage{}, fmt.Errorf("communications: send outbound message through personal mailbox: %w", err)
 	}
+	w.deps.Usage.Add(usage.MailSent, 1)
 	return sent, nil
 }
 

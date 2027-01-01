@@ -27,6 +27,55 @@ func (q *Queries) CountPendingInvitations(ctx context.Context, now time.Time) (i
 	return column_1, err
 }
 
+const countUsageAccounts = `-- name: CountUsageAccounts :one
+SELECT
+    count(*) FILTER (
+        WHERE u.kind = 'person'
+          AND NOT u.is_disabled
+          AND u.pending_since IS NULL
+          AND (u.lockout_end IS NULL OR u.lockout_end <= $1::timestamptz)
+          AND (
+              NOT $2::boolean
+              OR m.upstream_active IS NOT FALSE
+              OR EXISTS (
+                  SELECT 1 FROM identity.user_roles ur
+                  JOIN identity.roles r ON r.id = ur.role_id
+                  WHERE ur.user_id = u.id AND r.name = 'Owner'
+              )
+          )
+    ) AS seats,
+    count(*) FILTER (WHERE u.kind = 'agent' AND NOT u.is_disabled) AS agents,
+    count(*) FILTER (
+        WHERE u.kind = 'integration' AND NOT u.is_disabled
+          AND EXISTS (SELECT 1 FROM identity.integrations i WHERE i.user_id = u.id AND i.archived_at IS NULL)
+    ) AS integrations
+FROM identity.users u
+LEFT JOIN identity.scim_user_mappings m ON m.user_id = u.id
+`
+
+type CountUsageAccountsParams struct {
+	Now         time.Time
+	ScimEnabled bool
+}
+
+type CountUsageAccountsRow struct {
+	Seats        int64
+	Agents       int64
+	Integrations int64
+}
+
+// CountUsageAccounts is the accounts the usage counts (Kubernetes readiness
+// design KR43). A seat is a person who can sign in at @now: UserMayAct's
+// predicates (sessions.sql), which must agree with these. An agent counts
+// while it is not disabled, an integration while it is neither archived nor
+// disabled.
+func (q *Queries) CountUsageAccounts(ctx context.Context, arg CountUsageAccountsParams) (CountUsageAccountsRow, error) {
+	row := q.db.QueryRow(ctx, countUsageAccounts, arg.Now, arg.ScimEnabled)
+	var i CountUsageAccountsRow
+	err := row.Scan(&i.Seats, &i.Agents, &i.Integrations)
+	return i, err
+}
+
 const ensureSystemSettings = `-- name: EnsureSystemSettings :exec
 INSERT INTO identity.system_settings (id, maintenance_enabled, updated_at)
 VALUES (1, false, $1::timestamptz)

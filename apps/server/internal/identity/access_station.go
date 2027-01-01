@@ -353,6 +353,8 @@ func (a *Access) checkStation(ctx context.Context, r *http.Request, rule contrac
 	if err := a.q.TouchOperatorSession(ctx, store.TouchOperatorSessionParams{ID: op.ID, Now: now, Every: interval(every)}); err != nil {
 		return contracts.Principal{}, fmt.Errorf("identity: touch operator session: %w", err)
 	}
+	// An operator is a person with a session of their own, if a station's.
+	a.usage.Active(ctx, op.UserID)
 	return contracts.Principal{
 		UserID:    op.UserID,
 		SessionID: op.ID,

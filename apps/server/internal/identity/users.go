@@ -350,6 +350,7 @@ func (s *server) PostIdentityOwnerUsers(ctx context.Context, req gen.PostIdentit
 	if err != nil {
 		return refusalOr[gen.PostIdentityOwnerUsersResponseObject](err)
 	}
+	s.access.sampleSeats(ctx)
 	return ownerUserCreated{
 		location: s.deps.Config.BasePath + ownerUsersPath + "/" + userID.String(),
 		body:     gen.PostIdentityOwnerUsers201JSONResponse(created),
@@ -575,6 +576,7 @@ func (s *server) setUserDisabled(ctx context.Context, id uuid.UUID, disabled boo
 	if err != nil {
 		return gen.OwnerUserResponse{}, err
 	}
+	defer s.access.seatsAround(ctx)()
 	err = s.serializable(ctx, userConflict, func(tx pgx.Tx) error {
 		q := store.New(tx)
 		if err := lockOwners(ctx, q); err != nil {
@@ -674,6 +676,7 @@ func (s *server) DeleteIdentityOwnerUsersById(ctx context.Context, req gen.Delet
 		return refusalOr[gen.DeleteIdentityOwnerUsersByIdResponseObject](err)
 	}
 	provenanceConflict := refuse(http.StatusConflict, "provenance_conflict", provenanceConflictMessage, nil)
+	defer s.access.seatsAround(ctx)()
 	err = s.serializable(ctx, userConflict, func(tx pgx.Tx) error {
 		q := store.New(tx)
 		if err := lockOwners(ctx, q); err != nil {

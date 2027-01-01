@@ -24,6 +24,7 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/events"
 	"github.com/vantigo-io/vantigo/server/internal/identity"
 	"github.com/vantigo-io/vantigo/server/internal/module"
+	"github.com/vantigo-io/vantigo/server/internal/usage"
 )
 
 // The webhooks' fan-out and sender (outgoing webhooks design W7, W12-W19,
@@ -511,6 +512,9 @@ func TestWebhookSender_SendsSignedMessagesAndAPingFirst(t *testing.T) {
 	// Nothing is due now.
 	if n := pass(t, s); n != 0 {
 		t.Errorf("an idle pass sent %d", n)
+	}
+	if n := h.counted(t, usage.WebhooksDelivered); n != 1 {
+		t.Errorf("usage: %d webhooks delivered, want the event alone", n)
 	}
 	assertNoSecretIn(t, "the log", string(h.log.Bytes()), secret)
 }
@@ -1205,6 +1209,11 @@ func TestWebhooks_TheTestEventIsAPingSentOnce(t *testing.T) {
 		DeliveryID uuid.UUID `json:"deliveryId"`
 	}
 	r.json(&queued)
+	defer func() {
+		if n := h.counted(t, usage.WebhooksDelivered); n != 0 {
+			t.Errorf("usage: %d pings counted as webhooks delivered", n)
+		}
+	}()
 	audit := h.auditEvents(t, "webhook.test_sent")
 	if len(audit) != 1 || audit[0].Actor == nil || *audit[0].Actor != ownerID || !strings.Contains(audit[0].After, queued.DeliveryID.String()) {
 		t.Errorf("audit %+v", audit)

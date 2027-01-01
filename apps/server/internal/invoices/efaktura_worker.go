@@ -22,6 +22,7 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/invoices/store"
 	"github.com/vantigo-io/vantigo/server/internal/module"
 	"github.com/vantigo-io/vantigo/server/internal/storage"
+	"github.com/vantigo-io/vantigo/server/internal/usage"
 	"github.com/vantigo-io/vantigo/server/internal/worker"
 )
 
@@ -328,14 +329,23 @@ func (c *efakturaClaim) reschedule(ctx context.Context, next time.Time, submitDe
 	return c.done(ctx, "reschedule", n, err)
 }
 
-// moved runs a completion and, when it moved the row, its event, in one
-// transaction.
+// stepSubmit is the move from queued to submitted, which an eFaktura makes
+// once and is counted by.
+const stepSubmit = "submit"
+
+// moved runs a completion and, when it moved the row, its event and — for
+// stepSubmit — its count as sent, in one transaction.
 func (c *efakturaClaim) moved(ctx context.Context, what, status string, update func(txq *store.Queries) (int64, error)) error {
 	var n int64
 	err := c.w.tx(ctx, func(tx pgx.Tx, txq *store.Queries) error {
 		var err error
 		if n, err = update(txq); err != nil || n == 0 {
 			return err
+		}
+		if what == stepSubmit {
+			if err := usage.Count(ctx, tx, usage.InvoicesSentEfaktura, 1, c.now); err != nil {
+				return err
+			}
 		}
 		return publishTransmissionChanged(ctx, tx, c.row, status, c.now)
 	})
@@ -482,7 +492,7 @@ func (c *efakturaClaim) submit(ctx context.Context) error {
 	case err == nil, errors.Is(err, consumerinvoice.ErrDuplicate):
 		// The shipment id is ours: a duplicate is the earlier send that went.
 		c.w.clearRejected(ctx)
-		return c.moved(ctx, "submit", "submitted", func(txq *store.Queries) (int64, error) {
+		return c.moved(ctx, stepSubmit, "submitted", func(txq *store.Queries) (int64, error) {
 			return txq.MarkEfakturaSubmitted(ctx, store.MarkEfakturaSubmittedParams{
 				ProviderRef: ptr(shipment.ID), Now: c.now, NextAttemptAt: c.now.Add(efakturaPollDelay(0)),
 				ID: c.row.ID, LeaseID: &c.lease,

@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/vantigo-io/vantigo/server/internal/accounting/store"
+	"github.com/vantigo-io/vantigo/server/internal/usage"
 )
 
 // Source names the fact a system voucher records (A4): one fact, one voucher,
@@ -312,6 +313,11 @@ func post(ctx context.Context, tx pgx.Tx, v Voucher) (Posted, error) {
 	number, err := q.AllocateVoucherNumber(ctx, fmt.Sprintf("voucher:%d", year))
 	if err != nil {
 		return Posted{}, fmt.Errorf("accounting: allocate a voucher number: %w", err)
+	}
+	// Counted right after the number, whose row every posting of the year
+	// holds to its end already, so the count makes no one wait longer.
+	if err := usage.Count(ctx, tx, usage.AccountingVouchersPosted, 1, now); err != nil {
+		return Posted{}, err
 	}
 	params := store.InsertVoucherParams{FiscalYear: year, Number: number, VoucherDate: date, DocumentDate: documentDate,
 		Description: v.Description, Kind: v.Kind, ReversesVoucherID: v.Reverses, PostedAt: now, PostedByUserID: v.PostedBy,

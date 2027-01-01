@@ -353,6 +353,24 @@ expire a lease, and those tests are already the fragile part of the suite (PR #3
   as gauges too, for dashboards. Billing reads the endpoint, never the metrics: metrics may be
   sampled, dropped or aggregated on the way.
 
+### As built (E, 2027-01-01)
+
+Where the code settled what this section left open or said otherwise:
+
+- **`usage.Count(ctx, tx, metric, n, at)` is a function of `srv/usage`**, as `events.Publish` is,
+  not a `contracts.Usage` slot: it needs nothing but the transaction. `Deps.Usage` is the
+  in-process buffer.
+- **`mail.sent` is buffered**, not counted in a transaction: a mail is handed to its provider
+  outside every transaction. **`sms.sent` does not exist**: nothing sends SMS.
+- **Invoices sent are one metric per channel**, `invoices.sent.<channel>`, with no total beside
+  them, and eFaktura, which came after this design, is a fourth channel.
+- **`api.requests` is the integrations' requests** (keys and connections, as in the API request
+  log), not the browser's; an MCP tool call is one `mcp.requests` and no `api.requests`.
+- **A seat** also excludes a person who has not accepted their first invitation and one the
+  directory deactivated: neither can sign in. **An operator signed in at a station** is active.
+- **The worker `platform.usage`** samples the seats and prunes; the events dispatcher does not.
+- **A usage token on another route is 403**, and one value in both variables is refused.
+
 ## 7. Schema compatibility (F)
 
 - **KR36 — The rule.** The schema a release migrates to must work with the previous release's

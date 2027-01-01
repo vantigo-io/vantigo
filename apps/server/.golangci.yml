@@ -2246,6 +2246,7 @@ linters:
             - "**/internal/storage/**"
             - "**/internal/telemetry/**"
             - "**/internal/testdb/**"
+            - "**/internal/usage/**"
             - "**/internal/web/**"
             - "**/internal/worker/**"
           deny:

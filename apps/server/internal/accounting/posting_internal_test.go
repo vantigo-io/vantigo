@@ -21,6 +21,7 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/db"
 	"github.com/vantigo-io/vantigo/server/internal/openapi"
 	"github.com/vantigo-io/vantigo/server/internal/testdb"
+	"github.com/vantigo-io/vantigo/server/internal/usage"
 )
 
 // ledger is a set-up ledger on its own database: books from 2026-01-01, the
@@ -267,6 +268,12 @@ func TestPost_NumbersAreGapFreeUnderAFailedPost(t *testing.T) {
 	p, err = l.post(t, l.simple("2027-01-05", "100", nil))
 	if err != nil || p.Number != 1 || p.FiscalYear != 2027 {
 		t.Fatalf("a new year's series = %+v %v", p, err)
+	}
+	// The usage counts the two that were posted, not the failures.
+	var counted int
+	if err := l.pool.QueryRow(context.Background(), `SELECT sum(value) FROM platform.usage_counters WHERE metric = $1`,
+		usage.AccountingVouchersPosted).Scan(&counted); err != nil || counted != 2 {
+		t.Errorf("usage: %d vouchers posted, %v; want 2", counted, err)
 	}
 }
 

@@ -1439,8 +1439,17 @@ func TestProvisioning_EraseDeletesRowsAndPseudonymisesAudit(t *testing.T) {
 	h.exec(t, `INSERT INTO identity.authorization_delegations (id, grantee_user_id, created_by_user_id, can_create_roles, version, created_at, updated_at)
 		VALUES ($1, $2, $3, false, $4, now(), now())`, uuid.New(), grantee, ref.UserID, uuid.New())
 
+	// They used Vantigo on a day someone is billed for.
+	h.exec(t, `INSERT INTO platform.usage_active_users (day, user_id) VALUES ('2026-11-01', $1)`, ref.UserID)
+
 	if err := p.Erase(ctx, retentionActor, ref.UserID); err != nil {
 		t.Fatalf("Erase: %v", err)
+	}
+	// The day stays, on purpose: a past bill must stay reproducible, and the
+	// row says only that an opaque id was active (Kubernetes readiness design
+	// KR43, owner decision 8).
+	if n := h.count(t, `SELECT count(*) FROM platform.usage_active_users WHERE user_id = $1`, ref.UserID); n != 1 {
+		t.Errorf("%d active days are left after the erase, want 1", n)
 	}
 	// A second Erase answers ErrUserGone.
 	if err := p.Erase(ctx, retentionActor, ref.UserID); !errors.Is(err, contracts.ErrUserGone) {

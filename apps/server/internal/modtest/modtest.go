@@ -74,6 +74,7 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/server"
 	"github.com/vantigo-io/vantigo/server/internal/storage"
 	"github.com/vantigo-io/vantigo/server/internal/testdb"
+	"github.com/vantigo-io/vantigo/server/internal/usage"
 	"github.com/vantigo-io/vantigo/server/internal/web"
 	"github.com/vantigo-io/vantigo/server/internal/worker"
 )
@@ -1093,6 +1094,7 @@ func New(t *testing.T, opts ...Option) *Harness {
 		Mail:                     &mail.Fake{},
 		Secrets:                  box,
 		Limiter:                  ratelimit.NewWithClock(pool, h.Now),
+		Usage:                    usage.New(pool, h.Now, logger),
 		HTTPTransport:            s.transport,
 		HTTPBackoff:              s.backoff,
 		Directory:                s.directory,
@@ -1163,6 +1165,7 @@ func New(t *testing.T, opts ...Option) *Harness {
 	t.Cleanup(access.WaitOAuthRevalidations)
 	// The rate limiter's flusher stops, after a last flush, before the pool.
 	t.Cleanup(h.deps.Limiter.Close)
+	t.Cleanup(h.deps.Usage.Close)
 	h.requestLog = access.FlushRequestLog
 
 	// Identity is mounted beside the module under test so its access layer is

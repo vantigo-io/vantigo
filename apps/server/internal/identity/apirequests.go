@@ -110,8 +110,10 @@ func (a *Access) FlushRequestLog() {
 }
 
 // Record is contracts.APIRequestRecorder: it queues req for the request log,
-// stamped now when its At is zero, and never waits.
+// stamped now when its At is zero, and never waits. It counts it for the
+// usage too, whether or not the log is running.
 func (a *Access) Record(_ context.Context, req contracts.APIRequest) {
+	a.countRequest(req)
 	l := a.requests.Load()
 	if l == nil {
 		return

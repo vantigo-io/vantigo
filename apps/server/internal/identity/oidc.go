@@ -801,6 +801,9 @@ func (s *server) provisionOIDCAccount(ctx context.Context, r *http.Request, a ex
 		}
 		return q.InsertOidcLink(ctx, store.InsertOidcLinkParams{Issuer: a.issuer, Subject: a.subject, UserID: userID, Now: now})
 	})
+	if err == nil {
+		s.access.sampleSeats(ctx)
+	}
 	return userID, adopted, err
 }
 

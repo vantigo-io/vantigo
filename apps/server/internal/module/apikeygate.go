@@ -102,6 +102,13 @@ func (g keyGate) run(w http.ResponseWriter, req *http.Request, p contracts.Princ
 // carries the operation, never the path, whose parameters can be personal
 // data, nor the query string.
 func (g keyGate) record(req *http.Request, operationID string, keyID, connectionID, integrationID uuid.UUID, status int, reason string, start time.Time) {
+	mcp := contracts.MCPNone
+	switch {
+	case operationID == mcpOperationID:
+		mcp = contracts.MCPEnvelope
+	case req.Context().Value(mcpLoopbackKey{}) != nil:
+		mcp = contracts.MCPLoopback
+	}
 	g.recorder.Record(context.WithoutCancel(req.Context()), contracts.APIRequest{
 		At:            start,
 		KeyID:         keyID,
@@ -114,5 +121,6 @@ func (g keyGate) record(req *http.Request, operationID string, keyID, connection
 		Duration:      time.Since(start),
 		ClientIP:      httpx.ClientIP(req),
 		TraceID:       httpx.TraceID(req),
+		MCP:           mcp,
 	})
 }

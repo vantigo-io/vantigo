@@ -30,6 +30,8 @@ the endpoint at `/api/mcp`, its protocol, its tools and what bounds an agent. A 
 connects by having a person sign in, instead of with a key, reads
 [OAuth connections](/en/reference/oauth/): discovery, the token endpoint and what a connection
 may do (switched off by default for now).
+An operator who bills for an installation reads [Usage metrics](/en/reference/usage-metrics/):
+what each counter of the management listener's usage counts.
 
 ## Modules
 

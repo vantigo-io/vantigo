@@ -20,6 +20,7 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/identity/store"
 	"github.com/vantigo-io/vantigo/server/internal/module"
 	"github.com/vantigo-io/vantigo/server/internal/secrets"
+	"github.com/vantigo-io/vantigo/server/internal/usage"
 )
 
 // The webhook sender, identity.webhook-sender (outgoing webhooks design W15
@@ -450,6 +451,7 @@ func (w *webhookSender) record(ctx context.Context, c webhookClaim, a webhookAtt
 	}
 	disabled := false
 	err := pgx.BeginFunc(ctx, w.pool, func(tx pgx.Tx) error {
+		delivered := false
 		q := store.New(tx)
 		e, err := q.LockWebhookEndpointByID(ctx, c.endpoint)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -478,6 +480,7 @@ func (w *webhookSender) record(ctx context.Context, c webhookClaim, a webhookAtt
 		// A ping is never counted toward disabling the endpoint (W19).
 		if c.kind == webhookKindEvent {
 			if a.succeeded() {
+				delivered = true
 				err = q.RecordWebhookEndpointSuccess(ctx, store.RecordWebhookEndpointSuccessParams{At: a.at, ID: e.ID})
 			} else {
 				err = q.RecordWebhookEndpointFailure(ctx, store.RecordWebhookEndpointFailureParams{At: a.at, ID: e.ID})
@@ -492,6 +495,9 @@ func (w *webhookSender) record(ctx context.Context, c webhookClaim, a webhookAtt
 				return err
 			}
 			disabled = true
+		}
+		if delivered {
+			return usage.Count(ctx, tx, usage.WebhooksDelivered, 1, a.at)
 		}
 		return nil
 	})

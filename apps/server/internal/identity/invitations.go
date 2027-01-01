@@ -442,6 +442,7 @@ func (s *server) PostIdentityInvitationsAccept(ctx context.Context, req gen.Post
 	if err != nil {
 		return refusalOr[gen.PostIdentityInvitationsAcceptResponseObject](err)
 	}
+	s.access.sampleSeats(ctx)
 	return invitationAccepted{
 		cookies:  cookies{s.access.newSessionCookie(session, false)},
 		location: s.deps.Config.BasePath + sessionLocation,
