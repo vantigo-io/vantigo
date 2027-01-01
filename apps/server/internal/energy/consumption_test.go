@@ -126,6 +126,32 @@ func TestPostConsumption_RejectsInvalidInterval(t *testing.T) {
 		}
 	})
 
+	// The partition function refuses a month outside 1990-2099 (00220); the
+	// endpoint says so itself rather than answering 500.
+	for _, year := range []int{1, 1989, 2100} {
+		t.Run(fmt.Sprintf("start in year %d", year), func(t *testing.T) {
+			t.Parallel()
+			start := utc(year, time.December, 31, 23)
+			r := c.Do(http.MethodPost, fmt.Sprintf("/api/v1/energy/metering-points/%d/consumption", point.Id),
+				map[string]any{"start": start, "end": start.Add(time.Hour), "quantityKwh": 1})
+			if r.Status != http.StatusBadRequest {
+				t.Fatalf("status %d body %s, want 400", r.Status, r.Body)
+			}
+			var problem validationProblemJSON
+			r.JSON(&problem)
+			if got := problem.Errors["interval"]; len(got) != 1 || got[0] != "Start must be between 1990 and 2099." {
+				t.Errorf("Errors[interval] = %v, want the range message", got)
+			}
+		})
+	}
+
+	t.Run("the first and the last hour in range", func(t *testing.T) {
+		t.Parallel()
+		for _, start := range []time.Time{utc(1990, time.January, 1, 0), utc(2099, time.December, 31, 23)} {
+			addConsumption(t, c, point.Id, start, start.Add(time.Hour), 1)
+		}
+	})
+
 	t.Run("validates before existence", func(t *testing.T) {
 		t.Parallel()
 		// An invalid interval against a nonexistent metering point must still

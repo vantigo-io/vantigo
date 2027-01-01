@@ -139,7 +139,8 @@ contract.
 - `POST …/metering-points/{id}/consumption` adds a manual interval (`source` and
   `quality` `Manual`). An interval with exactly the same start and end as a current
   one supersedes it: the old row stays as history (`is_current` false) and the new one
-  points at it. Nothing else is checked for overlap. A file of readings is imported
+  points at it. Nothing else is checked for overlap. A start outside 1990–2099 (UTC)
+  is `400` under `interval`, as an end not after the start is. A file of readings is imported
   under the same rules ([below](#importing-consumption)).
 - `GET …/consumption?from&to` lists the current intervals, `start ≥ from` and
   `end ≤ to`.
@@ -640,7 +641,8 @@ it (the first under the header is 1, blank rows unnumbered), the column, the mes
   `Measured`.
 - **`gsrn`**: when mapped, the cell must be the point's own GSRN.
 - The interval follows `validateConsumptionInterval` (the manual reading's): the end
-  after the start. A row with the same UTC start and end as an earlier row is an error
+  after the start, and the start within 1990–2099 (UTC), an error against the start's
+  column. A row with the same UTC start and end as an earlier row is an error
   on the later one ("The same interval as row N").
 
 **Comparing.** The rows without an error are compared with the point's current

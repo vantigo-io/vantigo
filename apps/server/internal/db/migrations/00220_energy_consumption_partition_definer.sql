@@ -73,6 +73,6 @@ $$;
 
 -- +goose Down
 -- Back to invoker's rights and PUBLIC's EXECUTE; the argument check stays in
--- the body, which refuses nothing a caller of 00005's did.
+-- the body, which refuses the months outside 1990-2099 that 00005's made.
 GRANT EXECUTE ON FUNCTION energy.ensure_consumption_partition(date) TO PUBLIC;
 ALTER FUNCTION energy.ensure_consumption_partition(date) SECURITY INVOKER RESET search_path;

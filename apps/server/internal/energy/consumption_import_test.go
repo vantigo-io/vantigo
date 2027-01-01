@@ -612,6 +612,26 @@ func TestConsumptionImport_WritesMonthsLongPast(t *testing.T) {
 	}
 }
 
+// TestConsumptionImport_AStartOutOfRangeIsTheRowsError: a mistyped year is the
+// row's error, against its start, in the check and the run alike, where the
+// partition function would otherwise refuse the month (00220) and fail the run.
+func TestConsumptionImport_AStartOutOfRangeIsTheRowsError(t *testing.T) {
+	t.Parallel()
+	_, c, point := consumptionImportHarness(t)
+	data := fileOf(
+		[]string{"fra", "til", "kwh"},
+		[]string{"0202-02-01T00:00Z", "0202-02-01T01:00Z", "1"},
+		[]string{"2026-02-01T00:00Z", "2026-02-01T01:00Z", "1"},
+		[]string{"2206-02-01T00:00Z", "2206-02-01T01:00Z", "1"},
+	)
+	want := []string{"1/0: Start must be between 1990 and 2099.", "3/0: Start must be between 1990 and 2099."}
+	wantErrors(t, consumptionImportOf(t, postConsumptionImport(t, c, point.Id, data, startEndQuantity, ""), http.StatusOK), want...)
+	wantErrors(t, consumptionImportOf(t, postConsumptionImport(t, c, point.Id, data, startEndQuantity, "false"), http.StatusUnprocessableEntity), want...)
+	if len(currentReadings(t, c, point.Id)) != 0 {
+		t.Error("a refused run wrote")
+	}
+}
+
 func TestConsumptionImport_RefusesABadMapping(t *testing.T) {
 	t.Parallel()
 	_, c, point := consumptionImportHarness(t)

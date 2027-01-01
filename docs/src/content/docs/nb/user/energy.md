@@ -414,7 +414,8 @@ datointervallet*. Å se forbruk krever `energy:consumption-view`.
 ## Legg til en manuell avlesning
 
 Klikk **Legg til manuell avlesning** under **Forbruk**. Fyll inn **Start**, **Slutt**
-og **Mengde (kWh)**: slutten må være senere enn starten, og mengden null eller større.
+og **Mengde (kWh)**: starten må være mellom 1990 og 2099, slutten senere enn
+starten, og mengden null eller større.
 Avlesningen lagres med kvaliteten **Manuell** og kilden **Manuell**. En avlesning med
 nøyaktig samme start og slutt som en eksisterende erstatter den i listene og summene;
 den gamle beholdes som historikk. En avvisning vises som *Kunne ikke legge til
@@ -470,8 +471,8 @@ Slik leses filen:
   timer etter hverandre.
 - **Mengder** godtar desimalkomma eller -punktum (`1,5` og `1.5`; mellomrom som
   tusenskille ignoreres), må være null eller større, og lagres med tre desimaler.
-- **Hver rad** følger reglene for manuelle avlesninger: slutten må være senere enn
-  starten. To rader i filen med samme start og slutt er en feil på den andre.
+- **Hver rad** følger reglene for manuelle avlesninger: starten må være mellom 1990
+  og 2099, og slutten senere enn starten. To rader i filen med samme start og slutt er en feil på den andre.
 
 Dette skriver importen:
 

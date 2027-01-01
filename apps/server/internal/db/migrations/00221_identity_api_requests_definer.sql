@@ -119,7 +119,7 @@ $$;
 
 -- +goose Down
 -- Back to invoker's rights and PUBLIC's EXECUTE; the argument checks stay in
--- the bodies, which refuse nothing a caller of 00199's did.
+-- the bodies; the worker's days are never outside them.
 GRANT EXECUTE ON FUNCTION identity.ensure_api_requests_partition(date) TO PUBLIC;
 GRANT EXECUTE ON FUNCTION identity.drop_api_requests_before(date) TO PUBLIC;
 ALTER FUNCTION identity.ensure_api_requests_partition(date) SECURITY INVOKER RESET search_path;
