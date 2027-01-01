@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -138,7 +139,7 @@ func (w *EhfEventsWorker) RunCycle(ctx context.Context) (bool, error) {
 			if !ok {
 				return nil
 			}
-			if err := w.apply(ctx, q, event); err != nil {
+			if err := w.apply(ctx, conn, event); err != nil {
 				if !isPoisonEvent(err) {
 					// A connection or a context failure: not acknowledged,
 					// and the event is read again next cycle.
@@ -163,28 +164,48 @@ func (w *EhfEventsWorker) RunCycle(ctx context.Context) (bool, error) {
 	})
 }
 
-// apply moves the row an event names, if it is still in flight.
-func (w *EhfEventsWorker) apply(ctx context.Context, q *store.Queries, e accesspoint.Event) error {
-	ref := string(e.SubmissionRef)
-	var n int64
-	var err error
-	switch e.State {
-	case accesspoint.StateDelivered:
-		n, err = q.ApplyEventDelivered(ctx, store.ApplyEventDeliveredParams{
-			Now: w.now(), ProviderRef: &ref, MachineNote: ptr(ehfEventNote), IdempotencyKey: e.IdempotencyKey,
-		})
-	case accesspoint.StateFailed:
-		reason := redactReason(e.Reason)
-		if reason == "" {
-			reason = reasonEventFailed
-		}
-		n, err = q.ApplyEventFailed(ctx, store.ApplyEventFailedParams{
-			Now: w.now(), LastError: &reason, ProviderRef: &ref, MachineNote: ptr(ehfEventNote), IdempotencyKey: e.IdempotencyKey,
-		})
-	default:
+// apply moves the row an event names, if it is still in flight. An event for
+// a row that never learned its reference proves the access point had the
+// document after all, so the row counts as sent now (usage.go); a failure
+// proves it only by naming the submission.
+func (w *EhfEventsWorker) apply(ctx context.Context, conn *pgxpool.Conn, e accesspoint.Event) error {
+	if e.State != accesspoint.StateDelivered && e.State != accesspoint.StateFailed {
 		// submitted, or a state short of an outcome: nothing to record.
 		return nil
 	}
+	ref, now := string(e.SubmissionRef), w.now()
+	var n int64
+	err := pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
+		q := store.New(tx)
+		rows, err := q.LockTransmissionsOfEvent(ctx, store.LockTransmissionsOfEventParams{ProviderRef: &ref, IdempotencyKey: e.IdempotencyKey})
+		if err != nil || len(rows) == 0 {
+			return err
+		}
+		if e.State == accesspoint.StateDelivered {
+			n, err = q.ApplyEventDelivered(ctx, store.ApplyEventDeliveredParams{
+				Now: now, ProviderRef: &ref, MachineNote: ptr(ehfEventNote), IdempotencyKey: e.IdempotencyKey,
+			})
+		} else {
+			reason := redactReason(e.Reason)
+			if reason == "" {
+				reason = reasonEventFailed
+			}
+			n, err = q.ApplyEventFailed(ctx, store.ApplyEventFailedParams{
+				Now: now, LastError: &reason, ProviderRef: &ref, MachineNote: ptr(ehfEventNote), IdempotencyKey: e.IdempotencyKey,
+			})
+		}
+		if err != nil {
+			return err
+		}
+		for _, row := range rows {
+			if row.ProviderRef == nil && (e.State == accesspoint.StateDelivered || ref != "") {
+				if err := countTransmission(ctx, tx, channelEhf, now); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
 	if err != nil {
 		return fmt.Errorf("invoices: apply event %s: %w", e.ID, err)
 	}

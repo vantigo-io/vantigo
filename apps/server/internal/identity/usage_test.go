@@ -110,6 +110,40 @@ func TestSeatsMax_EveryChangeIsSampled(t *testing.T) {
 	}
 }
 
+// Turning SCIM on takes a seat from everyone the directory deactivated, and
+// turning it off gives it back: each is sampled, before and after.
+func TestSeatsMax_TurningSCIMOnAndOffIsSampled(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	_, ownerID := h.bootstrapOwner(t)
+	h.exec(t, `INSERT INTO identity.scim_user_mappings (resource_id, user_id, external_id, user_name, upstream_active, version, etag, created_at, updated_at)
+		VALUES ($1, $2, 'ext-1', 'gone@example.test', false, 1, 'etag1', now(), now())`, uuid.New(), h.insertUser(t, "gone@example.test"))
+	today := func() int {
+		t.Helper()
+		return h.count(t, `SELECT coalesce(max(value), 0)::int FROM platform.usage_counters WHERE metric = 'seats.max' AND day = $1`,
+			h.now().UTC().Format(time.DateOnly))
+	}
+
+	// On, the first thing that happens that day: the seat there was counts.
+	h.advance(24 * time.Hour)
+	issueScimToken(t, h.signIn(t, ownerID, true), nil)
+	if n := today(); n != 2 {
+		t.Errorf("SCIM on: seats.max = %d, want the 2 there were before", n)
+	}
+	if n := h.accountsInUse(t).Seats; n != 1 {
+		t.Errorf("with SCIM on: %d seats, want 1", n)
+	}
+
+	// Off, on another day: the seat that came back counts.
+	h.advance(24 * time.Hour)
+	if r := h.signIn(t, ownerID, true).do(http.MethodDelete, ssoScimPath, nil); r.status != http.StatusOK {
+		t.Fatalf("SCIM off: %d %s", r.status, r.body)
+	}
+	if n := today(); n != 2 {
+		t.Errorf("SCIM off: seats.max = %d, want 2", n)
+	}
+}
+
 // ownerID is the one Owner there is.
 func (h *harness) ownerID(t testing.TB) uuid.UUID {
 	t.Helper()

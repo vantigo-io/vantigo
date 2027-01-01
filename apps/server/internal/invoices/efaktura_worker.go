@@ -22,7 +22,6 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/invoices/store"
 	"github.com/vantigo-io/vantigo/server/internal/module"
 	"github.com/vantigo-io/vantigo/server/internal/storage"
-	"github.com/vantigo-io/vantigo/server/internal/usage"
 	"github.com/vantigo-io/vantigo/server/internal/worker"
 )
 
@@ -305,6 +304,9 @@ type efakturaClaim struct {
 	row   store.InvoicesTransmission
 	lease string
 	now   time.Time
+	// listed is that the network answered a status for the row's transaction
+	// in this claim: it has the shipment.
+	listed bool
 }
 
 func (c *efakturaClaim) done(ctx context.Context, what string, n int64, err error) error {
@@ -334,7 +336,8 @@ func (c *efakturaClaim) reschedule(ctx context.Context, next time.Time, submitDe
 const stepSubmit = "submit"
 
 // moved runs a completion and, when it moved the row, its event and — for
-// stepSubmit — its count as sent, in one transaction.
+// stepSubmit, or an outcome that proves an unanswered submission arrived —
+// its count as sent, in one transaction.
 func (c *efakturaClaim) moved(ctx context.Context, what, status string, update func(txq *store.Queries) (int64, error)) error {
 	var n int64
 	err := c.w.tx(ctx, func(tx pgx.Tx, txq *store.Queries) error {
@@ -342,8 +345,10 @@ func (c *efakturaClaim) moved(ctx context.Context, what, status string, update f
 		if n, err = update(txq); err != nil || n == 0 {
 			return err
 		}
-		if what == stepSubmit {
-			if err := usage.Count(ctx, tx, usage.InvoicesSentEfaktura, 1, c.now); err != nil {
+		// Sent: the provider took it now, or — no answer ever said so — its
+		// status shows that it had (usage.go).
+		if what == stepSubmit || (c.listed && c.row.ProviderRef == nil && (status == "delivered" || status == "failed")) {
+			if err := countTransmission(ctx, tx, channelEfaktura, c.now); err != nil {
 				return err
 			}
 		}
@@ -567,6 +572,7 @@ func (c *efakturaClaim) poll(ctx context.Context) error {
 	if st == nil {
 		return c.reschedule(ctx, c.now.Add(efakturaPollDelay(c.row.PollAttempts+1)), 0, 1, "The network does not list the transaction yet.", false)
 	}
+	c.listed = true
 	if err := c.settleClaim(ctx, *st); err != nil {
 		return err
 	}

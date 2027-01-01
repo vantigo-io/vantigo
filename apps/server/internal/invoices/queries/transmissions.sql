@@ -186,6 +186,18 @@ WHERE (idempotency_key = @idempotency_key
        OR (provider_ref = sqlc.narg(provider_ref)::text AND provider_ref IS NOT NULL AND sqlc.narg(provider_ref)::text <> ''))
   AND channel = 'ehf' AND status IN ('queued', 'submitted', 'unconfirmed');
 
+-- name: LockTransmissionsOfEvent :many
+-- LockTransmissionsOfEvent is the rows ApplyEventDelivered or
+-- ApplyEventFailed is about to move, by the same predicate, as they are
+-- before it: whether a row had a reference says whether it was counted as
+-- sent (usage.go).
+SELECT id, provider_ref FROM invoices.transmissions
+WHERE (idempotency_key = @idempotency_key
+       OR (provider_ref = sqlc.narg(provider_ref)::text AND provider_ref IS NOT NULL AND sqlc.narg(provider_ref)::text <> ''))
+  AND channel = 'ehf' AND status IN ('queued', 'submitted', 'unconfirmed')
+ORDER BY id
+FOR UPDATE;
+
 -- name: ApplyEventFailed :execrows
 -- ApplyEventFailed applies a "failed" or "no_action_taken" event the same way.
 UPDATE invoices.transmissions SET

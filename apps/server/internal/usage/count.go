@@ -46,6 +46,13 @@ func dayOf(at time.Time) time.Time {
 // EventHandlerName is the name of EventHandler's handler.
 const EventHandlerName = "platform.usage"
 
+// eventMetrics is the metrics that are counted from a domain event.
+var eventMetrics = map[string]contracts.Event{
+	InvoicesIssued:       contracts.DocumentIssued{},
+	OrdersConfirmed:      contracts.SalesOrderConfirmed{},
+	PurchasingOrdersSent: contracts.PurchaseOrderSent{},
+}
+
 // EventHandler counts the metrics that have a domain event (KR32). The
 // delivery's own transaction makes a count happen once, however often the
 // delivery is retried, and the day is the event's, so one delivered late
@@ -53,11 +60,7 @@ const EventHandlerName = "platform.usage"
 func EventHandler() events.Handler {
 	metrics := map[string]string{}
 	var refs []events.EventRef
-	for metric, ev := range map[string]contracts.Event{
-		InvoicesIssued:       contracts.DocumentIssued{},
-		OrdersConfirmed:      contracts.SalesOrderConfirmed{},
-		PurchasingOrdersSent: contracts.PurchaseOrderSent{},
-	} {
+	for metric, ev := range eventMetrics {
 		metrics[ev.EventName()] = metric
 		refs = append(refs, events.EventRef{Name: ev.EventName(), Version: ev.EventVersion()})
 	}

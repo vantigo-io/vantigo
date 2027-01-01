@@ -560,6 +560,49 @@ func (q *Queries) LatestPersonResolvedFailedTransmission(ctx context.Context, in
 	return i, err
 }
 
+const lockTransmissionsOfEvent = `-- name: LockTransmissionsOfEvent :many
+SELECT id, provider_ref FROM invoices.transmissions
+WHERE (idempotency_key = $1
+       OR (provider_ref = $2::text AND provider_ref IS NOT NULL AND $2::text <> ''))
+  AND channel = 'ehf' AND status IN ('queued', 'submitted', 'unconfirmed')
+ORDER BY id
+FOR UPDATE
+`
+
+type LockTransmissionsOfEventParams struct {
+	IdempotencyKey uuid.UUID
+	ProviderRef    *string
+}
+
+type LockTransmissionsOfEventRow struct {
+	ID          int64
+	ProviderRef *string
+}
+
+// LockTransmissionsOfEvent is the rows ApplyEventDelivered or
+// ApplyEventFailed is about to move, by the same predicate, as they are
+// before it: whether a row had a reference says whether it was counted as
+// sent (usage.go).
+func (q *Queries) LockTransmissionsOfEvent(ctx context.Context, arg LockTransmissionsOfEventParams) ([]LockTransmissionsOfEventRow, error) {
+	rows, err := q.db.Query(ctx, lockTransmissionsOfEvent, arg.IdempotencyKey, arg.ProviderRef)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LockTransmissionsOfEventRow
+	for rows.Next() {
+		var i LockTransmissionsOfEventRow
+		if err := rows.Scan(&i.ID, &i.ProviderRef); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markDeliveredLeased = `-- name: MarkDeliveredLeased :execrows
 UPDATE invoices.transmissions SET
     status = 'delivered', delivered_at = $1::timestamptz, next_attempt_at = $1::timestamptz,

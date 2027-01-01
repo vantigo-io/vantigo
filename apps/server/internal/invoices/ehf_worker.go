@@ -21,7 +21,6 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/invoices/store"
 	"github.com/vantigo-io/vantigo/server/internal/module"
 	"github.com/vantigo-io/vantigo/server/internal/peppol"
-	"github.com/vantigo-io/vantigo/server/internal/usage"
 	"github.com/vantigo-io/vantigo/server/internal/worker"
 )
 
@@ -439,11 +438,7 @@ func (c *ehfClaim) submit(ctx context.Context) error {
 	switch {
 	case err == nil:
 		c.w.clearRejected(ctx)
-		n, err := c.submitted(ctx, func(txq *store.Queries) (int64, error) {
-			return txq.MarkSubmitted(ctx, store.MarkSubmittedParams{
-				ProviderRef: ptr(string(ref)), Now: c.now, NextAttemptAt: c.now.Add(ehfProbeDelay(0)), ID: c.row.ID, LeaseID: &c.lease,
-			})
-		})
+		n, err := c.accepted(ctx, string(ref))
 		c.row.ProviderRef = ptr(string(ref))
 		return c.done(ctx, "submit", n, err)
 	case errors.As(err, &unprocessable):
@@ -458,10 +453,10 @@ func (c *ehfClaim) submit(ctx context.Context) error {
 		}
 		// A retry: possibly the duplicate key of a submission that went
 		// through. The event drain resolves it by the key, or the seven days.
-		n, err := c.submitted(ctx, func(txq *store.Queries) (int64, error) {
-			return txq.MarkSubmittedWithoutRef(ctx, store.MarkSubmittedWithoutRefParams{
-				Now: c.now, NextAttemptAt: c.now.Add(ehfUnreferencedDelay), LastError: reasonOrNil(reason), ID: c.row.ID, LeaseID: &c.lease,
-			})
+		// Or a refusal the first attempt never lived to hear: it counts as
+		// sent only once it is known which (usage.go).
+		n, err := c.q().MarkSubmittedWithoutRef(ctx, store.MarkSubmittedWithoutRefParams{
+			Now: c.now, NextAttemptAt: c.now.Add(ehfUnreferencedDelay), LastError: reasonOrNil(reason), ID: c.row.ID, LeaseID: &c.lease,
 		})
 		return c.done(ctx, "submit without a reference", n, err)
 	case errors.As(err, &throttled):
@@ -496,16 +491,18 @@ func (c *ehfClaim) submit(ctx context.Context) error {
 	}
 }
 
-// submitted runs the move from queued to submitted, which a transmission makes
-// once, and counts the document as sent by EHF in the same transaction.
-func (c *ehfClaim) submitted(ctx context.Context, mark func(txq *store.Queries) (int64, error)) (int64, error) {
+// accepted records the access point's acceptance with its reference, and
+// counts the document as sent in the same transaction.
+func (c *ehfClaim) accepted(ctx context.Context, ref string) (int64, error) {
 	var n int64
 	err := db.WithTx(ctx, c.w.deps.Pool, pgx.TxOptions{}, func(tx pgx.Tx) error {
 		var err error
-		if n, err = mark(store.New(tx)); err != nil || n == 0 {
+		if n, err = store.New(tx).MarkSubmitted(ctx, store.MarkSubmittedParams{
+			ProviderRef: &ref, Now: c.now, NextAttemptAt: c.now.Add(ehfProbeDelay(0)), ID: c.row.ID, LeaseID: &c.lease,
+		}); err != nil || n == 0 {
 			return err
 		}
-		return usage.Count(ctx, tx, usage.InvoicesSentEHF, 1, c.now)
+		return countTransmission(ctx, tx, channelEhf, c.now)
 	})
 	return n, err
 }
