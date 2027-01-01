@@ -180,7 +180,7 @@ The setup's choices never change afterwards; nothing changes `books_start`.
 | Table | What it holds |
 | --- | --- |
 | `settings` | One row: `books_start`, `fiscal_year_start_month`, `vat_term`, `locked_through` (a month end, null before the first lock), `chart_language`, `opening_as_of_seq` (the lowest `AsOfSeq` of the `OpenAt` pages the opening was entered from; see [Opening balances](#opening-balances)). |
-| `counters` | The voucher number series, one row `voucher:<fiscal year>` per year. |
+| `counters` | The voucher number series, one row `voucher:<fiscal year>` per year. Every posting holds its year's row to the end of its transaction, and counts one `accounting.vouchers.posted` for [the usage](/en/reference/usage-metrics/) there. |
 | `accounts` | `number` (4–6 digits, unique), `name`, `kind`, `default_tax_code_id`, `active`, `system_role` (unique), `revision`. |
 | `account_groupings` | `account_id`, `from_year`, `category`, `code`: the grouping in force a year is the row with the greatest `from_year` not after it. |
 | `tax_codes`, `tax_code_rates` | The codes and their rate periods; no two periods of a code overlap (an exclusion constraint). |
