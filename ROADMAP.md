@@ -123,7 +123,7 @@ key; modules declare their AI tasks (`Module.AITasks`); identity keeps an Owner'
 under **Workspace admin** › **Integrations** › **AI models**. Communications' AI draft and
 customer suggestion are the first two tasks and behave as before. A fallback model per task and an Owner's own key stay out of scope; a second provider, Anthropic, came with the Assistant (below).
 
-### API access (designed)
+### API access (done)
 
 Researched in
 [`docs/superpowers/research/2026-11-17-api-keys-and-api-reference.md`](docs/superpowers/research/2026-11-17-api-keys-and-api-reference.md),
@@ -136,15 +136,28 @@ signs in. The integration's **API keys** (`vtg_…`, shown once, always expiring
 external application call the API as it. A key can be narrowed, made read-only or held
 to networks.
 
-- **Delivery 0 (planned):** the kind, its guards, and the `x-vantigo-api` mark with its
+- **Delivery 0 (done):** the kind, its guards, and the `x-vantigo-api` mark with its
   sweep.
-- **Delivery A (planned):** integrations, keys and *Workspace admin › API access*.
-- **Delivery B (planned):** the request log, the per-integration rate limit and expiry
+- **Delivery A (done):** integrations, keys and *Workspace admin › API access*.
+- **Delivery B (done):** the request log, the per-integration rate limit and expiry
   notices.
-- **Delivery C (planned):** the interactive reference (Scalar) at `/api` and the
+- **Delivery C (done):** the interactive reference (Scalar) at `/api` and the
   compatibility promise with its breaking-change check.
 
-**Later:** outgoing webhooks, an MCP server, OAuth apps, personal access tokens.
+What was listed here as later has followed, each with a design of its own:
+[outgoing webhooks](docs/superpowers/specs/2026-11-18-outgoing-webhooks-design.md),
+[a general `Idempotency-Key`](docs/superpowers/specs/2026-11-19-idempotency-key-design.md),
+[an MCP server](docs/superpowers/specs/2026-11-19-mcp-server-design.md) and
+[OAuth connections](docs/superpowers/specs/2026-11-21-oauth-connections-design.md), all done.
+
+**Later:** personal access tokens.
+
+### Kubernetes readiness (in progress)
+
+Designed in
+[`docs/superpowers/specs/2026-11-21-kubernetes-readiness-design.md`](docs/superpowers/specs/2026-11-21-kubernetes-readiness-design.md).
+Deliveries A, B, C and F are done. **E**, the usage endpoint and its token, is next, then
+**D1** and **D2**, error reporting from the browser.
 
 ### The Assistant (done)
 
@@ -564,8 +577,8 @@ expensive the longer it waits.
 ### Later
 
 Parent company (`parentId`, seedable from Brreg's `overordnetEnhet`) · customer-is-also-supplier
-(once purchasing and a supplier register arrive — a supplier invoice today names
-its supplier in free text) · custom fields · credit check integration
+(Accounting's supplier register and [Purchasing](#purchasing) are built; the link to a
+customer is not) · custom fields · credit check integration
 (Proff/Creditsafe) · a credit hold that stops invoicing (the credit limit and whether a
 buyer is bokføringspliktig landed with Invoices phase 6's delivery E-2) · a
 customer portal (after Invoices) · saved list views. A customer's reminder policy —
@@ -963,31 +976,30 @@ A purchase order moves neither stock nor the ledger: stock moves on a receipt, t
 [Accounting](#accounting). It requires Accounting, whose supplier register it reads,
 Inventory and Products.
 
-### Phase 1 — Supplier items, purchase orders, receipts, proposals and the invoice match (designed)
+### Phase 1 — Supplier items, purchase orders, receipts, proposals and the invoice match (done)
 
 The design was revised after a critic review, and the owner answered its first question
 on 2026-11-17: the books are kept in Vantigo. It is planned in
 [`docs/superpowers/plans/2026-11-17-purchasing-plan.md`](docs/superpowers/plans/2026-11-17-purchasing-plan.md)
-as one stack of pull requests, one delivery each. Delivery 0 and delivery A are built
-(in review); B, C and D are next.
+as one stack of pull requests, one delivery each, all built.
 
-- **0 — The seams (built, in review).** The supplier directory (`contracts.SupplierDirectory`) and the
+- **0 — The seams (built).** The supplier directory (`contracts.SupplierDirectory`) and the
   register usable before the books are set up; `StockLedger.Receive`, a receipt with its
   source; open purchases as *incoming* for Inventory and Manufacturing
   (`contracts.PurchaseSupply`); Accounting's first events, for a supplier invoice posted
   and reversed.
-- **A — Supplier items and purchase orders (built, in review).** What a supplier sells of
+- **A — Supplier items and purchase orders (built).** What a supplier sells of
   a variant — its item number, price, packaging, lead time, minimum and multiple, with a
   price-list import; an order in the supplier's currency with a number, a PDF and a mail
   (Send, Mark as sent, Send again), the supplier's confirmation, Close, Reopen, Cancel and
   Copy, every change after sending kept, and its open quantities *on order* in Inventory.
   See [`docs/src/content/docs/en/reference/purchasing.md`](docs/src/content/docs/en/reference/purchasing.md).
-- **B — Receipts.** Goods received against an order, partial or whole, into locations
+- **B — Receipts (built).** Goods received against an order, partial or whole, into locations
   with lots and serials; the remainder closed; a receipt taken back; *incoming* on the
   low-stock list.
-- **C — Proposals.** Low stock and Manufacturing's buy suggestions made into draft
+- **C — Proposals (built).** Low stock and Manufacturing's buy suggestions made into draft
   orders per preferred supplier, by a person.
-- **D — The invoice match.** A supplier invoice matched to its order by the order number
+- **D — The invoice match (built).** A supplier invoice matched to its order by the order number
   in its reference; ordered, received and invoiced per line; differences as warnings;
   received not invoiced as a list.
 
@@ -1159,12 +1171,12 @@ What the design deferred, each waiting for what is named:
 
 ### Later
 
-- **Subcontracted operations** wait for Purchasing.
+- **Subcontracted operations**, now that Purchasing is built.
 - **Rotating shift patterns** wait for demand.
 - **Writing the rolled-up cost to the standard cost** waits for Products (a write contract).
 - **Feeding work-order time into Time** waits for Time without a project, or a project per manufacturing order.
 - **OEE, maintenance, MPS, BoM change control** wait for phase 3.
-- **WIP valuation** waits for a ledger.
+- **WIP valuation**, now that Accounting keeps a ledger.
 
 ## Accounting
 
@@ -1175,7 +1187,7 @@ decided in [`docs/superpowers/specs/2026-11-14-accounting-design.md`](docs/super
 and planned in [`docs/superpowers/plans/2026-11-14-accounting-plan.md`](docs/superpowers/plans/2026-11-14-accounting-plan.md),
 landing as one stack of pull requests, one delivery each. Accounting requires Invoices.
 
-### Phase 1 — The ledger, sales, purchases, VAT, SAF-T and bank
+### Phase 1 — The ledger, sales, purchases, VAT, SAF-T and bank (done)
 
 - **0 — The seams (done).** Invoices' sales journal (`contracts.SalesJournal`) with its
   documents, its fact log and the open invoices at a day; the events
@@ -1192,16 +1204,16 @@ landing as one stack of pull requests, one delivery each. Accounting requires In
   customer and supplier, trial balance, profit and loss and balance sheet reports with
   CSV ([Accounting](docs/src/content/docs/en/user/accounting.md), the
   [reference](docs/src/content/docs/en/reference/accounting.md)).
-- **B — Sales post themselves.** Invoices' documents, payments and charges through the
+- **B — Sales post themselves (built).** Invoices' documents, payments and charges through the
   catch-up worker; posting rules; *Needs attention*; write-offs.
-- **C — Purchases.** Suppliers, supplier invoices, the supplier ledger, payments; expenses
+- **C — Purchases (built).** Suppliers, supplier invoices, the supplier ledger, payments; expenses
   post.
-- **D — VAT.** The specification, terms, the return as figures and XML, the settlement
+- **D — VAT (built).** The specification, terms, the return as figures and XML, the settlement
   voucher.
-- **E — SAF-T.** Financial 1.40 export, and import as opening balances.
-- **F — Bank.** camt.053 and CSV statements, reconciliation; the Folio bank feed.
+- **E — SAF-T (built).** Financial 1.40 export, and import as opening balances.
+- **F — Bank (built).** camt.053 and CSV statements, reconciliation; the Folio bank feed.
 
-### Phase 2 — Inbound EHF and payment files (next, after Purchasing's phase 1)
+### Phase 2 — Inbound EHF and payment files (next)
 
 Inbound EHF landing as a supplier-invoice draft with the purchase order's number in its
 reference, a second person's approval of a supplier invoice, and payment files
@@ -3361,7 +3373,7 @@ Google sign-in, each person connects their own Google account once, the calendar
 with Google Calendar, and Gmail serves Communications' channels and personal sending.
 Eight deliveries, one pull request each.
 
-**0 — The neutral seams (in progress)**
+**0 — The neutral seams (done)**
 ([the plan](docs/superpowers/plans/2026-11-03-google-neutral-seams.md)): the slots and
 contracts Entra fills made provider-neutral, so a second provider can fill them.
 
@@ -3382,12 +3394,12 @@ domains: `pending_delegation`, `connected` or `failing` with its reason. A guard
 to fixed Google hosts through netguard, the token exchange through it, and one token
 seam every later delivery takes its token from. One permission, `google:manage`
 (sensitive, not delegable); every write and the test are the Owner's. The page is
-**Google Workspace** under Integrations, in four tabs; **Accounts** and **Calendar and
-Gmail** say what is coming.
+**Google Workspace** under Integrations, in four tabs.
 
-**B to G — next**: accounts, groups, licences and photos (B); connecting existing users
+**B to G, built**: accounts, groups, licences and photos (B); connecting existing users
 (C); the person's own Google connection (D); calendar sync with Google Calendar (E);
 Gmail mail channels (F); personal sending from Gmail (G).
+See [the reference](docs/src/content/docs/en/reference/google.md).
 
 ## Integrations and configuration tiers
 
