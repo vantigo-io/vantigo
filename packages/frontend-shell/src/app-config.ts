@@ -21,6 +21,11 @@ export interface AppConfig {
    * list means none.
    */
   modules?: readonly string[];
+  /**
+   * Set when the server takes the app's error reports (BROWSER_TELEMETRY_ENABLED): the release this page
+   * was loaded from. Undefined means nothing is sent, as under the Vite dev server.
+   */
+  telemetry?: { release: string };
 }
 
 interface InjectedAppConfig {
@@ -29,6 +34,7 @@ interface InjectedAppConfig {
   logoUrl?: string | null;
   support?: { email?: string | null; phone?: string | null; url?: string | null };
   modules?: string[] | null;
+  telemetry?: { release: string } | null;
 }
 
 declare global {
@@ -68,6 +74,7 @@ export function appConfig(): AppConfig {
       url: injected?.support?.url ?? undefined,
     },
     modules: injected?.modules ?? undefined,
+    telemetry: injected?.telemetry ?? undefined,
   };
 }
 

@@ -26,6 +26,7 @@ import { AccountLanguagePreference } from "./components/account-language-prefere
 import { AppErrorBoundary, NotFoundPage, RouterError } from "./components/errors";
 import { HostBrandProvider } from "./components/host-brand-provider";
 import { LocaleDatesProvider } from "./components/locale-dates-provider";
+import { startBrowserTelemetry } from "./lib/browser-telemetry";
 import { wireNavigationProgress } from "./lib/navigation-progress";
 import { captureAuthorizeQuery } from "./lib/oauth-return";
 import { publicPaths } from "./lib/public-paths";
@@ -42,6 +43,8 @@ const router = createRouter({
   defaultNotFoundComponent: NotFoundPage,
   defaultErrorComponent: RouterError,
 });
+// Matched afresh, not read from the state: while a page loads, its failing requests are already its own.
+startBrowserTelemetry(() => router.matchRoutes(router.latestLocation).at(-1)?.fullPath ?? "");
 setSessionHandlers({
   clearAuthState: () => queryClient.removeQueries({ queryKey: ["auth", "session"], exact: true }),
   onUnauthorized: () => {
