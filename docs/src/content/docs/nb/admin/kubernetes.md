@@ -170,9 +170,19 @@ eller et skjermbilde nevner den, aldri av økten. Det er ingenting å konfigurer
   hvert spor med feil, står under [Telemetri](/nb/admin/installation/#telemetri). Med mer enn
   én replika av collectoren trenger halesampling `loadbalancing`-eksportøren, nøklet på
   spor-ID-en, foran dem.
-- Hver `worker`-replika rapporterer samme `vantigo.events.backlog` og
-  `vantigo.events.backlog.age`, lest fra databasen. Et dashbord tar maksimum over
+- Hver `worker`-replika rapporterer samme `vantigo.events.backlog`,
+  `vantigo.events.backlog.age` og `vantigo.usage.*`, lest fra databasen. Et dashbord tar maksimum over
   replikaene, aldri summen.
+
+## Forbruk og fakturering
+
+Et faktureringssystem leser forbruket til hver leietaker fra `GET /management/usage` på en
+hvilken som helst av podene, med `MANAGEMENT_USAGE_TOKEN`, som ikke når noe som endrer
+leietakerens data ([Forbruket](/nb/admin/management-listener/#forbruket)). Sett tokenet på hver
+pod, slipp faktureringssystemets navnerom inn til management-porten i NetworkPolicy-en, og
+[bytt det](/nb/admin/management-listener/#bytt-et-token) med to utrullinger. Fakturer etter
+endepunktet, aldri etter `vantigo.usage.*`-målingene, som kan bli samplet eller falle bort på
+veien.
 
 ## Rullerende oppgraderinger
 

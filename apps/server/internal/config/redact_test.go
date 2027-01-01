@@ -205,8 +205,9 @@ func TestRedactDatabaseURL(t *testing.T) {
 }
 
 func TestManagementTokenIsRedacted(t *testing.T) {
-	token := strings.Repeat("t", 32)
-	cfg := mustLoad(t, with(validEnv(), "MANAGEMENT_PORT", "9090", "MANAGEMENT_TOKEN", token))
+	secrets := []string{strings.Repeat("t", 32), strings.Repeat("n", 32), strings.Repeat("u", 32), strings.Repeat("v", 32)}
+	cfg := mustLoad(t, with(validEnv(), "MANAGEMENT_PORT", "9090",
+		"MANAGEMENT_TOKEN", secrets[0]+","+secrets[1], "MANAGEMENT_USAGE_TOKEN", secrets[2]+","+secrets[3]))
 	encoded, err := json.Marshal(cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -216,12 +217,17 @@ func TestManagementTokenIsRedacted(t *testing.T) {
 		"%v":   fmt.Sprintf("%v", cfg.Management),
 		"json": string(encoded),
 	} {
-		if strings.Contains(out, token) {
-			t.Errorf("%s leaks the management token: %s", name, out)
+		for _, secret := range secrets {
+			if strings.Contains(out, secret) {
+				t.Errorf("%s leaks a management token: %s", name, out)
+			}
 		}
 	}
 	if !strings.Contains(fmt.Sprintf("%+v", *cfg.Management), "9090") {
 		t.Error("the port is not a secret and must stay visible")
+	}
+	if cfg.Management.Tokens[0] != secrets[0] {
+		t.Error("formatting changed the configuration itself")
 	}
 }
 

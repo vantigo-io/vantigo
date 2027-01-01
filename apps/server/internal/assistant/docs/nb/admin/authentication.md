@@ -1757,9 +1757,10 @@ filtrerer svar.
 | Variabel | Formål | Standard |
 | --- | --- | --- |
 | `MANAGEMENT_PORT` | Port for den private kontrollplan-lytteren (må være en annen enn `PORT`) | ikke satt (slått av) |
-| `MANAGEMENT_TOKEN` | Bærertoken for den, ≥ 32 tegn, ingen blanktegn | ikke satt (slått av) |
+| `MANAGEMENT_TOKEN` | Bærertoken for den, ≥ 32 tegn, ingen blanktegn | ikke satt |
+| `MANAGEMENT_USAGE_TOKEN` | Bærertoken bare for statusen og forbruket, etter de samme reglene | ikke satt |
 
-De to er én bryter: sett begge eller ingen. Se
+Med porten alene betjener lytteren bare helsesjekkene. Se
 [management-lytteren](/nb/admin/management-listener/).
 
 Kommunikasjons egne innstillinger (`COMMUNICATIONS_*`) — blant dem

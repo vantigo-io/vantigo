@@ -162,9 +162,18 @@ nothing to configure.
   trace, are in [Telemetry](/en/admin/installation/#telemetry). With more than one collector
   replica, tail sampling needs the `loadbalancing` exporter, keyed on the trace ID, in
   front of them.
-- Every `worker` replica reports the same `vantigo.events.backlog` and
-  `vantigo.events.backlog.age`, read from the database. A dashboard takes their maximum
+- Every `worker` replica reports the same `vantigo.events.backlog`,
+  `vantigo.events.backlog.age` and `vantigo.usage.*`, read from the database. A dashboard takes their maximum
   across replicas, never their sum.
+
+## Usage and billing
+
+A billing system reads each tenant's consumption from `GET /management/usage` on any of its
+pods, with `MANAGEMENT_USAGE_TOKEN`, which reaches nothing that changes the tenant's data
+([The usage](/en/admin/management-listener/#the-usage)). Set the token on every pod, admit the
+billing system's namespace to the management port in the NetworkPolicy, and
+[rotate](/en/admin/management-listener/#rotate-a-token) it with two rollouts. Bill from the
+endpoint, never from the `vantigo.usage.*` metrics, which may be sampled or dropped on the way.
 
 ## Rolling upgrades
 

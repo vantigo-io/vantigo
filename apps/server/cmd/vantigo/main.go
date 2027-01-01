@@ -80,11 +80,12 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/staff"
 	"github.com/vantigo-io/vantigo/server/internal/telemetry"
 	timetracking "github.com/vantigo-io/vantigo/server/internal/time"
+	"github.com/vantigo-io/vantigo/server/internal/usage"
 	"github.com/vantigo-io/vantigo/server/internal/web"
 	"github.com/vantigo-io/vantigo/server/internal/worker"
 )
 
-const usage = "usage: vantigo <api|server|worker|migrate|seed|healthcheck|storage copy|openapi integrator|modules --json>"
+const usageText = "usage: vantigo <api|server|worker|migrate|seed|healthcheck|storage copy|openapi integrator|modules --json>"
 
 type mode int
 
@@ -166,7 +167,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		if raw != "" {
 			_, _ = fmt.Fprintf(stderr, "unknown command %q\n", raw)
 		}
-		_, _ = fmt.Fprintln(stderr, usage)
+		_, _ = fmt.Fprintln(stderr, usageText)
 		return 2
 	case modeHealthcheck:
 		// Constructs nothing: a liveness probe must not fail because
@@ -389,6 +390,13 @@ func moduleDeps(cfg *config.Config, pool *pgxpool.Pool, logger *slog.Logger, clo
 		Mail:    sender,
 		Secrets: box,
 		Limiter: ratelimit.NewWithClock(pool, clock),
+		Usage:   usage.New(pool, clock, logger),
+	}
+	// Every mail the system mailbox or an SMTP channel delivers is counted;
+	// the log driver delivers none.
+	deps.SMTPSend = deps.Usage.SendOutbound
+	if cfg.Mail.Driver != "log" {
+		deps.Mail = deps.Usage.Sender(sender)
 	}
 	access := identity.NewAccess(deps)
 	deps.Access = access
@@ -550,6 +558,14 @@ func serve(ctx context.Context, logger *slog.Logger, cfg *config.Config, ln net.
 		}
 	}()
 
+	// The usage counts buffered in process are added to their rows once more,
+	// likewise before the pool closes (KR32).
+	defer func() {
+		if !runBounded(deps.Usage.Close, max(lc.remaining(), closeFloor)) {
+			logger.Warn("the usage counters' last flush did not finish within the shutdown timeout")
+		}
+	}()
+
 	// The live hub (live design L1), in api and server mode only: a worker
 	// notifies through Postgres and needs none. liveHub is what the
 	// management status reads: the listener is up before the hub exists.
@@ -578,15 +594,20 @@ func serve(ctx context.Context, logger *slog.Logger, cfg *config.Config, ln net.
 		}
 		mgmt := &http.Server{
 			Handler: management.Handler(management.Options{
-				Logger:  logger,
-				Version: buildinfo.Version,
-				Token:   cfg.Management.Token,
-				Health:  healthHandler,
+				Logger:      logger,
+				Version:     buildinfo.Version,
+				Tokens:      cfg.Management.Tokens,
+				UsageTokens: cfg.Management.UsageTokens,
+				Health:      healthHandler,
 				Installation: func(ctx context.Context) (management.Installation, error) {
 					st, err := identity.ReadInstallationStatus(ctx, deps)
 					return management.Installation{Bootstrap: st.Bootstrap, Users: st.Users, ActiveUsers: st.ActiveUsers}, err
 				},
 				DatabaseBytes: management.DatabaseBytes(pool),
+				Usage:         readUsage(pool, access, deps.Clock),
+				Tenant:        cfg.TenantID,
+				Modules:       cfg.Modules,
+				Clock:         deps.Clock,
 				Deliveries:    events.NewOperator(pool, deps.Clock),
 				Live:          mgmtLive,
 			}),
@@ -792,7 +813,12 @@ func serve(ctx context.Context, logger *slog.Logger, cfg *config.Config, ln net.
 			logger.Error("startup failed", "error", err)
 			return 1
 		}
-		workers = append(workers, events.NewDispatcher(pool, handlers, logger, deps.Clock))
+		// The usage counters (KR32) are the platform's too: a handler of the
+		// outbox, and a worker that samples the seats.
+		handlers = append(handlers, usage.EventHandler())
+		workers = append(workers,
+			events.NewDispatcher(pool, handlers, logger, deps.Clock),
+			usage.NewWorker(pool, deps.Usage, logger, access.Seats, management.DatabaseBytes(pool)))
 		runner = worker.NewRunner(logger)
 		runner.Start(workerCtx, workers)
 	}
@@ -881,6 +907,33 @@ func serveUntilDone(ctx context.Context, logger *slog.Logger, srv *http.Server, 
 	}
 	logger.Info("shutdown complete")
 	return 0
+}
+
+// readUsage answers GET /management/usage (Kubernetes readiness design KR31).
+func readUsage(pool *pgxpool.Pool, access *identity.Access, clock func() time.Time) func(context.Context, time.Time, time.Time) (management.Usage, error) {
+	databaseBytes := management.DatabaseBytes(pool)
+	return func(ctx context.Context, from, to time.Time) (management.Usage, error) {
+		now := clock()
+		accounts, err := access.UsageAccounts(ctx)
+		if err != nil {
+			return management.Usage{}, err
+		}
+		u := management.Usage{Seats: accounts.Seats, Agents: accounts.Agents, Integrations: accounts.Integrations}
+		if u.ActiveUsers30d, err = usage.ActiveUsers30d(ctx, pool, now); err != nil {
+			return management.Usage{}, err
+		}
+		if u.DatabaseBytes, err = databaseBytes(ctx); err != nil {
+			return management.Usage{}, err
+		}
+		counters, err := usage.Read(ctx, pool, from, to, now)
+		if err != nil {
+			return management.Usage{}, err
+		}
+		for _, c := range counters {
+			u.Counters = append(u.Counters, management.UsageCounter(c))
+		}
+		return u, nil
+	}
 }
 
 // liveHealth is the hub's state for the management status. The listener

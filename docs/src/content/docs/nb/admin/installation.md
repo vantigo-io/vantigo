@@ -358,7 +358,9 @@ som er eldre enn oppbevaringstiden én gang i døgnet, og identitys `identity.ap
 `IDENTITY_API_KEYS_ENABLED=0`, som reviderer hver API-nøkkels utløp én gang og sletter en nøkkels rad
 90 dager etter at den utløp, og `identity.webhook-sender` med mindre `IDENTITY_WEBHOOKS_ENABLED=0`,
 som sender integrasjonenes webhook-meldinger — og plattformens hendelsesutsender
-`events.dispatch`, alltid, uansett hva `MODULES` sier) inne i API-prosessen: `WORKERS_IN_PROCESS=1`, standardverdien. Utrullinger som
+`events.dispatch` og `platform.usage`, som måler antallet brukere som kan logge inn hvert
+15. minutt til [forbruket](/nb/admin/management-listener/#forbruket) og sletter dagene etter
+400, begge alltid, uansett hva `MODULES` sier) inne i API-prosessen: `WORKERS_IN_PROCESS=1`, standardverdien. Utrullinger som
 skalerer API-et horisontalt bør flytte dem til én dedikert worker-container, slik at
 hver ekstra HTTP-replika ikke mangedobler pollerne:
 
@@ -398,7 +400,8 @@ et hvilket som helst antall instanser deler arbeidet uten å sende noe to ganger
 `meta-split` tar de lagrede hendelsene under en lease og `meta-retention` sletter i grupper,
 så begge er trygge på et hvilket som helst antall instanser.
 `google-sweep` og `invoices.allocation_reconcile` tar ingen av delene: hvert av stegene
-deres tar radene sine i én setning, så to instanser behandler aldri samme rad. Purrejobben sender ett brev om
+deres tar radene sine i én setning, så to instanser behandler aldri samme rad. `platform.usage` kan kjøre flere steder samtidig:
+en måling til endrer ingenting. Purrejobben sender ett brev om
 gangen, høyst ett i sekundet per instans, og hver sending må bli ferdig godt innenfor
 låsen på 60 sekunder
 ([Purrejobben og e-post](/nb/admin/payments/#purrejobben-og-e-post)).
@@ -888,6 +891,10 @@ foran, slik den går foran alle attributter Vantigo setter.
   `state` (`pending`, `failed`, `dead`, og `unfanned` for hendelser som ennå ikke er
   fordelt), fra hver prosess som kjører bakgrunnsjobber. To replikaer av `worker`
   rapporterer det samme etterslepet: les det som et maksimum, ikke en sum.
+- Forbruket slik det er nå, fra de samme prosessene og lest på samme måte:
+  `vantigo.usage.seats`, `vantigo.usage.active_users` (de siste 30 dagene) og
+  `vantigo.usage.database.size`, i byte. De er for dashbord; fakturer etter
+  [forbruksendepunktet](/nb/admin/management-listener/#forbruket).
 - Databasepoolen: `vantigo.db.pool.connections` etter `state` (`acquired`, `idle`,
   `constructing`), `vantigo.db.pool.max` og tellerne `vantigo.db.pool.waits` og
   `vantigo.db.pool.wait_time`. Ventetider som fortsetter å stige, betyr at
@@ -1084,7 +1091,7 @@ uten tilgang til skjemaet `accounting` svarer 500 på alle Regnskap-sider
   En Owner utsteder tokenet med **Nytt token** på kortet, og roterer det der med en
   overlapping på høyst 24 timer. Se [SSO- og SCIM-drift](/nb/admin/sso-scim/#scim).
 - `MANAGEMENT_PORT` og `MANAGEMENT_TOKEN` aktiverer et privat statusendepunkt for et
-  kontrollplan; se [management-lytteren](/nb/admin/management-listener/).
+  kontrollplan, og `MANAGEMENT_USAGE_TOKEN` forbruket for et faktureringssystem; se [management-lytteren](/nb/admin/management-listener/).
   Compose-stacken publiserer bevisst ikke den porten: nå den fra en annen container
   på Compose-nettverket, aldri fra vertens offentlige grensesnitt.
 - **Fjern `OWNERS_REQUIRE_MFA=0` og `OWNERS_ALLOW_INSECURE_NO_MFA=1` fra

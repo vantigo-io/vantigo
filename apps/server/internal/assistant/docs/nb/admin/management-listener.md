@@ -1,6 +1,6 @@
 ---
 title: "Management-lytter"
-description: "Den private lytteren et kontrollplan spør: helsesjekkene i alle kommandoer, den bærerbeskyttede statusen, leveringene i hendelsesutboksen som står fast og hvordan de prøves på nytt eller hoppes over, og hvordan den første eieren settes inn ved invitasjon."
+description: "Den private lytteren et kontrollplan spør: helsesjekkene i alle kommandoer, den bærerbeskyttede statusen, forbruket et faktureringssystem leser med sitt eget token, hvordan et token byttes, leveringene i hendelsesutboksen som står fast og hvordan de prøves på nytt eller hoppes over, og hvordan den første eieren settes inn ved invitasjon."
 sidebar:
   order: 40
 sources:
@@ -9,7 +9,7 @@ sources:
 ---
 Et kontrollplan som kjører mange Vantigo-instanser trenger å spørre hver av dem om
 tre ting uten å holde en brukerøkt: hvilken versjon som kjører, om den første
-eieren er satt inn, og hvor mye den brukes. Management-lytteren svarer nøyaktig
+eieren er satt inn, og [hvor mye den brukes](#forbruket). Management-lytteren svarer nøyaktig
 på det — og lar operatøren se og rydde leveringene i hendelsesutboksen som står fast
 ([Hendelsesutboksen](#hendelsesutboksen)) — og ikke noe annet. Den betjener også de
 to helsesjekkene, slik at en orkestrator kan sjekke hver pod på én port som ikke noe
@@ -18,12 +18,15 @@ vertsfilter vokter ([Helsesjekkene](#helsesjekkene)).
 | Variabel | Formål | Standard |
 | --- | --- | --- |
 | `MANAGEMENT_PORT` | Port for den private lytteren (må være en annen enn `PORT`) | ikke satt (slått av) |
-| `MANAGEMENT_TOKEN` | Bærertoken for alle ruter unntatt helsesjekkene, minst 32 tegn, ingen blanktegn | ikke satt (bare helsesjekkene svarer) |
+| `MANAGEMENT_TOKEN` | Bærertoken for alle ruter unntatt helsesjekkene, minst 32 tegn, ingen blanktegn; to verdier skilt med komma mens det [byttes](#bytt-et-token) | ikke satt |
+| `MANAGEMENT_USAGE_TOKEN` | Bærertoken bare for `GET /management/status` og `GET /management/usage`, etter de samme reglene; må være et annet enn `MANAGEMENT_TOKEN` | ikke satt |
 
 `MANAGEMENT_PORT` er bryteren. Med den alene betjener lytteren helsesjekkene og svarer
 `401` på alle andre ruter. Med `MANAGEMENT_TOKEN` i tillegg åpnes rutene nedenfor for
-den som har tokenet. `MANAGEMENT_TOKEN` uten `MANAGEMENT_PORT` er en
-konfigurasjonsfeil.
+den som har tokenet. `MANAGEMENT_USAGE_TOKEN` er for et faktureringssystem: det leser
+statusen og forbruket og når ikke noe annet, så systemet som har det, kan verken se, prøve på
+nytt eller hoppe over en levering. Hvert av tokenene kan settes uten det andre. Et token uten
+`MANAGEMENT_PORT` er en konfigurasjonsfeil.
 
 Lytteren kjører i alle kommandoer som betjener forespørsler: `api`, `server` og
 `worker`. Den åpnes så snart databasen svarer — før klokken synkroniseres mot den, før
@@ -46,7 +49,7 @@ porten: vertsfilteret på den offentlige lytteren avviser en pod-adresse med `40
 
 ## Endepunktet
 
-`GET /management/status` med `Authorization: Bearer <MANAGEMENT_TOKEN>`:
+`GET /management/status` med `Authorization: Bearer <token>`, hvilket som helst av de to:
 
 ```json
 {
@@ -72,16 +75,73 @@ porten: vertsfilteret på den offentlige lytteren avviser en pod-adresse med `40
 beskriver replikaen du spør ([Sanntidsoppdateringer og proxyen
 din](/nb/admin/installation/#sanntidsoppdateringer-og-proxyen-din)).
 
-Det finnes ikke noe `usage.storageBytes`-felt — bruk er bare brukere, aktive brukere
-og databasestørrelse.
+Det finnes ikke noe `usage.storageBytes`-felt: les hvor mye objektlageret inneholder, hos
+leverandøren av det. Det du fakturerer etter, står i [forbruket](#forbruket), ikke her.
 
 Et feil eller manglende token er `401` med `WWW-Authenticate: Bearer`, for
 `/management/status` og for alle andre stier på denne lytteren unntatt de to
 helsesjekkene: bærerkontrollen pakker inn alt annet, foran rutingen, slik at en
-uautentisert kaller ikke kan finne ut hvilke ruter som finnes. En avhengighet som
-feiler er `503`; årsaken logges, aldri returneres. Uten et konfigurert
-`MANAGEMENT_TOKEN` er de beskyttede rutene stengt, ikke åpne: hver forespørsel til dem
+uautentisert kaller ikke kan finne ut hvilke ruter som finnes. Forbrukstokenet er `403` på
+alle andre stier enn statusen og forbruket, enten stien finnes eller ikke. En avhengighet som
+feiler er `503`; årsaken logges, aldri returneres. Uten noen av tokenene
+konfigurert er de beskyttede rutene stengt, ikke åpne: hver forespørsel til dem
 avvises da, `401`, uansett hva som presenteres.
+
+## Forbruket
+
+`GET /management/usage` med et av tokenene svarer hva installasjonen bruker, for
+operatøren som fakturerer for den:
+
+```json
+{
+  "tenant": "acme",
+  "version": "1.42.0",
+  "generatedAt": "2026-11-24T10:00:00Z",
+  "gauges": {
+    "seats": 38, "activeUsers30d": 30, "agents": 2, "integrations": 3,
+    "modules": ["customers", "invoices"], "databaseBytes": 123456789
+  },
+  "counters": [
+    { "metric": "invoices.issued", "day": "2026-11-20", "value": 118, "final": true },
+    { "metric": "seats.max", "day": "2026-11-20", "value": 38, "final": true },
+    { "metric": "users.active", "day": "2026-11-24", "value": 27, "final": false }
+  ]
+}
+```
+
+| Felt | Betydning |
+| --- | --- |
+| `tenant` | `VANTIGO_TENANT_ID`, eller `null` når den ikke er satt |
+| `gauges.seats` | Personer som kan logge inn nå |
+| `gauges.activeUsers30d` | Personer som har brukt Vantigo en av de siste 30 dagene, i dag medregnet |
+| `gauges.agents`, `gauges.integrations` | Virtuelle ansatte og integrasjoner som er slått på |
+| `gauges.modules` | Modulene som er på (`MODULES`) |
+| `gauges.databaseBytes` | `pg_database_size` for installasjonens database |
+| `counters` | Én måling på ett UTC-døgn, etter dag og så måling. Hva hver av dem teller, står i [Usage metrics](/en/reference/usage-metrics/) |
+| `final` | Om dagen er gjort opp, 72 timer etter at den var slutt |
+
+`?from=` og `?to=` tar datoer, begge medregnet: `?from=2026-11-01&to=2026-11-30`. Uten dem er
+svaret de siste 31 dagene, i dag medregnet; et tidsrom er høyst 400 dager, som er så lenge
+tellerne oppbevares. Et ugyldig eller lengre tidsrom er `400`. Som statusen kan forbruket svare
+`503` til prosessen er oppe.
+
+**For å fakturere** spør du om en periode, legger sammen dagene som er `final`, og spør igjen
+senere om resten. Alle podene svarer, `server` og `worker` likt, og alle gir samme svar: tellerne
+ligger i databasen. Antallet brukere som kan logge inn, måles av bakgrunnsjobben
+`platform.usage`, så en worker må kjøre.
+
+**Hva det sier om personer:** hvor mange, aldri hvem. Installasjonen oppbevarer hvilke interne
+bruker-id-er som var aktive på hvilken dag i 400 dager, også etter at en person er slettet
+([What is kept](/en/reference/usage-metrics/#what-is-kept)).
+
+### Kontroller
+
+```bash
+curl -H "Authorization: Bearer $MANAGEMENT_USAGE_TOKEN" http://<pod>:9090/management/usage
+```
+
+`gauges.seats` er antallet personer som kan logge inn, og `counters` har en `seats.max` for i dag
+så snart en worker har startet. Det samme kallet til `/management/events/deliveries` er `403`.
 
 ## Hendelsesutboksen
 
@@ -94,8 +154,8 @@ En levering som feiler, prøves på nytt etter 1 minutt, 5 minutter, 30 minutter
 2 timer og 12 timer, og deretter hver 12. time; etter det åttende forsøket som feiler,
 er den **død** og prøves aldri igjen av seg selv. En feilet eller død levering holder
 også tilbake de senere leveringene til samme mottaker for samme dokument, så de holder
-rekkefølgen. Å rydde den er operatørens jobb, med tre kall på denne lytteren, bak det
-samme bærertokenet. Ingen bruker i arbeidsområdet og ingen tillatelse når dem.
+rekkefølgen. Å rydde den er operatørens jobb, med tre kall på denne lytteren, bak
+`MANAGEMENT_TOKEN`. Ingen bruker i arbeidsområdet og ingen tillatelse når dem.
 
 Utsenderen kjører der arbeiderne kjører — kommandoen `worker`, eller `api` med
 `WORKERS_IN_PROCESS=1` — og har ingen innstilling av sin egen. Kallene nedenfor
@@ -185,12 +245,23 @@ Hendelser der alle leveringene er ferdige, slettes etter 30 dager.
 
 Den offentlige lytteren avviser enhver forespørsel der `Host` ikke er `APP_URL`
 sin. Management-lytteren har bevisst **ingen vertsfilter**, slik at den kan nås
-via et tjenestenavn eller en pod-adresse. Bærertokenet er derfor dens eneste
+via et tjenestenavn eller en pod-adresse. Bærertokenene er derfor dens eneste
 beskyttelse: publiser aldri porten, rut den aldri fra internett, og begrens den
 på nettverkslaget (i Kubernetes, en NetworkPolicy som bare slipper inn
-kontrollplanets navnerom).
+kontrollplanets navnerom, og faktureringssystemets).
 
-Å rotere tokenet betyr å starte prosessen på nytt med en ny verdi.
+## Bytt et token
+
+`MANAGEMENT_TOKEN` og `MANAGEMENT_USAGE_TOKEN` tar hver to verdier skilt med komma, uten
+mellomrom, og godtar begge. Slik bytter du et av dem uten avbrudd:
+
+1. Sett variabelen til `<gammelt>,<nytt>` og start alle prosessene på nytt, eller rull podene.
+2. Flytt alle som kaller, over til det nye tokenet.
+3. Sett variabelen til `<nytt>` og start på nytt igjen. Det gamle tokenet er da `401`.
+
+Hver verdi er på minst 32 tegn. Et token kan derfor ikke selv inneholde komma: et fra en tidligere
+versjon som gjør det, leses som to, og prosessen nekter å starte med mindre hver del er lang nok.
+Velg et nytt.
 
 Hvis management-lytteren selv feiler etter oppstart — porten den bandt slutter
 for eksempel å ta imot — logges feilen, og instansen fortsetter å betjene den
