@@ -528,6 +528,33 @@ func (a *Access) SessionLive(ctx context.Context, sessionID uuid.UUID) (uuid.UUI
 // min(idle/4, 5 min), with idle the bound that applies to the user right now
 // (SV/SessionValidationService.cs:107-111).
 func (a *Access) authenticate(ctx context.Context, r *http.Request, now time.Time) (store.GetSessionByTokenHashRow, bool, error) {
+	s, ok, err := a.liveSession(ctx, r, now)
+	if err != nil || !ok {
+		return store.GetSessionByTokenHashRow{}, false, err
+	}
+	if err := a.slide(ctx, s, now); err != nil {
+		return store.GetSessionByTokenHashRow{}, false, err
+	}
+	// A locked-out person keeps the session they have but is no seat (KR43).
+	if s.LockoutEnd == nil || !s.LockoutEnd.After(now) {
+		a.usage.Active(ctx, s.UserID)
+	}
+	return s, true, nil
+}
+
+// SessionUser is the person whose live session cookie r carries. Like
+// SessionLive and unlike Check it never slides the idle window: it is for the
+// browser error reports (srv/browsertelemetry), which a page sends by itself,
+// and for the same reason it does not count the person as active (KR43).
+// An API key, a station and a grant are nobody here.
+func (a *Access) SessionUser(r *http.Request) (uuid.UUID, bool, error) {
+	s, ok, err := a.liveSession(r.Context(), r, a.now())
+	return s.UserID, ok, err
+}
+
+// liveSession is authenticate without the slide and without counting the person
+// as active.
+func (a *Access) liveSession(ctx context.Context, r *http.Request, now time.Time) (store.GetSessionByTokenHashRow, bool, error) {
 	var none store.GetSessionByTokenHashRow
 	raw, ok := sessionTokenFrom(r)
 	if !ok {
@@ -557,14 +584,6 @@ func (a *Access) authenticate(ctx context.Context, r *http.Request, now time.Tim
 	}
 	if err != nil {
 		return none, false, fmt.Errorf("identity: resolve session: %w", err)
-	}
-
-	if err := a.slide(ctx, s, now); err != nil {
-		return none, false, err
-	}
-	// A locked-out person keeps the session they have but is no seat (KR43).
-	if s.LockoutEnd == nil || !s.LockoutEnd.After(now) {
-		a.usage.Active(ctx, s.UserID)
 	}
 	return s, true, nil
 }

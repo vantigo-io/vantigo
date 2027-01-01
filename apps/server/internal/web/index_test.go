@@ -199,3 +199,25 @@ func TestAssets_ContainsAnIndexDocument(t *testing.T) {
 		t.Fatalf("embedded build has no index.html: %v", err)
 	}
 }
+
+func TestNewIndex_BrowserTelemetryIsInjectedOnlyWhenAsked(t *testing.T) {
+	assets := fstest.MapFS{"index.html": {Data: []byte(builtIndexHTML)}}
+	for name, build := range map[string]func(...IndexOption) (*Index, error){
+		"branded":  func(o ...IndexOption) (*Index, error) { return NewIndex(assets, "", config.Branding{}, nil, o...) },
+		"imported": func(o ...IndexOption) (*Index, error) { return NewImportedIndex(assets, "", nil, o...) },
+	} {
+		off, err := build()
+		if err != nil {
+			t.Fatal(err)
+		}
+		on, err := build(WithBrowserTelemetry("v1.2.3"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertNotContains(t, string(off.HTML), "telemetry")
+		assertContains(t, string(on.HTML), `"telemetry":{"release":"v1.2.3"}`)
+		if on.InlineScriptHash == off.InlineScriptHash {
+			t.Errorf("%s: the CSP hash does not cover the setting", name)
+		}
+	}
+}

@@ -817,3 +817,39 @@ func TestAccess_SessionLiveDoesNotSlide(t *testing.T) {
 		t.Errorf("no such session: (%v, %v), want not live", ok, err)
 	}
 }
+
+// TestAccess_SessionUserDoesNotSlide proves SessionUser names the person whose
+// live cookie a browser report carries and leaves the idle window alone, and
+// that a request without a live session, or with a made-up cookie, is nobody.
+func TestAccess_SessionUserDoesNotSlide(t *testing.T) {
+	t.Parallel()
+	requestWith := func(token string) *http.Request {
+		r := httptest.NewRequest(http.MethodPost, "/", nil)
+		if token != "" {
+			r.AddCookie(&http.Cookie{Name: identity.SessionCookieName, Value: token})
+		}
+		return r
+	}
+	h := newHarness(t)
+	user := h.insertUser(t, "user@example.test", identity.RoleUserID)
+	cookie := h.session(t, user, false)
+	p, _ := check(t, h, cookie, "session")
+
+	h.advance(time.Hour)
+	got, ok, err := h.access.SessionUser(requestWith(cookie))
+	if err != nil || !ok || got != user {
+		t.Fatalf("SessionUser = (%v, %v, %v), want the session's user", got, ok, err)
+	}
+	if seen := lastSeen(t, h, p.SessionID); !seen.Equal(start) {
+		t.Errorf("last_seen_at = %v, want it unchanged at %v", seen, start)
+	}
+	for name, c := range map[string]string{"none": "", "made up": "nonsense"} {
+		if got, ok, err := h.access.SessionUser(requestWith(c)); err != nil || ok || got != uuid.Nil {
+			t.Errorf("%s: (%v, %v, %v), want nobody", name, got, ok, err)
+		}
+	}
+	h.advance(8 * time.Hour)
+	if _, ok, err := h.access.SessionUser(requestWith(cookie)); err != nil || ok {
+		t.Errorf("idled out: (%v, %v), want nobody", ok, err)
+	}
+}

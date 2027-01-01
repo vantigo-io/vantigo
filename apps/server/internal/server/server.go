@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/vantigo-io/vantigo/server/internal/apiref"
+	"github.com/vantigo-io/vantigo/server/internal/browsertelemetry"
 	"github.com/vantigo-io/vantigo/server/internal/config"
 	"github.com/vantigo-io/vantigo/server/internal/docs"
 	"github.com/vantigo-io/vantigo/server/internal/httpx"
@@ -37,6 +38,11 @@ type Options struct {
 	// the handshake's origin itself. Nil — LIVE_ENABLED=0, or a process that
 	// builds no hub — leaves the path to API, which answers 404.
 	Live http.Handler
+	// BrowserTelemetry takes the web app's error reports (Kubernetes
+	// readiness KR27), matched at exactly browsertelemetry.Path ahead of API
+	// and behind the CSRF guard. Nil — BROWSER_TELEMETRY_ENABLED off — leaves
+	// the path to API, which answers 404.
+	BrowserTelemetry http.Handler
 }
 
 // livePath is where Options.Live is matched.
@@ -62,6 +68,10 @@ func New(o Options) http.Handler {
 		httpx.WriteProblem(w, r, http.StatusForbidden, "Cross-origin requests are not allowed.")
 	}))
 	apiHandler := csrf.Handler(api)
+	var browserReports http.Handler
+	if o.BrowserTelemetry != nil {
+		browserReports = csrf.Handler(o.BrowserTelemetry)
+	}
 
 	documentation := o.Docs
 	if documentation == nil {
@@ -92,6 +102,10 @@ func New(o Options) http.Handler {
 		if path := r.URL.EscapedPath(); path == "/api" || strings.HasPrefix(path, "/api/") {
 			if path == livePath && o.Live != nil {
 				o.Live.ServeHTTP(w, r)
+				return
+			}
+			if path == browsertelemetry.Path && browserReports != nil {
+				browserReports.ServeHTTP(w, r)
 				return
 			}
 			// The OAuth token and revocation endpoints are ahead of the CSRF

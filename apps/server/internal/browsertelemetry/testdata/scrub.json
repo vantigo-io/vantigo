@@ -1,0 +1,36 @@
+[
+  {
+    "in": "Cannot read properties of undefined (reading 'name')",
+    "out": "Cannot read properties of undefined (reading 'name')"
+  },
+  {
+    "in": "can't access property \"rows\", data is undefined",
+    "out": "can't access property \"rows\", data is undefined"
+  },
+  {
+    "in": "undefined is not an object (evaluating 'user.name.length')",
+    "out": "undefined is not an object (evaluating 'user.name.length')"
+  },
+  { "in": "Error reading 'Kari'", "out": "Error reading '…'" },
+  { "in": "x.map is not a function", "out": "x.map is not a function" },
+  { "in": "Unexpected token 'A', \"Anders Ols\"... is not valid JSON", "out": "Unexpected token …" },
+  { "in": "\"{\"name\":\"Kari Nordmann\"}\" is not valid JSON", "out": "…" },
+  { "in": "No customer named \"Kari Nordmann\" here", "out": "No customer named \"…\" here" },
+  { "in": "No customer named 'Kari' here", "out": "No customer named '…' here" },
+  { "in": "Bad value `Kari Nordmann", "out": "Bad value `…`" },
+  { "in": "mail to kari.nordmann@example.com failed", "out": "mail to {email} failed" },
+  { "in": "mail to blåbær@bærum.no failed", "out": "mail to {email} failed" },
+  { "in": "call +47 912 34 567 now", "out": "call {number} now" },
+  { "in": "person 01017012345", "out": "person {number}" },
+  { "in": "GET https://acme.example/customers?search=Kari failed", "out": "GET {url} failed" },
+  {
+    "in": "Failed to fetch dynamically imported module: https://acme.example/base/assets/index-BfQ1.js?v=1",
+    "out": "Failed to fetch dynamically imported module: /assets/index-BfQ1.js"
+  },
+  { "in": "no route for /customers?search=Kari&x=1 here", "out": "no route for /customers?{query} here" },
+  { "in": "row 0195f3a2-1111-7abc-8def-0123456789ab is gone", "out": "row {id} is gone" },
+  { "in": "token vtg_abcdefghijklmnopqrstuvwxyz0123456789 refused", "out": "token {token} refused" },
+  { "in": "line one\nlevel=ERROR forged\u001b[31m\u202e", "out": "line one level=ERROR forged [31m" },
+  { "in": "Minified React error #185", "out": "Minified React error #185" },
+  { "in": "", "out": "" }
+]

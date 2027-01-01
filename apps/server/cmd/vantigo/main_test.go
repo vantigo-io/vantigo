@@ -1217,3 +1217,41 @@ func TestServe_MountsTheLiveHub(t *testing.T) {
 		t.Errorf("LIVE_ENABLED=0: status %d %q, want the 404 problem", resp.StatusCode, resp.Header.Get("Content-Type"))
 	}
 }
+
+// BROWSER_TELEMETRY_ENABLED puts the setting in the page and serves the
+// endpoint; a signed-out batch is counted in PostgreSQL. Off, neither exists.
+func TestServe_BrowserTelemetry(t *testing.T) {
+	post := func(t *testing.T, base string) int {
+		t.Helper()
+		resp, err := http.Post(base+"/api/telemetry/browser", "application/json", strings.NewReader(`{"release":"dev","events":[{"kind":"error","message":"boom"}]}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		return resp.StatusCode
+	}
+	pool, databaseURL := testdb.Migrated(t)
+	base, stop := startServeEnv(t, modeServer, map[string]string{"DATABASE_URL": databaseURL, "BROWSER_TELEMETRY_ENABLED": "1"})
+	if _, page, _ := body(t, base+"/"); !strings.Contains(page, `"telemetry":{"release":"dev"}`) {
+		t.Error("the page does not tell the shell to report")
+	}
+	if code := post(t, base); code != http.StatusNoContent {
+		t.Errorf("a report answered %d, want 204", code)
+	}
+	var hits int
+	if err := pool.QueryRow(context.Background(), `SELECT hits FROM platform.rate_limit WHERE key LIKE 'browser_telemetry_anonymous:%'`).Scan(&hits); err != nil || hits != 1 {
+		t.Errorf("counted %d (%v), want 1", hits, err)
+	}
+	if code := stop(); code != 0 {
+		t.Errorf("exit %d", code)
+	}
+
+	base, stop = startServeEnv(t, modeServer, nil)
+	defer stop()
+	if _, page, _ := body(t, base+"/"); strings.Contains(page, `"telemetry"`) {
+		t.Error("off, the page still tells the shell to report")
+	}
+	if code := post(t, base); code != http.StatusNotFound {
+		t.Errorf("off, a report answered %d, want 404", code)
+	}
+}
