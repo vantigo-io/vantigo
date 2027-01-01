@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { apiFetch } from "@vantigo/frontend-api-client";
 import { appUrl } from "@vantigo/frontend-shell";
 import type { components } from "../api-schema";
 import { type Paginated, refusalOf, request, STAFF_QUERY_KEY } from "./request";
@@ -47,7 +48,7 @@ export const sendAbsenceWrite = async <T>(
   body?: unknown,
   ifMatch?: string,
 ): Promise<T> => {
-  const response = await fetch(appUrl(path), {
+  const response = await apiFetch(appUrl(path), {
     method,
     credentials: "include",
     headers: {

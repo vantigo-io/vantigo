@@ -1,4 +1,5 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
+import { apiFetch } from "@vantigo/frontend-api-client";
 import { appUrl } from "@vantigo/frontend-shell";
 import type { components } from "../api-schema";
 import type { ClaimSummary } from "./claims";
@@ -114,7 +115,7 @@ export const downloadReimbursementsCsv = async (
   query.delete("page");
   for (const id of picked?.entryIds ?? []) query.append("entryIds", String(id));
   for (const id of picked?.claimIds ?? []) query.append("claimIds", String(id));
-  const response = await fetch(appUrl(`/api/v1/expenses/reimbursements/export.csv?${query.toString()}`), {
+  const response = await apiFetch(appUrl(`/api/v1/expenses/reimbursements/export.csv?${query.toString()}`), {
     credentials: "include",
   });
   if (response.ok) {

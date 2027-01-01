@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { apiFetch } from "@vantigo/frontend-api-client";
 import { appUrl } from "@vantigo/frontend-shell";
 import type { components } from "../api-schema";
 import { handleUnauthorized, MANUFACTURING_QUERY_KEY, queryString, refusalOf, request } from "./request";
@@ -75,7 +76,7 @@ export const downloadReportCsv = (kind: ReportKind, filter: ReportFilter): Promi
 
 /** Any of the module's CSV files at `path`, read as `downloadReportCsv` reads a report's. */
 export const downloadCsvFrom = async (path: string, fallback: string): Promise<CsvDownload> => {
-  const response = await fetch(appUrl(path), { credentials: "include" });
+  const response = await apiFetch(appUrl(path), { credentials: "include" });
   if (response.status === 401) await handleUnauthorized();
   if (!response.ok) throw await refusalOf(response);
   return { blob: await response.blob(), fileName: fileNameFrom(response.headers.get("Content-Disposition"), fallback) };

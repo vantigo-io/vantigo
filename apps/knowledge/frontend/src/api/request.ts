@@ -1,6 +1,7 @@
 import {
   ApiConflictError,
   ApiValidationError,
+  apiFetch,
   createApiClient,
   NotFoundError,
   readJson,
@@ -89,7 +90,7 @@ export const refusalOf = async (response: Response): Promise<Error> => {
 
 /** A write sent past the shared client, so its refusal keeps the code (`refusalOf`). */
 export const send = async <T>(url: string, init: RequestInit): Promise<T> => {
-  const response = await fetch(appUrl(url), { ...init, credentials: "include" });
+  const response = await apiFetch(appUrl(url), { ...init, credentials: "include" });
   if (response.status === 401) await handleUnauthorized();
   if (response.ok) return (response.status === 204 ? undefined : await response.json()) as T;
   throw await refusalOf(response);

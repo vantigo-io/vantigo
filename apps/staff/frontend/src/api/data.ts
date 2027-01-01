@@ -1,3 +1,4 @@
+import { apiFetch } from "@vantigo/frontend-api-client";
 import { appUrl } from "@vantigo/frontend-shell";
 import type { components } from "../api-schema";
 import { downloadFile, type FileDownload } from "./documents";
@@ -23,7 +24,7 @@ export type StaffImportError = Schemas["StaffImportError"];
 export const importPeople = async (file: File, dryRun: boolean): Promise<StaffImportResult> => {
   const form = new FormData();
   form.append("file", file, file.name);
-  const response = await fetch(appUrl(`/api/v1/staff/people/import?dryRun=${dryRun}`), {
+  const response = await apiFetch(appUrl(`/api/v1/staff/people/import?dryRun=${dryRun}`), {
     method: "POST",
     body: form,
     credentials: "include",

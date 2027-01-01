@@ -1,6 +1,7 @@
 import {
   ApiConflictError,
   ApiValidationError,
+  apiFetch,
   createApiClient,
   NotFoundError,
   type RequestOptions,
@@ -316,7 +317,7 @@ export const refusalOf = async (response: Response): Promise<Error> => {
 /** A write sent past the shared client, so its refusal keeps the code, the lines and the path (`refusalOf`). */
 export const send = async <T>(url: string, init: RequestInit): Promise<T> => {
   const token = stationToken?.();
-  const response = await fetch(appUrl(url), { ...withStation(init, token), credentials: "include" });
+  const response = await apiFetch(appUrl(url), { ...withStation(init, token), credentials: "include" });
   if (response.status === 401) await handleUnauthorized(response, token);
   else stationAnswered(token);
   if (response.ok) return (response.status === 204 ? undefined : await response.json()) as T;

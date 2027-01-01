@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { apiFetch } from "@vantigo/frontend-api-client";
 import { appUrl } from "@vantigo/frontend-shell";
 import type { components, operations } from "../api-schema";
 import { INVOICES_QUERY_KEY, json, readJson, request, sessionExpired } from "./request";
@@ -80,7 +81,7 @@ interface FetchedPdf {
  * words it like any other refusal rather than the browser opening raw JSON.
  */
 export const fetchPdf = async (url: string): Promise<FetchedPdf> => {
-  const response = await fetch(url, { credentials: "include" });
+  const response = await apiFetch(url, { credentials: "include" });
   if (response.status === 401) await sessionExpired();
   if (response.ok) {
     const disposition = response.headers.get("Content-Disposition") ?? "";

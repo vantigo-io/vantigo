@@ -1,4 +1,5 @@
 import { infiniteQueryOptions } from "@tanstack/react-query";
+import { apiFetch } from "@vantigo/frontend-api-client";
 import { appUrl } from "@vantigo/frontend-shell";
 import type { components } from "../api-schema";
 import { handleUnauthorized, INVENTORY_QUERY_KEY, queryString, refusalOf, request, send } from "./request";
@@ -75,7 +76,7 @@ export const lowStockInfiniteQueryOptions = (filter: LowStockFilter = {}) =>
 
 /** The low-stock list as CSV (I60), with the list's filter, every row. */
 export const exportLowStock = async (filter: LowStockFilter): Promise<Blob> => {
-  const response = await fetch(appUrl(`/api/v1/inventory/low-stock.csv${queryString({ ...filter })}`), {
+  const response = await apiFetch(appUrl(`/api/v1/inventory/low-stock.csv${queryString({ ...filter })}`), {
     credentials: "include",
   });
   if (response.status === 401) await handleUnauthorized();
@@ -93,7 +94,7 @@ export const importPlacements = async (
   csv: ArrayBuffer,
   dryRun: boolean,
 ): Promise<{ result: InventoryPlacementImportResult; written: boolean }> => {
-  const response = await fetch(appUrl(`/api/v1/inventory/imports/placements${queryString({ dryRun })}`), {
+  const response = await apiFetch(appUrl(`/api/v1/inventory/imports/placements${queryString({ dryRun })}`), {
     method: "POST",
     headers: { "Content-Type": "text/csv" },
     body: csv,

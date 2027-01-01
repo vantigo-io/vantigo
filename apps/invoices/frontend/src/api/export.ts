@@ -1,3 +1,4 @@
+import { apiFetch } from "@vantigo/frontend-api-client";
 import { appUrl } from "@vantigo/frontend-shell";
 import { ApiValidationError, readJson, sessionExpired } from "./request";
 
@@ -41,7 +42,7 @@ const fileNameFrom = (disposition: string | null, fallback: string): string => {
  * body here is what lets it be shown.
  */
 export const downloadFile = async (path: string, fallback: string): Promise<CsvDownload> => {
-  const response = await fetch(appUrl(path), { credentials: "include" });
+  const response = await apiFetch(appUrl(path), { credentials: "include" });
   if (response.ok) {
     return {
       blob: await response.blob(),

@@ -1,6 +1,7 @@
 import {
   ApiConflictError,
   ApiValidationError,
+  apiFetch,
   createApiClient,
   NotFoundError,
   readJson,
@@ -70,7 +71,7 @@ export const refusalOf = async (response: Response): Promise<Error> => {
  * withdrawal, by the terms and by the wishes.
  */
 export const send = async <T>(url: string, init: RequestInit): Promise<T> => {
-  const response = await fetch(appUrl(url), { ...init, credentials: "include" });
+  const response = await apiFetch(appUrl(url), { ...init, credentials: "include" });
   if (response.ok) return (response.status === 204 ? undefined : await response.json()) as T;
   throw await refusalOf(response);
 };

@@ -1,4 +1,5 @@
 import { infiniteQueryOptions, queryOptions, useQueryClient } from "@tanstack/react-query";
+import { apiFetch } from "@vantigo/frontend-api-client";
 import { appUrl, useLiveTopic } from "@vantigo/frontend-shell";
 import type { components } from "../api-schema";
 import { handleUnauthorized, INVENTORY_QUERY_KEY, json, queryString, refusalOf, request, send } from "./request";
@@ -93,7 +94,7 @@ export const releaseLotHold = (lotId: number, holdId: number, note: string, down
 export const uploadLotAttachment = async (lotId: number, file: File): Promise<InventoryLotAttachment> => {
   const form = new FormData();
   form.append("file", file, file.name);
-  const response = await fetch(appUrl(`/api/v1/inventory/lots/${lotId}/attachments`), {
+  const response = await apiFetch(appUrl(`/api/v1/inventory/lots/${lotId}/attachments`), {
     method: "POST",
     body: form,
     credentials: "include",
@@ -170,7 +171,7 @@ export const expiringLotsQueryOptions = (filter: ExpiringFilter = {}, live = fal
 
 /** The expiring list as CSV, with the list's filter. */
 export const exportExpiringLots = async (filter: ExpiringFilter): Promise<Blob> => {
-  const response = await fetch(appUrl(`/api/v1/inventory/lots/expiring.csv${queryString({ ...filter })}`), {
+  const response = await apiFetch(appUrl(`/api/v1/inventory/lots/expiring.csv${queryString({ ...filter })}`), {
     credentials: "include",
   });
   if (response.status === 401) await handleUnauthorized();
@@ -192,7 +193,7 @@ export const printLotLabels = async (
   copies = 1,
   format: InventoryLabelFormat = "internal",
 ): Promise<Blob> => {
-  const response = await fetch(
+  const response = await apiFetch(
     appUrl(
       `/api/v1/inventory/lots/labels.pdf${queryString({ ids: ids.join(","), layout, copies, format: format === "gs1" ? format : undefined })}`,
     ),

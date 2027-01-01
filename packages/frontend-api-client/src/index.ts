@@ -102,6 +102,101 @@ type ProblemDetails = {
   code?: unknown;
 };
 
+/** An API request that answered 5xx, or nothing at all: what the host reports (Kubernetes readiness KR26). */
+export type RequestFailure = {
+  method: string;
+  /** The address as it was requested. It holds IDs and a query string, so a report never carries it as it is. */
+  url: string;
+  /** 0 when there was no answer. */
+  status: number;
+  /** The IDs of the `traceparent` the request carried, which the server's span links to. */
+  traceId: string;
+  spanId: string;
+};
+
+let observer: ((failure: RequestFailure) => void) | undefined;
+const networkFailures = new WeakSet<object>();
+
+/**
+ * Tells `observe` of every failed API request from now on, and gives every one
+ * a `traceparent`. The host calls it once, when the server asks for reports;
+ * until then a request carries no trace ID, since nothing would record it.
+ */
+export const observeRequestFailures = (observe: ((failure: RequestFailure) => void) | undefined) => {
+  observer = observe;
+};
+
+/** Whether `error` is a network failure `observeRequestFailures` has already told of. */
+export const isObservedFailure = (error: unknown): boolean =>
+  typeof error === "object" && error !== null && networkFailures.has(error);
+
+const randomHex = (bytes: number) =>
+  Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+export type RequestTrace = {
+  /** The `traceparent` to send; undefined while nothing observes. */
+  traceparent?: string;
+  /** The answer's status; 0 for none. Anything below 500 but 0 is an ordinary answer. */
+  settled: (status: number) => void;
+};
+
+/**
+ * Follows one API request for a caller that cannot use `apiFetch` (an
+ * XMLHttpRequest, for its progress). It never throws.
+ */
+export const traceRequest = (method: string, url: string): RequestTrace => {
+  if (!observer) return { settled: () => undefined };
+  let traceId: string;
+  let spanId: string;
+  try {
+    traceId = randomHex(16);
+    spanId = randomHex(8);
+  } catch {
+    return { settled: () => undefined };
+  }
+  return {
+    // Not sampled (00): the browser records no span of its own, and the server decides for itself.
+    traceparent: `00-${traceId}-${spanId}-00`,
+    settled: (status) => {
+      if (status !== 0 && status < 500) return;
+      try {
+        observer?.({ method: method.toUpperCase(), url, status, traceId, spanId });
+      } catch {
+        // A report that fails must not fail the request it is about.
+      }
+    },
+  };
+};
+
+const isAbort = (error: unknown, signal?: AbortSignal | null) => {
+  const name = (error as { name?: unknown } | null)?.name;
+  return name === "AbortError" || (signal?.aborted === true && name !== "TimeoutError");
+};
+
+/**
+ * `fetch` for an API request that reads its own answer: a file, a stream, a
+ * form or a refusal with more in it than `createApiClient` keeps. It answers
+ * exactly as `fetch` does; use it, never `fetch`, for every `/api` request.
+ */
+export const apiFetch = async (url: string, init?: RequestInit): Promise<Response> => {
+  const trace = traceRequest(init?.method ?? "GET", url);
+  if (!trace.traceparent) return fetch(url, init);
+  const headers = new Headers(init?.headers);
+  headers.set("traceparent", trace.traceparent);
+  let response: Response;
+  try {
+    response = await fetch(url, { ...init, headers });
+  } catch (error) {
+    if (!isAbort(error, init?.signal)) {
+      if (typeof error === "object" && error !== null) networkFailures.add(error);
+      trace.settled(0);
+    }
+    throw error;
+  }
+  trace.settled(response.status);
+  return response;
+};
+
 const defaultOptions: Required<ApiClientOptions> = {
   resolveUrl: (url) => url,
   transformUrl: (url) => url,
@@ -155,7 +250,7 @@ export const createApiClient = (clientOptions: ApiClientOptions = {}): ApiClient
   const request = async <T>(url: string, init: RequestOptions = {}): Promise<T> => {
     const { handleUnauthorized = true, ...fetchInit } = init;
     const headers = new Headers(fetchInit.headers);
-    const response = await fetch(requestUrl(url), {
+    const response = await apiFetch(requestUrl(url), {
       ...fetchInit,
       headers,
       credentials: "include",

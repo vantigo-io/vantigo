@@ -1,4 +1,5 @@
 import { Box, Image } from "@mantine/core";
+import { apiFetch } from "@vantigo/frontend-api-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { appUrl } from "../app-config";
 import { parsePayload, useBrand, useBrandMark, useSetDomainBrand } from "./provider";
@@ -60,7 +61,7 @@ function withFade(change: () => void): void {
 
 /** The brand attached to `domain` (null for the default), or undefined when the lookup failed. */
 async function lookUp(domain: string): Promise<BrandPayload | null | undefined> {
-  const res = await fetch(appUrl(`/api/v1/identity/brand/public?domain=${encodeURIComponent(domain)}`), {
+  const res = await apiFetch(appUrl(`/api/v1/identity/brand/public?domain=${encodeURIComponent(domain)}`), {
     headers: { Accept: "application/json" },
     credentials: "omit",
   });

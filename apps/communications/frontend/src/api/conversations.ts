@@ -1,4 +1,5 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
+import { apiFetch } from "@vantigo/frontend-api-client";
 import { appUrl } from "@vantigo/frontend-shell";
 import type { ChannelType } from "./channels";
 import type { MessengerLink } from "./contact-links";
@@ -409,7 +410,7 @@ const isInlineImageType = (contentType: string) =>
  * cookie — since the sandboxed iframe can load none: null when it is not an allowed image or too large.
  */
 export const fetchInlineImage = async (path: string, signal?: AbortSignal): Promise<string | null> => {
-  const response = await fetch(appUrl(path), { credentials: "include", signal });
+  const response = await apiFetch(appUrl(path), { credentials: "include", signal });
   if (!response.ok) return null;
   const contentType = response.headers.get("Content-Type") ?? "";
   if (!isInlineImageType(contentType)) return null;

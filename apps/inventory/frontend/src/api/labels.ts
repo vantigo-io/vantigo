@@ -1,3 +1,4 @@
+import { apiFetch } from "@vantigo/frontend-api-client";
 import { appUrl } from "@vantigo/frontend-shell";
 import type { components } from "../api-schema";
 import { handleUnauthorized, json, refusalOf } from "./request";
@@ -15,7 +16,7 @@ export const MAX_LABELS = 1000;
 
 /** A PDF of location labels (I7), each with its LOC token as a Code 128 barcode, its full code and its name. */
 export const printLabels = async (input: InventoryLabelsInput): Promise<Blob> => {
-  const response = await fetch(appUrl("/api/v1/inventory/labels"), {
+  const response = await apiFetch(appUrl("/api/v1/inventory/labels"), {
     ...json("POST", input),
     credentials: "include",
   });

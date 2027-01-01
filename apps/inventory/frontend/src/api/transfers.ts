@@ -1,4 +1,5 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import { apiFetch } from "@vantigo/frontend-api-client";
 import { appUrl } from "@vantigo/frontend-shell";
 import type { components } from "../api-schema";
 import { handleUnauthorized, INVENTORY_QUERY_KEY, json, queryString, refusalOf, request, send } from "./request";
@@ -105,7 +106,7 @@ export const cancelTransfer = (transferId: number, clientRequestId: string, revi
 
 /** The følgeseddel (I51), a PDF of a transfer sent or later. */
 export const printTransferNote = async (transferId: number): Promise<Blob> => {
-  const response = await fetch(appUrl(`/api/v1/inventory/transfers/${transferId}/note.pdf`), {
+  const response = await apiFetch(appUrl(`/api/v1/inventory/transfers/${transferId}/note.pdf`), {
     credentials: "include",
   });
   if (response.status === 401) await handleUnauthorized();
