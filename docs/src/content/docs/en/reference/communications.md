@@ -588,6 +588,11 @@ unavailable provider, nor one that lost its lease. A rise means a channel's mail
 arriving. There are deliberately no others — no retention, cleanup, storage, SMTP or AI
 metrics, and no histograms.
 
+Apart from these, every mail a provider accepts, from the outbox or for another module
+through `OutboundMail`, counts one `mail.sent` in the installation's usage, which an operator
+may bill by ([Usage metrics](/en/reference/usage-metrics/)). A message sent again because the
+first attempt's outcome was lost counts again.
+
 ## Assigning a conversation
 
 `PATCH /api/v1/communications/conversations/{id}` sets or clears `assignedUserId`. It needs

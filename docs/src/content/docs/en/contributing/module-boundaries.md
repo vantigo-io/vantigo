@@ -81,7 +81,11 @@ lag, never what must refuse — go through the platform's domain-events outbox,
    (encoding, separator, quoting, the formula guard, header keys), shared by the
    Customers and Energy imports; no SQL, each module keeps its own imports, worker
    and caps — `internal/events` — the domain-events outbox, `events.Publish` and the
-   handler type of rule 23 — `internal/docmath` — a sales document's arithmetic,
+   handler type of rule 23 — `internal/usage` — the counters an operator bills by:
+   `usage.Count` on the module's own transaction, as `events.Publish` is called, and
+   `Deps.Usage.Add` for what has none
+   ([The usage counters](/en/contributing/platform-packages/#the-usage-counters)) —
+   `internal/docmath` — a sales document's arithmetic,
    shared by Invoices and Orders
    ([The document arithmetic](/en/contributing/platform-packages/#the-document-arithmetic)) —
    `internal/brandscale` — a brand's colour scale and contrast checks
