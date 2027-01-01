@@ -129,7 +129,9 @@ tellerne oppbevares. Et ugyldig eller lengre tidsrom er `400`. Som statusen kan 
 senere om resten. Alle podene svarer, `server` og `worker` likt, og alle gir samme svar: tellerne
 ligger i databasen. En worker må kjøre: den måler antallet brukere som kan logge inn, og teller
 hendelsene, og en dag med hendelser som venter, står åpen, `final: false`, til en worker har tatt
-igjen etterslepet. Dager som ikke blir endelige etter 72 timer, betyr at arbeiderne er nede eller
+igjen etterslepet. En måling med hendelser som venter, er med i svaret også før noe er talt, som
+`0` og ikke endelig; enhver annen rad som mangler, er null, foreløpig eller, 72 timer etter dagen,
+for godt — unntatt `seats.max`, der en manglende rad betyr at ingen målte den dagen. Dager som ikke blir endelige etter 72 timer, betyr at arbeiderne er nede eller
 ligger etter.
 
 **Hva det sier om personer:** hvor mange, aldri hvem. Installasjonen oppbevarer hvilke interne

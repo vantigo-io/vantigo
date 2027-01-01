@@ -367,7 +367,9 @@ Where the code settled what this section left open or said otherwise:
   when its provider is known to have accepted it: at the submission, or, when that answer was lost,
   once an event, a status or a person settles it as having arrived.
 - **A day is final** after the 72 hours *and* once none of its events waits to be counted, so
-  workers that were down cannot add to a day already billed. A dead delivery holds no day open.
+  workers that were down cannot add to a day already billed. A metric with waiting events and no
+  count yet is answered as 0, not final, so a missing row never hides a waiting event. A dead delivery
+  holds no day open.
 - **`api.requests` is the integrations' requests** (keys and connections, as in the API request
   log), not the browser's; an MCP tool call is one `mcp.requests` and no `api.requests`.
 - **A seat** also excludes a person who has not accepted their first invitation and one the

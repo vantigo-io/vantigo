@@ -66,7 +66,11 @@ so there is no metric for it.
 ## Days
 
 A day is a UTC day, `YYYY-MM-DD`. A metric nothing was counted under on a day has no row for
-it: read a missing one as zero.
+it, and a missing row is a zero. While an event still waits to be counted under a metric, that
+metric always has a row for the day — with the value `0` when nothing is counted yet — and it is
+not final, so a missing row never hides an event on its way. Until 72 hours after the day ended, a
+missing row is a zero so far. Only `seats.max` is different: a day without it is a day no one
+measured, because no worker ran and no account changed.
 
 A day is **final** 72 hours after it ends, once no event of that day still waits to be counted.
 Until then its counters may still grow: an event counts on the day it happened, not the day it was

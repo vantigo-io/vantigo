@@ -3,7 +3,9 @@ package usage_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"slices"
 	"strconv"
 	"sync"
 	"testing"
@@ -372,6 +374,70 @@ func TestRead_ADayWithAWaitingEventIsNotFinal(t *testing.T) {
 	if got := read(t, pool)["orders.confirmed 2026-11-20"]; got != 2 {
 		t.Errorf("orders.confirmed = %d, want 2", got)
 	}
+}
+
+// KR32: a metric whose events wait is answered as 0 and not final where it has
+// no count yet, so a reader that takes a missing row for zero never bills it
+// as settled: on a day with no row at all, and beside other metrics' rows.
+func TestRead_AWaitingMetricWithoutACountIsAnsweredAsOpen(t *testing.T) {
+	t.Parallel()
+	pool, c, m := setup(t)
+	ctx := context.Background()
+	if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		for id, at := range []time.Time{start, start, start.AddDate(0, 0, 1), start.AddDate(0, 0, -1)} {
+			if err := events.Publish(ctx, tx, "test", contracts.SalesOrderConfirmed{OrderID: int64(id + 1)}, at); err != nil {
+				return err
+			}
+		}
+		return events.Publish(ctx, tx, "test", contracts.DocumentIssued{DocumentID: 1}, start)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	c.set(start.AddDate(0, 0, 1))
+	if err := m.Seats(ctx, 3); err != nil {
+		t.Fatal(err)
+	}
+	late := start.AddDate(0, 0, 10)
+	c.set(late)
+	want := func(what string, rows ...string) {
+		t.Helper()
+		// The 19th, which has a waiting event too, is outside the range.
+		got, err := usage.Read(ctx, pool, start, late, late)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var have []string
+		for _, r := range got {
+			have = append(have, fmt.Sprintf("%s %s %d %v", r.Day.Format(time.DateOnly), r.Metric, r.Value, r.Final))
+		}
+		if !slices.Equal(have, rows) {
+			t.Errorf("%s:\n got %q\nwant %q", what, have, rows)
+		}
+	}
+	open := []string{"2026-11-20 invoices.issued 0 false", "2026-11-20 orders.confirmed 0 false",
+		"2026-11-21 orders.confirmed 0 false", "2026-11-21 seats.max 3 false"}
+	want("no worker has run", open...)
+
+	h := usage.EventHandler()
+	handle := h.Handle
+	h.Handle = func(ctx context.Context, tx pgx.Tx, ev events.Delivered) error {
+		if ev.AggregateID == "2" || ev.Name == "invoices.document.issued" {
+			return errors.New("down")
+		}
+		return handle(ctx, tx, ev)
+	}
+	if err := events.NewDispatcher(pool, []events.Handler{h}, nil, c.now).RunOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	want("some are counted and some still fail", "2026-11-20 invoices.issued 0 false", "2026-11-20 orders.confirmed 1 false",
+		"2026-11-21 orders.confirmed 1 true", "2026-11-21 seats.max 3 true")
+
+	c.set(late.Add(time.Hour))
+	if err := events.NewDispatcher(pool, []events.Handler{usage.EventHandler()}, nil, c.now).RunOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	want("all are counted", "2026-11-20 invoices.issued 1 true", "2026-11-20 orders.confirmed 2 true",
+		"2026-11-21 orders.confirmed 1 true", "2026-11-21 seats.max 3 true")
 }
 
 // The worker samples the seats and deletes what is past 400 days, no sooner.
