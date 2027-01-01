@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { inflateRawSync } from "node:zlib";
-import { build } from "vite";
+import { build, type Plugin } from "vite";
 import { afterAll, describe, expect, it } from "vitest";
 import { packSourceMap, serverSourceMaps, sourcePath } from "./source-maps.ts";
 
@@ -103,15 +103,14 @@ describe("serverSourceMaps", () => {
   const directory = mkdtempSync(join(tmpdir(), "source-maps-"));
   afterAll(() => rmSync(directory, { recursive: true, force: true }));
 
-  it("leaves no map in what is served, nor a word of one in a script", async () => {
-    const root = resolve(import.meta.dirname, "../../..");
-    const [out, maps] = [join(directory, "dist"), join(directory, "maps")];
-    await build({
+  const [out, maps] = [join(directory, "dist"), join(directory, "maps")];
+  const buildProbe = (...before: Plugin[]) =>
+    build({
       configFile: false,
       logLevel: "silent",
       publicDir: false,
       root: import.meta.dirname,
-      plugins: [serverSourceMaps({ directory: maps, root })],
+      plugins: [...before, serverSourceMaps({ directory: maps, root: resolve(import.meta.dirname, "../../..") })],
       build: {
         outDir: out,
         emptyOutDir: true,
@@ -119,9 +118,21 @@ describe("serverSourceMaps", () => {
         rollupOptions: { external: /^node:/ },
       },
     });
+
+  it("leaves no map in what is served, nor a word of one in a script", async () => {
+    await buildProbe();
     const served = readdirSync(out, { recursive: true }).map(String);
     expect(served).toEqual(["probe.js"]);
     expect(readFileSync(join(out, "probe.js"), "utf8")).not.toContain("sourceMappingURL");
     expect(readdirSync(maps)).toEqual(["probe.js.smap"]);
+  });
+
+  it("fails the build when a script has no map", async () => {
+    const losesMaps: Plugin = {
+      name: "loses-maps",
+      enforce: "post",
+      generateBundle: { order: "post", handler: (_, bundle) => void delete bundle["probe.js.map"] },
+    };
+    await expect(buildProbe(losesMaps)).rejects.toThrow("probe.js has no source map");
   });
 });

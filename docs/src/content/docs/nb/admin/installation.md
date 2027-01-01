@@ -923,9 +923,9 @@ ingen offentlig adresse, og Content-Security-Policy ingen unntak.
   (modulen, eller `host`), `route` (sidens rute, `/customers/$customerId`), `release` (versjonen
   siden ble lastet fra, som en åpen fane beholder gjennom en oppgradering), `browser` (bare
   nettleserfamilien) og, for en innlogget person, `user_id`. En feil har i tillegg
-  `error_type`, `error_message` og `stack`, og logges som `ERROR`. Hver linje i stakken angir
-  fil, linje og kolonne i Vantigos kildekode (`at f (apps/customers/frontend/src/…:42:13)`),
-  mens funksjonsnavnet er det minifiserte. En mislykket forespørsel har i tillegg `method`, `api_route`, `status`
+  `error_type`, `error_message` og `stack`, og logges som `ERROR`. Hver av de 50 første
+  linjene i stakken angir fil, linje og kolonne i Vantigos kildekode der den er kjent
+  (`at f (apps/customers/frontend/src/…:42:13)`), mens funksjonsnavnet er det minifiserte. En mislykket forespørsel har i tillegg `method`, `api_route`, `status`
   (`0` når det ikke kom noe svar), `browser_trace_id` og `browser_span_id`, og logges som
   `WARN`.
 - **Hva som utelates:** en melding har ikke noe felt for sidens adresse, spørrestrengen, et
