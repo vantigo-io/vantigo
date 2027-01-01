@@ -923,8 +923,9 @@ ingen offentlig adresse, og Content-Security-Policy ingen unntak.
   (modulen, eller `host`), `route` (sidens rute, `/customers/$customerId`), `release` (versjonen
   siden ble lastet fra, som en åpen fane beholder gjennom en oppgradering), `browser` (bare
   nettleserfamilien) og, for en innlogget person, `user_id`. En feil har i tillegg
-  `error_type`, `error_message` og `stack`, der linjene peker inn i de minifiserte filene; den
-  logges som `ERROR`. En mislykket forespørsel har i tillegg `method`, `api_route`, `status`
+  `error_type`, `error_message` og `stack`, og logges som `ERROR`. Hver linje i stakken angir
+  fil, linje og kolonne i Vantigos kildekode (`at f (apps/customers/frontend/src/…:42:13)`),
+  mens funksjonsnavnet er det minifiserte. En mislykket forespørsel har i tillegg `method`, `api_route`, `status`
   (`0` når det ikke kom noe svar), `browser_trace_id` og `browser_span_id`, og logges som
   `WARN`.
 - **Hva som utelates:** en melding har ikke noe felt for sidens adresse, spørrestrengen, et
@@ -936,6 +937,11 @@ ingen offentlig adresse, og Content-Security-Policy ingen unntak.
   Personlig tekst som står i en feilmelding uten anførselstegn, for eksempel et navn, kan ikke
   skilles fra meldingens egne ord og kan havne i loggene. Gi `vantigo.browser.error` samme
   tilgang og lagringstid som enhver logg som kan inneholde personopplysninger.
+- **Stakker fra en annen versjon:** Vantigo oversetter en stakk med kildekartene i sin egen
+  binærfil, altså bare når `release` er versjonen som kjører. En fane som ble åpnet før en
+  oppgradering, logges med den minifiserte stakken (`at f (/assets/index-….js:125:48238)`).
+  Det samme gjelder en linje fra en nettleserutvidelse eller et annet skript, som vises som
+  `<other>`. Kildekartene blir aldri servert.
 - **Fra en mislykket forespørsel til sporet:** forespørselen bar `browser_trace_id` i
   `traceparent`-headeren, og serverens spenn for den har en lenke til den sporings-ID-en. I
   Grafana Tempo finner `{ link:traceID = "<browser_trace_id>" }` spennet; det er der hvis

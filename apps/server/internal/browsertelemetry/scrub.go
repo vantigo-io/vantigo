@@ -191,6 +191,14 @@ func scrubStack(s string) string {
 	return b.String()
 }
 
+// wholeLines cuts s to at most limit bytes at the end of a line.
+func wholeLines(s string, limit int) string {
+	if len(s) <= limit {
+		return s
+	}
+	return s[:max(strings.LastIndexByte(s[:limit+1], '\n'), 0)]
+}
+
 // shaped is s when shape admits it, else empty.
 func shaped(s string, limit int, shape *regexp.Regexp) string {
 	if len(s) > limit || !shape.MatchString(s) {

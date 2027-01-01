@@ -20,6 +20,7 @@ sources:
   - apps/host/frontend/src/lib/assist-targets.ts
   - apps/host/frontend/src/api/session-handlers.ts
   - apps/host/frontend/vite.config.ts
+  - apps/host/frontend/source-maps.ts
   - tools/assist
   - tools/frontend
 ---
@@ -173,6 +174,21 @@ nothing is sent and no request carries a `traceparent`.
   the release. A new value is added in both files.
 - **Names the server must recognise.** A page's route is words and `$params`, and a contract's
   path words, versions and parameters; a test on each side fails when a new one is not.
+
+### Source maps
+
+`vite build` makes source maps for the server alone. The plugin in
+`apps/host/frontend/source-maps.ts` takes every map out of the bundle before it is written, so
+`dist`, which is served, never holds one, and packs it into `dist-maps/<script>.smap`:
+positions and source paths, without the sources' text or names. Paths are counted from the
+repository's root (`apps/…`, `packages/…`, `node_modules/…`), never from the machine that
+built it. `scripts/spa-embed-overlay.sh` copies them to `apps/server/internal/sourcemaps/dist`
+for the binary and fails if a served directory holds a map; `scripts/smoke-image.sh` checks
+the image the same way and that a reported stack is mapped.
+
+The layout is described in the plugin and read by `internal/sourcemaps`. Both are tested on
+`testdata/app-Fix1.js.smap`; to change the layout, remove that file, run
+`source-maps.test.ts`, which writes it anew, and then the server's tests.
 
 ## Data fetching and state management
 

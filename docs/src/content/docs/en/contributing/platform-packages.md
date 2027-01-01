@@ -24,6 +24,7 @@ sources:
   - apps/server/internal/telemetry
   - apps/server/internal/usage
   - apps/server/internal/browsertelemetry
+  - apps/server/internal/sourcemaps
   - apps/server/internal/worker
   - packages/frontend-shell/src/brand
 ---
@@ -1128,6 +1129,14 @@ or a message, which `scrubMessage` cleans. An API path is recorded only as the c
 it matches (`module.ContractRoutes`). The person comes from `identity.Access.SessionUser`,
 which does not slide the session's idle window. A record is written outside the report's own
 span, so its `trace_id` never leads to the report instead of the failure.
+
+**The source maps.** `internal/sourcemaps` rewrites a reported stack to the sources
+([Source maps](/en/contributing/frontend-architecture/#source-maps)). `Embedded().Stack` reads
+the packed maps in its own embed directory, which no handler serves. A frame costs a binary
+search and one block of 512 segments, whatever the size of the map; nothing is cached, and a
+stack has at most 50 frames mapped. A missing or broken map leaves the frame as it was. The
+handler maps a stack once it is cleaned and admitted, and only when the report's release is
+the binary's own.
 
 ### What an attribute may hold
 

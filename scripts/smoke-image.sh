@@ -81,6 +81,8 @@ env_args=(
   -e APP_SECRET=smoke-test-app-secret-at-least-32-bytes-long
   -e SMTP_HOST=smtp.example.invalid
   -e SMTP_FROM=noreply@example.invalid
+  # No logs are exported here; the web app's error reports go to stdout.
+  -e BROWSER_TELEMETRY_ENABLED=1
 )
 
 # --- migrate -------------------------------------------------------------------
@@ -114,6 +116,34 @@ asset="$(grep -o 'src="/assets/[^"]*\.js"' "$TMP/index" | head -n1 | cut -d'"' -
 curl -fsS -D "$TMP/asset-headers" -o /dev/null "$base$asset"
 grep -qi '^cache-control: public, max-age=31536000, immutable' "$TMP/asset-headers" || fail "$asset is not cached as immutable"
 pass "hashed asset $asset"
+
+# The source maps are in the binary for the server alone: no listener answers
+# one, and a reported stack comes out of the log mapped.
+for map in "$asset.map" "$asset.smap"; do
+  [ "$(status "$base$map")" = 404 ] || fail "$map is served"
+done
+for map in "/$(basename "$asset").smap" "/dist-maps/$(basename "$asset").smap" "/docs$asset.smap" "/api$asset.smap"; do
+  curl -s -o "$TMP/map" "$base$map"
+  if grep -qa VSM1 "$TMP/map"; then fail "$map answers a source map"; fi
+done
+release="$(grep -o '"release":"[^"]*"' "$TMP/index" | head -n1 | cut -d'"' -f4)"
+[ -n "$release" ] || fail "the page names no release to report errors as"
+curl -fsS -o "$TMP/script" "$base$asset"
+frame="$(awk 'length($0) > longest { longest = length($0); row = NR } END { print row ":" int(longest / 2) }' "$TMP/script")"
+report() {
+  curl -fsS -o /dev/null -H 'Content-Type: application/json' \
+    -d "{\"release\":\"$1\",\"events\":[{\"kind\":\"error\",\"message\":\"$2\",\"stack\":\"at probe ($asset:$frame)\"}]}" \
+    "$base/api/telemetry/browser" || fail "the error report was not taken"
+}
+report "$release" "smoke this release"
+report "0.0.0-older" "smoke older release"
+docker logs "$APP" >"$TMP/log" 2>&1
+mapped="$(grep 'smoke this release' "$TMP/log" || true)"
+grep -Eq '"stack":"at probe \((apps|packages|node_modules)/[^"]*:[0-9]+:[0-9]+\)"' <<<"$mapped" ||
+  fail "a reported stack was not mapped: $mapped"
+older="$(grep 'smoke older release' "$TMP/log" || true)"
+grep -Fq "at probe ($asset:$frame)" <<<"$older" || fail "another release's stack was mapped: $older"
+pass "source maps map a reported stack and are not served"
 
 curl -fsS -D "$TMP/docs-headers" -o "$TMP/docs" "$base/docs/en/user/"
 if grep -q 'built without the documentation' "$TMP/docs"; then fail "the image embeds the documentation placeholder"; fi

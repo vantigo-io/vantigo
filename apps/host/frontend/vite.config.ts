@@ -1,7 +1,9 @@
 /// <reference types="vitest/config" />
+import { fileURLToPath } from "node:url";
 import tanstackRouter from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, searchForWorkspaceRoot } from "vite";
+import { serverSourceMaps } from "./source-maps.ts";
 
 const apiTarget = "http://localhost:8080";
 
@@ -18,6 +20,11 @@ export default defineConfig({
       routeFileIgnorePattern: "\\.test\\.",
     }),
     react(),
+    // For the server's binary, beside dist and never in it (scripts/spa-embed-overlay.sh).
+    serverSourceMaps({
+      directory: fileURLToPath(new URL("dist-maps", import.meta.url)),
+      root: fileURLToPath(new URL("../../..", import.meta.url)),
+    }),
   ],
   resolve: {
     dedupe: ["react", "react-dom", "@mantine/core", "@mantine/dates", "@mantine/hooks"],
