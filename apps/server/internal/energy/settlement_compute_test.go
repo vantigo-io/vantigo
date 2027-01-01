@@ -36,8 +36,10 @@ func newSettlementFixture(t *testing.T) *settlementFixture {
 		t.Fatal(err)
 	}
 	f := &settlementFixture{t: t, ctx: context.Background(), pool: pool, q: store.New(pool), oslo: oslo}
-	for m := 0; m < 4; m++ {
-		f.exec(`SELECT energy.ensure_consumption_partition($1::date)`, time.Date(2026, time.Month(1+m), 1, 0, 0, 0, 0, time.UTC))
+	// From December 2025: January 2026 in Oslo starts on 31 December in UTC,
+	// and the baseline makes only the twelve months before the day it runs.
+	for m := 0; m < 5; m++ {
+		f.exec(`SELECT energy.ensure_consumption_partition($1::date)`, time.Date(2025, time.Month(12+m), 1, 0, 0, 0, 0, time.UTC))
 	}
 	return f
 }
