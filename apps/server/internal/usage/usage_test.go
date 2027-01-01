@@ -46,10 +46,16 @@ var start = time.Date(2026, 11, 20, 23, 30, 0, 0, time.UTC)
 func setup(t *testing.T) (*pgxpool.Pool, *clock, *usage.Meter) {
 	t.Helper()
 	pool, _ := testdb.Migrated(t)
+	c, m := meter(t, pool)
+	return pool, c, m
+}
+
+func meter(t *testing.T, pool *pgxpool.Pool) (*clock, *usage.Meter) {
+	t.Helper()
 	c := &clock{t: start}
 	m := usage.New(pool, c.now, slog.New(slog.DiscardHandler))
 	t.Cleanup(m.Close)
-	return pool, c, m
+	return c, m
 }
 
 // read is the counters of November and December 2026 as "metric day" to value.
@@ -177,11 +183,12 @@ func TestMeter_BuffersAndFlushes(t *testing.T) {
 // nothing is added twice.
 func TestMeter_KeepsWhatTheDatabaseRefused(t *testing.T) {
 	t.Parallel()
-	pool, _, m := setup(t)
+	pool, _, owner := testdb.MigratedAsRuntimeWithOwner(t)
+	_, m := meter(t, pool)
 	ctx := context.Background()
 	exec := func(sql string) {
 		t.Helper()
-		if _, err := pool.Exec(ctx, sql); err != nil {
+		if _, err := owner.Exec(ctx, sql); err != nil {
 			t.Fatal(err)
 		}
 	}
