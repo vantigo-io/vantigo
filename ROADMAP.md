@@ -152,12 +152,11 @@ What was listed here as later has followed, each with a design of its own:
 
 **Later:** personal access tokens.
 
-### Kubernetes readiness (in progress)
+### Kubernetes readiness (done)
 
 Designed in
 [`docs/superpowers/specs/2026-11-21-kubernetes-readiness-design.md`](docs/superpowers/specs/2026-11-21-kubernetes-readiness-design.md).
-Deliveries A, B, C, D1, E and F are done. **D2**, readable browser stacks from source maps,
-is next.
+Deliveries A to F are done, **D2**, readable browser stacks from source maps, the last of them.
 
 ### The Assistant (done)
 
