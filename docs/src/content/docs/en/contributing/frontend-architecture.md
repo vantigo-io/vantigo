@@ -5,6 +5,7 @@ sources:
   - packages/frontend-shell/src/assist-targets.ts
   - packages/frontend-shell/src/side-panel.tsx
   - packages/frontend-api-client/src/index.ts
+  - packages/frontend-shell/src/app-config.ts
   - apps/host/frontend/src/lib/browser-telemetry.ts
   - apps/host/frontend/src/lib/browser-telemetry-scrub.ts
   - apps/host/frontend/src/routes/__root.tsx
@@ -141,7 +142,8 @@ more in it than the client keeps — uses `apiFetch` from `@vantigo/frontend-api
 takes and answers exactly what `fetch` does. An `XMLHttpRequest`, for an upload's progress,
 takes its `traceparent` from `traceRequest` and tells it the status. That is what gives the
 request a trace ID and reports its failure; `tools/frontend/direct-fetch.test.ts` fails on a
-direct call.
+direct call. Three files are excepted: the wrapper, the reporter below, and the API reference
+at `/api` (`apps/apiref`), a page of its own without the host, its boot config or its reporter.
 
 ## Error reports
 
@@ -165,6 +167,10 @@ nothing is sent and no request carries a `traceparent`.
   `apps/server/internal/browsertelemetry/testdata/scrub.json`. Write an error's message as
   words about the code, never with a person's name or what was typed in it: a name without
   quotes around it cannot be told from any other word.
+- **The boot config.** `appConfig()` in `packages/frontend-shell/src/app-config.ts` reads
+  `window.__VANTIGO_APP__`, which `apps/server/internal/web/index.go` injects: the base path, the
+  branding until the default brand has imported it, the enabled modules, and `telemetry` with
+  the release. A new value is added in both files.
 - **Names the server must recognise.** A page's route is words and `$params`, and a contract's
   path words, versions and parameters; a test on each side fails when a new one is not.
 
