@@ -134,6 +134,7 @@ describe("the brand provider and a live event", () => {
     expect(screen.getByTestId("source")).toHaveTextContent("rule");
     expect(screen.getByTestId("ignored")).toHaveTextContent("true");
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(document.title).toBe("Nordlys");
+    // The tab's title is set by an effect, which may run after the repaint seen above.
+    await waitFor(() => expect(document.title).toBe("Nordlys"));
   });
 });
