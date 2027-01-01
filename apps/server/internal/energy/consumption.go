@@ -29,7 +29,9 @@ import (
 // validateConsumptionInterval is ConsumptionInterval.Validate(start, end,
 // quantityKwh) (ConsumptionInterval.cs:23-28): both timestamps must carry a
 // zero UTC offset, end must be strictly after start (equal is rejected),
-// and quantity must be zero or greater — zero itself is allowed.
+// and quantity must be zero or greater — zero itself is allowed. The start must
+// also be in a month energy.ensure_consumption_partition makes (00220), which
+// .NET did not check: past it the write would fail in the database.
 func validateConsumptionInterval(start, end time.Time, quantityKwh float64) string {
 	if !hasUTCOffset(start) || !hasUTCOffset(end) {
 		return "Start and end must be UTC timestamps."
@@ -40,7 +42,22 @@ func validateConsumptionInterval(start, end time.Time, quantityKwh float64) stri
 	if quantityKwh < 0 {
 		return "Quantity must be zero or greater."
 	}
+	if !consumptionStartInRange(start) {
+		return consumptionStartRangeRefusal
+	}
 	return ""
+}
+
+// consumptionStartRangeRefusal is what a start consumptionStartInRange refuses
+// is answered with.
+const consumptionStartRangeRefusal = "Start must be between 1990 and 2099."
+
+// consumptionStartInRange reports whether start is in a month
+// energy.ensure_consumption_partition accepts: 1990 to 2099 in UTC, which
+// every session's time zone is (db.Open).
+func consumptionStartInRange(start time.Time) bool {
+	year := start.UTC().Year()
+	return year >= 1990 && year <= 2099
 }
 
 // consumptionIntervalRangeInvalid is GetConsumptionEndpoint/GetCustomerConsumptionEndpoint's

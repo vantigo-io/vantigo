@@ -406,6 +406,10 @@ func evaluateConsumptionFile(file fileimport.File, l consumptionLayout, gsrn str
 		before := e.errorCount
 
 		start, startOK := consumptionStart(&e, record.Row, l.start, cell(l.start), loc, zone, repeated)
+		if startOK && !consumptionStartInRange(start) {
+			e.fail(record.Row, l.start, consumptionStartRangeRefusal)
+			startOK = false
+		}
 		var end time.Time
 		endOK := false
 		if l.step > 0 {

@@ -413,8 +413,8 @@ Viewing consumption needs `energy:consumption-view`.
 ## Add a manual reading
 
 Click **Add manual reading** in **Consumption**. Fill in **Start**, **End** and
-**Quantity (kWh)**: the end must be later than the start and the quantity zero or
-greater. The reading is stored with quality **Manual** and source **Manual**. A reading
+**Quantity (kWh)**: the start must be between 1990 and 2099, the end later than
+the start and the quantity zero or greater. The reading is stored with quality **Manual** and source **Manual**. A reading
 with exactly the same start and end as an existing one replaces it in the lists and
 sums; the old one is kept as history. A refusal is shown as *Could not add reading*.
 Needs `energy:consumption-manage`.
@@ -467,8 +467,8 @@ How the file is read:
   after the reading's start, so *02:00–03:00* twice is read as two consecutive hours.
 - **Quantities** accept a decimal comma or point (`1,5` and `1.5`; a space as thousands
   separator is ignored), must be zero or greater, and are stored to three decimals.
-- **Each row** follows the manual reading's rules: the end must be later than the
-  start. Two rows of the file with the same start and end are an error on the second.
+- **Each row** follows the manual reading's rules: the start must be between
+  1990 and 2099, and the end later than the start. Two rows of the file with the same start and end are an error on the second.
 
 What the import writes:
 
