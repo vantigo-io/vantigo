@@ -156,8 +156,8 @@ What was listed here as later has followed, each with a design of its own:
 
 Designed in
 [`docs/superpowers/specs/2026-11-21-kubernetes-readiness-design.md`](docs/superpowers/specs/2026-11-21-kubernetes-readiness-design.md).
-Deliveries A, B, C and F are done. **E**, the usage endpoint and its token, is next, then
-**D1** and **D2**, error reporting from the browser.
+Deliveries A, B, C, E and F are done. **D1** and **D2**, error reporting from the browser,
+are next.
 
 ### The Assistant (done)
 
