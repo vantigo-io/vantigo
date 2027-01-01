@@ -1,6 +1,7 @@
 import { i18n } from "@vantigo/frontend-shell";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import "../../i18n";
+import { reportRenderError } from "../../lib/browser-telemetry";
 import "./app-crash-fallback.css";
 
 // The host catalog is registered by the i18n import above; this reads it
@@ -47,6 +48,7 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, State> 
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
+    reportRenderError(error);
     console.error("Unrecoverable error outside the router", error, info.componentStack);
   }
 
