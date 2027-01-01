@@ -1,7 +1,7 @@
 // Package browsertelemetry takes the errors and failed requests the web app
 // reports and writes each to the process log as a vantigo.browser.error
 // record, which reaches the same telemetry stack as the server's own
-// (Kubernetes readiness design KR26–KR29).
+// (Kubernetes readiness design KR26–KR30).
 //
 // The endpoint is open to signed-out pages, so it is a write path from the
 // internet into the installation's logs. Every field is therefore hostile
@@ -82,6 +82,11 @@ type Options struct {
 	Modules []string
 	// Clock is what the per-process caps count seconds by.
 	Clock func() time.Time
+	// Release is the version this binary is, and MapStack rewrites a stack of
+	// its web app to the sources (KR30); nil leaves stacks minified. A tab on
+	// another release keeps its stack: the maps here are not that build's.
+	Release  string
+	MapStack func(stack string) string
 }
 
 type batch struct {
@@ -182,7 +187,7 @@ func (h *handler) take(w http.ResponseWriter, r *http.Request) {
 		common = append(common, slog.String("user_id", user.String()), slog.String("user_kind", "person"))
 	}
 	for _, e := range b.Events {
-		level, attrs, ok := h.record(e)
+		level, attrs, stack, ok := h.record(e)
 		if !ok {
 			drop(ctx, droppedInvalid, 1)
 			continue
@@ -192,15 +197,22 @@ func (h *handler) take(w http.ResponseWriter, r *http.Request) {
 			drop(ctx, droppedPod, 1)
 			continue
 		}
+		// Mapped only once admitted, so the caps bound that work too.
+		if stack != "" && h.MapStack != nil && b.Release == h.Release {
+			stack = wholeLines(h.MapStack(stack), maxStackBytes)
+		}
+		if level == slog.LevelError {
+			attrs = append(attrs, slog.String("stack", stack))
+		}
 		// Not the request's context: its span is the report's own, and a
 		// trace_id on the record would lead there rather than to the failure.
 		h.Logger.LogAttrs(context.Background(), level, Record, append(attrs, common...)...)
 	}
 }
 
-// record is e as the attributes to log, or false when e is not a report the
-// shell makes.
-func (h *handler) record(e event) (slog.Level, []slog.Attr, bool) {
+// record is e as the attributes to log and, for an error, its stack, or false
+// when e is not a report the shell makes.
+func (h *handler) record(e event) (slog.Level, []slog.Attr, string, bool) {
 	// An index route is "/customers/" to the router: the same page as "/customers".
 	route := shaped(e.Route, maxRouteBytes, routeShape)
 	if len(route) > 1 {
@@ -216,12 +228,11 @@ func (h *handler) record(e event) (slog.Level, []slog.Attr, bool) {
 		return slog.LevelError, append(attrs,
 			slog.String("error_type", typ),
 			slog.String("error_message", scrubMessage(e.Message)),
-			slog.String("stack", scrubStack(e.Stack)),
-		), true
+		), scrubStack(e.Stack), true
 	case "request":
 		// 4xx answers are ordinary and never reported (KR26).
 		if !knownMethod[e.Method] || (e.Status != 0 && (e.Status < 500 || e.Status > 599)) {
-			return 0, nil, false
+			return 0, nil, "", false
 		}
 		attrs = append(attrs, slog.String("method", e.Method), slog.Int("status", e.Status))
 		if path := shaped(e.Path, maxPathBytes, pathShape); path != "" {
@@ -230,9 +241,9 @@ func (h *handler) record(e event) (slog.Level, []slog.Attr, bool) {
 		if traceShape.MatchString(e.TraceID) && spanShape.MatchString(e.SpanID) {
 			attrs = append(attrs, slog.String("browser_trace_id", e.TraceID), slog.String("browser_span_id", e.SpanID))
 		}
-		return slog.LevelWarn, attrs, true
+		return slog.LevelWarn, attrs, "", true
 	default:
-		return 0, nil, false
+		return 0, nil, "", false
 	}
 }
 

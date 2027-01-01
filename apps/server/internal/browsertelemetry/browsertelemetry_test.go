@@ -375,3 +375,57 @@ func TestBrowserFamily(t *testing.T) {
 		}
 	}
 }
+
+// KR30: a stack is mapped for this release's tabs alone, after it is cleaned
+// and only for an admitted event, and the record keeps its cap.
+func TestHandler_MapsTheStacksOfItsOwnRelease(t *testing.T) {
+	r := newRig(t)
+	r.user = uuid.New()
+	var asked []string
+	long := false
+	o := r.h.(*handler)
+	o.Release = "v2"
+	o.MapStack = func(stack string) string {
+		asked = append(asked, stack)
+		if long {
+			return strings.Repeat("at f (apps/host/frontend/src/main.tsx:1:1)\n", 1000)
+		}
+		return strings.ReplaceAll(stack, "/assets/a.js:1:2", "apps/host/frontend/src/main.tsx:3:4")
+	}
+	const frame = "at f (/assets/a.js:1:2)"
+	e := event{Kind: "error", Message: "boom", Stack: "Error: kari@example.com\n" + frame + "\nat f (/assets/a.js:1:2) Kari"}
+
+	r.send("v2", e)
+	if got := r.records()[0]["stack"]; got != "at f (apps/host/frontend/src/main.tsx:3:4)" {
+		t.Errorf("stack = %q", got)
+	}
+	if len(asked) != 1 || asked[0] != frame {
+		t.Errorf("mapped %q, want the cleaned stack alone", asked)
+	}
+	for _, release := range []string{"v1", "", "v2 "} {
+		r.send(release, e)
+		if got := r.records()[0]["stack"]; got != frame {
+			t.Errorf("release %q: stack = %q, want it as it came", release, got)
+		}
+	}
+	long = true
+	r.send("v2", e)
+	got := r.records()[0]["stack"].(string)
+	if len(got) > maxStackBytes || !strings.HasSuffix(got, ":1:1)") {
+		t.Errorf("a long mapped stack is %d bytes and ends %q", len(got), got[max(len(got)-20, 0):])
+	}
+
+	asked = nil
+	many := make([]event, maxEvents)
+	for i := range many {
+		many[i] = e
+	}
+	r.now = r.now.Add(time.Minute)
+	for range 4 {
+		r.user = uuid.New()
+		r.send("v2", many...)
+	}
+	if len(asked) != podPerSecond {
+		t.Errorf("mapped %d stacks in one second, want the %d admitted", len(asked), podPerSecond)
+	}
+}

@@ -292,6 +292,12 @@ the data it failed on. A name written into a message without quotes still gets t
 page says so. Of the `fetch` callers, three are left: the wrapper, the reporter, and the API
 reference page at `/api` (`apps/apiref`), which runs without the host and so has nothing to report to.
 
+**As built (D2).** The maps are packed at build time into a layout of their own, without the
+sources' text or names, so the server reads one small block per frame and caches nothing. A frame
+is mapped to file, line and column; the function keeps its minified name, because a map names what
+is called at a place, not the function around it. A stack is mapped only when its release is the
+binary's.
+
 ## 6. The usage endpoint (E)
 
 - **KR31 — `GET /management/usage`.** On the management listener, behind a token (KR40). It

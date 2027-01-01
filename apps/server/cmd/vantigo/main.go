@@ -78,6 +78,7 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/ratelimit"
 	"github.com/vantigo-io/vantigo/server/internal/secrets"
 	"github.com/vantigo-io/vantigo/server/internal/server"
+	"github.com/vantigo-io/vantigo/server/internal/sourcemaps"
 	"github.com/vantigo-io/vantigo/server/internal/staff"
 	"github.com/vantigo-io/vantigo/server/internal/telemetry"
 	timetracking "github.com/vantigo-io/vantigo/server/internal/time"
@@ -755,6 +756,8 @@ func serve(ctx context.Context, logger *slog.Logger, cfg *config.Config, ln net.
 				Route:       routeOf,
 				Modules:     cfg.Modules,
 				Clock:       deps.Clock,
+				Release:     buildinfo.Version,
+				MapStack:    sourcemaps.Embedded().Stack,
 			})
 			indexOptions = append(indexOptions, web.WithBrowserTelemetry(buildinfo.Version))
 		}

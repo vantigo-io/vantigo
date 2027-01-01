@@ -896,8 +896,9 @@ public address and the Content-Security-Policy no exception.
   module, or `host`), `route` (the page's route, `/customers/$customerId`), `release` (the
   version the page was loaded from, which an open tab keeps through an upgrade), `browser`
   (its family only) and, for a signed-in person, `user_id`. An error adds `error_type`,
-  `error_message` and `stack`, whose frames point into the minified files; it is logged at
-  `ERROR`. A failed request adds `method`, `api_route`, `status` (`0` for no answer),
+  `error_message` and `stack`, and is logged at `ERROR`. Each line of the stack names the
+  file, line and column in Vantigo's source (`at f (apps/customers/frontend/src/…:42:13)`),
+  while the function's name is the minified one. A failed request adds `method`, `api_route`, `status` (`0` for no answer),
   `browser_trace_id` and `browser_span_id`, and is logged at `WARN`.
 - **What is left out:** a report has no field for the page's address, its query string, a
   form, or a request's or an answer's content, and a request's path is recorded as its route.
@@ -908,6 +909,11 @@ public address and the Content-Security-Policy no exception.
   that stands in an error message without quotation marks, such as a name, cannot be told from
   the message's own words and can reach the logs. Give `vantigo.browser.error` the access and
   the retention of any log that may hold personal data.
+- **Stacks from another release:** Vantigo maps a stack with the source maps in its own
+  binary, so only when `release` is the version that is running. A tab opened before an
+  upgrade is logged with its minified stack (`at f (/assets/index-….js:125:48238)`), as is a
+  frame from a browser extension or any other script, shown as `<other>`. The maps are never
+  served.
 - **From a failed request to its trace:** the request carried `browser_trace_id` in its
   `traceparent`, and the server's span for it has a link to that trace ID. In Grafana Tempo,
   `{ link:traceID = "<browser_trace_id>" }` finds the span; it is there if the sampler kept it.
