@@ -1,35 +1,92 @@
 /**
  * What a browser error report may hold (Kubernetes readiness KR24, KR26): the words of whoever wrote the
- * error and where in our code it happened, never what a person typed, a record's contents, an address's
- * query or a token. The server cleans every report again with the same rules
+ * error and where in our code it happened, without the data that can be recognised in them. The server cleans every report again with the same rules
  * (`apps/server/internal/browsertelemetry/scrub.go`), and both run the cases in its `testdata/scrub.json`.
  */
 
 const MESSAGE_LIMIT = 1024;
 const STACK_LIMIT = 8 * 1024;
 
-const assetPath = /^[a-z][a-z0-9+.-]*:\/\/[^/?#]+(?:\/[\w.-]+)*?(\/assets\/[\w.-]{1,128})(?:[?#].*)?$/i;
-const quotedText =
-  /(\(reading |\(setting |\(evaluating |access property |^|[^A-Za-z0-9_])("[^"]*(?:"|$)|'[^']*(?:'|$)|`[^`]*(?:`|$))/g;
-const identifier = /^[A-Za-z_$][\w$.]{0,63}$/;
+/** The quoted name of a property, or the expression Safari names one by, as the engines write it. */
+const engineQuote = /(?:\((?:reading|setting|evaluating)|access property) (["'`])[A-Za-z_$][\w$.]{0,63}\1/;
+const assetUrl = /^[a-z][a-z0-9+.-]*:\/\/[^/?#]+(?:\/[\w.-]+)*?(\/assets\/[\w.-]{1,128})(?:[?#].*)?$/i;
+const assetPath = /^\/assets\/[\w.-]{1,128}\.(?:m?js|css)$/;
+const pathWord = /^(?:[a-z][a-z.-]{0,39}|v[0-9]{1,2}|2fa|\$[A-Za-z]{0,40}|\{[a-z]+\})$/;
+const quoteMark = /["'`«»“”„‘’‹›]/g;
+const quoteMate: Record<string, string> = { "«": "»", "“": "”", "„": "”", "‘": "’", "‹": "›" };
+const wordCharacter = /^[\p{L}\p{N}_]/u;
 
-/** An error's message with everything in it that could have come from a person or a record taken out. */
-export const scrubMessage = (message: string): string => {
-  // Control, format (bidirectional overrides among them), separator and private-use characters.
-  let text = message.slice(0, 4 * MESSAGE_LIMIT).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}]/gu, " ");
-  // A parse error quotes the data it choked on, and the data's own quotes make the pairs unreliable.
-  if (/json/i.test(text)) text = text.replace(/["'`].*$/, "…");
-  text = text
-    .replace(/[a-z][a-z0-9+.-]*:\/\/[^\s"'`<>]+/gi, (url) => assetPath.exec(url)?.[1] ?? "{url}")
-    .replace(/\?\S*=\S*/g, "?{query}")
-    .replace(/[^\s"'<>(),;:]+@[^\s"'<>(),;:]+/g, "{email}")
-    .replace(quotedText, (match, prefix: string, quoted: string) =>
-      prefix.length > 1 && identifier.test(quoted.slice(1, -1)) ? match : `${prefix}${quoted[0]}…${quoted[0]}`,
+/** The quotation marks in `text`, by index. An apostrophe between two letters ("can't", "O'Brien") is none. */
+const quoteMarks = (text: string): number[] =>
+  [...text.matchAll(quoteMark)]
+    .filter(
+      ({ 0: mark, index }) =>
+        !/['’]/.test(mark) ||
+        !/[\p{L}\p{N}_]$/u.test(text.slice(0, index)) ||
+        !wordCharacter.test(text.slice(index + 1)),
     )
+    .map(({ index }) => index);
+
+/**
+ * Takes out everything from the first quotation mark to the last, since quotes inside quotes, escaped or not,
+ * leave no pair to trust. What an engine quotes as a property's name ahead of the first is kept. With a mark
+ * left over, or a last one that opens a word, the quotation was cut off and goes to the end; so does all a
+ * JSON parse error quotes.
+ */
+const cutQuotes = (text: string): string => {
+  let kept = "";
+  let rest = text;
+  for (;;) {
+    const marks = quoteMarks(rest);
+    const first = marks[0];
+    const last = marks.at(-1);
+    if (first === undefined || last === undefined) return kept + rest;
+    const engine = engineQuote.exec(rest);
+    if (engine && engine.index < first && first < engine.index + engine[0].length) {
+      const end = engine.index + engine[0].length;
+      kept += rest.slice(0, end);
+      rest = rest.slice(end);
+      continue;
+    }
+    if (/json/i.test(text)) return `${kept}${rest.slice(0, first)}…`;
+    const open = rest.charAt(first);
+    const tail = rest.slice(last + 1);
+    const cutOff = marks.length % 2 === 1 || wordCharacter.test(tail);
+    return `${kept}${rest.slice(0, first)}${open}…${quoteMate[open] ?? open}${cutOff ? "" : tail}`;
+  }
+};
+
+/** A path's words, with its values as `{id}`. */
+const scrubPath = (_match: string, first: string, rest: string): string => {
+  if (first === "" && assetPath.test(rest)) return rest;
+  const head = /[0-9]/.test(first) && !pathWord.test(first) ? "{id}" : first;
+  const segments = rest.slice(1).split("/");
+  return `${head}/${segments.map((segment) => (pathWord.test(segment) ? segment : "{id}")).join("/")}`;
+};
+
+/**
+ * An error's message with what is recognisably data taken out. A name written into a message without quotes
+ * cannot be told from any other word and stays.
+ */
+export const scrubMessage = (message: string): string => {
+  // Control, format (bidirectional overrides among them), separator and private-use characters, and then
+  // single spaces, so that no spacing hides a number.
+  const text = message
+    .slice(0, 4 * MESSAGE_LIMIT)
+    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}]/gu, " ")
+    .trim()
+    .split(/\s+/)
+    .join(" ");
+  return cutQuotes(text)
+    .replace(/[a-z][a-z0-9+.-]*:\/\/[^\s"'`<>]+/gi, (url) => assetUrl.exec(url)?.[1] ?? "{url}")
+    .replace(/\?\S*=\S*/g, "?{query}")
+    .replace(/[^\s"'<>(),;:=]+(?:@|%(?:25)*40)[^\s"'<>(),;:]+/g, "{email}")
+    .replace(/([A-Za-z_][\w.-]*)=[^\s,;&)=>][^\s,;&)]*/g, "$1={value}")
     .replace(/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/gi, "{id}")
+    .replace(/([^\s<>(),;:?#=/]*)((?:\/[^\s<>(),;:?#=/]+)+)(?:#\S*)?/g, scrubPath)
     .replace(/[\w+=-]{32,}/g, "{token}")
-    .replace(/\+?[0-9](?:[ .-]?[0-9]){5,}/g, "{number}");
-  return text.trim().split(/\s+/).join(" ").slice(0, MESSAGE_LIMIT);
+    .replace(/\+?[0-9](?:[ .-]?[0-9]){5,}/g, "{number}")
+    .slice(0, MESSAGE_LIMIT);
 };
 
 const chromeFrame = /^\s*at (?:(.*?) \()?([^()\s]+):(\d{1,7}):(\d{1,7})\)?$/;

@@ -30,7 +30,41 @@
   { "in": "no route for /customers?search=Kari&x=1 here", "out": "no route for /customers?{query} here" },
   { "in": "row 0195f3a2-1111-7abc-8def-0123456789ab is gone", "out": "row {id} is gone" },
   { "in": "token vtg_abcdefghijklmnopqrstuvwxyz0123456789 refused", "out": "token {token} refused" },
-  { "in": "line one\nlevel=ERROR forged\u001b[31m\u202e", "out": "line one level=ERROR forged [31m" },
+  { "in": "line one\nlevel=ERROR forged\u001b[31m\u202e", "out": "line one level={value} forged [31m" },
+  {
+    "in": "Invalid content for node doc: <paragraph(\"Oppsigelse av \\\"Kari Nordmann\\\" fredag\")>",
+    "out": "Invalid content for node doc: <paragraph(\"…\")>"
+  },
+  { "in": "No customer named 'Ola O'Brien Hansen' here", "out": "No customer named '…' here" },
+  { "in": "Kunden «Kari Nordmann» finnes, “Ola Hansen” ikke", "out": "Kunden «…» ikke" },
+  { "in": "Kunden ‘Kari Nordmann’ kan ikke slettes", "out": "Kunden ‘…’ kan ikke slettes" },
+  { "in": "Found \"a\" and then \"Kari Nordmann", "out": "Found \"…\"" },
+  { "in": "Found \"a\" and then \" Kari Nordmann", "out": "Found \"…\"" },
+  {
+    "in": "Cannot read properties of undefined (reading 'name') near \"Kari\"",
+    "out": "Cannot read properties of undefined (reading 'name') near \"…\""
+  },
+  { "in": "Value \"Kari (reading 'Nordmann') x\" refused", "out": "Value \"…\" refused" },
+  {
+    "in": "response.json is not a function (reading 'json')",
+    "out": "response.json is not a function (reading 'json')"
+  },
+  { "in": "The person can't be saved and wasn't found", "out": "The person can't be saved and wasn't found" },
+  { "in": "person 010170  12345 is gone", "out": "person {number} is gone" },
+  { "in": "call 912\u00a034\u00a0567 or 912\u202f34\u2009\u2009567", "out": "call {number} or {number}" },
+  { "in": "No match for /customers/4711 in the tree", "out": "No match for /customers/{id} in the tree" },
+  { "in": "No match for /accept-invitation/abc123DEF#Kari here", "out": "No match for /accept-invitation/{id} here" },
+  { "in": "No match for api/v1/customers/Kari%20N/notes", "out": "No match for api/v1/customers/{id}/notes" },
+  {
+    "in": "Could not find a match for /customers/$customerId/notes",
+    "out": "Could not find a match for /customers/$customerId/notes"
+  },
+  { "in": "refused token=Abc123def456, code=Kari&state=x", "out": "refused token={value}, code={value}&state={value}" },
+  { "in": "refused email=kari@example.com", "out": "refused email={value}" },
+  { "in": "mail to kari%40example.com and ola%2540example.com failed", "out": "mail to {email} and {email} failed" },
+  { "in": "Unexpected MIME type text/html for a module", "out": "Unexpected MIME type text/html for a module" },
+  { "in": "(e, t) => e.rows is not iterable", "out": "(e, t) => e.rows is not iterable" },
+  { "in": "Maximum update depth exceeded", "out": "Maximum update depth exceeded" },
   { "in": "Minified React error #185", "out": "Minified React error #185" },
   { "in": "", "out": "" }
 ]

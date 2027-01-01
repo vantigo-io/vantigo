@@ -9,9 +9,11 @@ const vectors = Object.values(
     eager: true,
   }),
 )[0];
-const routeTree = Object.values(
-  import.meta.glob<string>("../routeTree.gen.ts", { query: "?raw", import: "default", eager: true }),
-)[0];
+const contracts = import.meta.glob<string>("../../../../../openapi/*.yaml", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
 
 type Batch = { release: string; events: Record<string, unknown>[] };
 
@@ -280,11 +282,14 @@ describe("scrubbing", () => {
   });
 });
 
-/** The server drops a page route it does not know the shape of (`routeShape` in scrub.go). */
-it("names every page by a route the server records", () => {
-  const block = /\bfullPaths:([\s\S]*?)\n\s*fileRoutesByTo/.exec(routeTree ?? "")?.[1] ?? "";
-  const paths = [...block.matchAll(/'([^']+)'/g)].map((match) => match[1] ?? "");
-  expect(paths.length).toBeGreaterThan(50);
-  const routeShape = /^\/$|^(?:\/(?:[a-z][a-z-]{0,39}|\$[A-Za-z]{0,40}))+\/?$/;
-  expect(paths.filter((path) => !routeShape.test(path))).toEqual([]);
+/** A contract word taken for a value would lose the route of its failed requests. The server's half is shapes_test.go. */
+it("reduces every contract path to its own words", () => {
+  const paths = Object.values(contracts).flatMap((source) =>
+    [...source.matchAll(/^ {4}"?(\/api\/[^\s":]+)"?:/gm)].map((match) => match[1] ?? ""),
+  );
+  expect(paths.length).toBeGreaterThan(200);
+  const wrong = paths
+    .filter((path) => !path.includes("/scim/")) // called by directory providers, never by the web app
+    .filter((path) => reduceApiPath(path.replace(/\{[^}]*\}/g, "4711"), "/") !== path.replace(/\{[^}]*\}/g, "{id}"));
+  expect(wrong).toEqual([]);
 });
