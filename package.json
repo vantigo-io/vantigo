@@ -107,6 +107,7 @@
   },
   "overrides": {
     "css-select": "^7.0.0",
-    "form-data": "^4.0.7"
+    "form-data": "^4.0.7",
+    "ws": "^8.23.4"
   }
 }
