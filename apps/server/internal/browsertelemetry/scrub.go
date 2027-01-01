@@ -36,65 +36,140 @@ var (
 )
 
 var (
-	jsonError  = regexp.MustCompile(`(?i)json`)
-	urlText    = regexp.MustCompile("[A-Za-z][A-Za-z0-9+.-]*://[^\\s\"'`<>]+")
-	assetPath  = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*://[^/?#]+(?:/[A-Za-z0-9_.-]+)*?(/assets/[A-Za-z0-9_.-]{1,128})(?:[?#].*)?$`)
-	queryText  = regexp.MustCompile(`\?\S*=\S*`)
-	emailText  = regexp.MustCompile(`[^\s"'<>(),;:]+@[^\s"'<>(),;:]+`)
-	quotedText = regexp.MustCompile("(\\(reading |\\(setting |\\(evaluating |access property |^|[^A-Za-z0-9_])(\"[^\"]*(?:\"|$)|'[^']*(?:'|$)|`[^`]*(?:`|$))")
-	// identifier is a property, or the expression Safari names one by.
-	identifier = regexp.MustCompile(`^[A-Za-z_$][A-Za-z0-9_$.]{0,63}$`)
-	uuidText   = regexp.MustCompile(`(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`)
-	numberText = regexp.MustCompile(`\+?[0-9](?:[ .-]?[0-9]){5,}`)
-	tokenText  = regexp.MustCompile(`[A-Za-z0-9_+=-]{32,}`)
+	jsonError = regexp.MustCompile(`(?i)json`)
+	// engineQuote is the quoted name of a property, or the expression Safari
+	// names one by, in the forms the engines write: the only quoted text kept.
+	engineQuote = regexp.MustCompile("(?:\\((?:reading|setting|evaluating)|access property) (?:\"[A-Za-z_$][A-Za-z0-9_$.]{0,63}\"|'[A-Za-z_$][A-Za-z0-9_$.]{0,63}'|`[A-Za-z_$][A-Za-z0-9_$.]{0,63}`)")
+	urlText     = regexp.MustCompile("[A-Za-z][A-Za-z0-9+.-]*://[^\\s\"'`<>]+")
+	assetURL    = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*://[^/?#]+(?:/[A-Za-z0-9_.-]+)*?(/assets/[A-Za-z0-9_.-]{1,128})(?:[?#].*)?$`)
+	queryText   = regexp.MustCompile(`\?\S*=\S*`)
+	emailText   = regexp.MustCompile(`[^\s"'<>(),;:=]+(?:@|%(?:25)*40)[^\s"'<>(),;:]+`)
+	valueText   = regexp.MustCompile(`([A-Za-z_][A-Za-z0-9_.-]*)=[^\s,;&)=>][^\s,;&)]*`)
+	uuidText    = regexp.MustCompile(`(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`)
+	pathText    = regexp.MustCompile(`([^\s<>(),;:?#=/]*)((?:/[^\s<>(),;:?#=/]+)+)(?:#\S*)?`)
+	assetPath   = regexp.MustCompile(`^/assets/[A-Za-z0-9_.-]{1,128}\.(?:m?js|css)$`)
+	pathWord    = regexp.MustCompile(`^(?:[a-z][a-z.-]{0,39}|v[0-9]{1,2}|2fa|\$[A-Za-z]{0,40}|\{[a-z]+\})$`)
+	tokenText   = regexp.MustCompile(`[A-Za-z0-9_+=-]{32,}`)
+	numberText  = regexp.MustCompile(`\+?[0-9](?:[ .-]?[0-9]){5,}`)
 )
 
-// scrubMessage is an error's message with everything in it that could have
-// come from a person or a record taken out: what is quoted (an engine quotes
-// the data it choked on) except a property's name, everything a JSON parse
-// error quotes, addresses, e-mail addresses, query strings, long numbers,
-// UUIDs and tokens. What is left is the words of whoever wrote the error.
+// scrubMessage is an error's message with what is recognisably data taken
+// out: what is quoted (an engine quotes the data it choked on) except a
+// property's name, web and e-mail addresses, query strings, the value of a
+// key=value, a path's values, UUIDs, tokens and long numbers. A name written
+// into a message without quotes cannot be told from any other word and stays.
 func scrubMessage(s string) string {
-	s = cleanText(s)
-	if jsonError.MatchString(s) {
-		if i := strings.IndexAny(s, "\"'`"); i >= 0 {
-			s = s[:i] + "…"
-		}
-	}
+	s = cutQuotes(cleanText(s))
 	s = urlText.ReplaceAllStringFunc(s, func(u string) string {
-		if m := assetPath.FindStringSubmatch(u); m != nil {
+		if m := assetURL.FindStringSubmatch(u); m != nil {
 			return m[1]
 		}
 		return "{url}"
 	})
 	s = queryText.ReplaceAllString(s, "?{query}")
 	s = emailText.ReplaceAllString(s, "{email}")
-	s = quotedText.ReplaceAllStringFunc(s, func(q string) string {
-		m := quotedText.FindStringSubmatch(q)
-		prefix, quoted := m[1], m[2]
-		if strings.HasSuffix(prefix, " ") && len(prefix) > 1 && len(quoted) > 2 && identifier.MatchString(quoted[1:len(quoted)-1]) {
-			return q
-		}
-		return prefix + quoted[:1] + "…" + quoted[:1]
-	})
+	s = valueText.ReplaceAllString(s, "$1={value}")
 	s = uuidText.ReplaceAllString(s, "{id}")
+	s = pathText.ReplaceAllStringFunc(s, scrubPath)
 	s = tokenText.ReplaceAllString(s, "{token}")
 	s = numberText.ReplaceAllString(s, "{number}")
-	return truncate(strings.Join(strings.Fields(s), " "), maxMessageBytes)
+	return truncate(s, maxMessageBytes)
 }
 
-// cleanText is s as valid UTF-8 on one line: every control, format (the
-// bidirectional overrides among them) and line-separating character is a
-// space, so no value can forge a log line or reorder how one reads. It is
-// cut well past the cap first, so the expressions never see a long input.
+// scrubPath keeps a path's words and replaces its values with {id}.
+func scrubPath(p string) string {
+	m := pathText.FindStringSubmatch(p)
+	first, rest := m[1], m[2]
+	if first == "" && assetPath.MatchString(rest) {
+		return rest
+	}
+	if strings.ContainsAny(first, "0123456789") && !pathWord.MatchString(first) {
+		first = "{id}"
+	}
+	segments := strings.Split(rest[1:], "/")
+	for i, seg := range segments {
+		if !pathWord.MatchString(seg) {
+			segments[i] = "{id}"
+		}
+	}
+	return first + "/" + strings.Join(segments, "/")
+}
+
+// quoteMate is what closes each quotation mark. A mark that only closes is
+// its own: text can begin in the middle of a quotation.
+var quoteMate = map[rune]rune{'"': '"', '\'': '\'', '`': '`', '«': '»', '»': '»', '“': '”', '”': '”', '„': '”', '‘': '’', '’': '’', '‹': '›', '›': '›'}
+
+// cutQuotes takes out everything from the first quotation mark to the last,
+// since quotes inside quotes, escaped or not, leave no pair to trust. What an
+// engine quotes as a property's name ahead of the first is kept. With a mark
+// left over, or a last one that opens a word, the quotation was cut off and
+// goes to the end; so does all a JSON parse error quotes.
+func cutQuotes(s string) string {
+	var kept strings.Builder
+	for {
+		first, last, count := quoteMarks(s)
+		if count == 0 {
+			break
+		}
+		if loc := engineQuote.FindStringIndex(s); loc != nil && loc[0] < first && first < loc[1] {
+			kept.WriteString(s[:loc[1]])
+			s = s[loc[1]:]
+			continue
+		}
+		if jsonError.MatchString(kept.String() + s) {
+			s = s[:first] + "…"
+			break
+		}
+		open, _ := utf8.DecodeRuneInString(s[first:])
+		_, size := utf8.DecodeRuneInString(s[last:])
+		tail := s[last+size:]
+		if next, _ := utf8.DecodeRuneInString(tail); count%2 == 1 || wordRune(next) {
+			tail = ""
+		}
+		s = s[:first] + string(open) + "…" + string(quoteMate[open]) + tail
+		break
+	}
+	return kept.String() + s
+}
+
+// quoteMarks finds the first and the last quotation mark in s and counts
+// them. An apostrophe between two letters ("can't", "O'Brien") is none.
+func quoteMarks(s string) (first, last, count int) {
+	prev := rune(-1)
+	for i, r := range s {
+		if _, ok := quoteMate[r]; ok {
+			next, _ := utf8.DecodeRuneInString(s[i+utf8.RuneLen(r):])
+			if (r != '\'' && r != '’') || !wordRune(prev) || !wordRune(next) {
+				if count == 0 {
+					first = i
+				}
+				last = i
+				count++
+			}
+		}
+		prev = r
+	}
+	return first, last, count
+}
+
+func wordRune(r rune) bool {
+	return r != utf8.RuneError && (unicode.IsLetter(r) || unicode.IsNumber(r) || r == '_')
+}
+
+// cleanText is s as valid UTF-8 on one line, with single spaces: every
+// control, format (the bidirectional overrides among them) and
+// line-separating character is a space, so no value can forge a log line or
+// reorder how one reads, and no spacing hides a number. It is cut well past
+// the cap first, so the expressions never see a long input.
 func cleanText(s string) string {
 	s = truncate(strings.ToValidUTF8(s, ""), 4*maxMessageBytes)
-	return strings.Map(func(r rune) rune {
+	s = strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) || unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp, unicode.Co) {
 			return ' '
 		}
 		return r
 	}, s)
+	return strings.Join(strings.Fields(s), " ")
 }
 
 // scrubStack keeps the lines that are a frame as the shell writes one,
