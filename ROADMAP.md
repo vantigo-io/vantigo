@@ -156,8 +156,8 @@ What was listed here as later has followed, each with a design of its own:
 
 Designed in
 [`docs/superpowers/specs/2026-11-21-kubernetes-readiness-design.md`](docs/superpowers/specs/2026-11-21-kubernetes-readiness-design.md).
-Deliveries A, B, C, E and F are done. **D1** and **D2**, error reporting from the browser,
-are next.
+Deliveries A, B, C, D1, E and F are done. **D2**, readable browser stacks from source maps,
+is next.
 
 ### The Assistant (done)
 

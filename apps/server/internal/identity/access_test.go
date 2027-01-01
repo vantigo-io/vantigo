@@ -821,6 +821,7 @@ func TestAccess_SessionLiveDoesNotSlide(t *testing.T) {
 // TestAccess_SessionUserDoesNotSlide proves SessionUser names the person whose
 // live cookie a browser report carries and leaves the idle window alone, and
 // that a request without a live session, or with a made-up cookie, is nobody.
+// Nor does a report count the person as active, which is billed by (KR43).
 func TestAccess_SessionUserDoesNotSlide(t *testing.T) {
 	t.Parallel()
 	requestWith := func(token string) *http.Request {
@@ -833,7 +834,13 @@ func TestAccess_SessionUserDoesNotSlide(t *testing.T) {
 	h := newHarness(t)
 	user := h.insertUser(t, "user@example.test", identity.RoleUserID)
 	cookie := h.session(t, user, false)
+	if _, ok, err := h.access.SessionUser(requestWith(cookie)); err != nil || !ok || h.activeDays(t, user) != 0 {
+		t.Errorf("a report alone: (%v, %v), active on %d days, want a live session and nobody counted", ok, err, h.activeDays(t, user))
+	}
 	p, _ := check(t, h, cookie, "session")
+	if n := h.activeDays(t, user); n != 1 {
+		t.Errorf("active on %d days after a request of the person's own, want 1", n)
+	}
 
 	h.advance(time.Hour)
 	got, ok, err := h.access.SessionUser(requestWith(cookie))

@@ -49,7 +49,7 @@ so there is no metric for it.
   removed the same day is in that day's `seats.max`.
 - **An active person** used Vantigo through a browser session, or as an operator signed in at a
   station. An API key and an OAuth connection never make anyone active. A browser tab left
-  open that fetches by itself counts as use.
+  open that fetches by itself counts as use; the error reports the web app sends do not.
 - **The browser's own requests are not `api.requests`.** They follow from seats. Nor is the
   request an MCP tool call makes on the integration's behalf: the call is one `mcp.requests`. A
   request refused — a bad key, a missing permission, over the rate limit — counts as neither,
