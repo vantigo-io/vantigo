@@ -818,7 +818,10 @@ standardmotpart, ellers feiler oppstarten.
 
 Inaktivitetsvinduet glir, men skrivingen er begrenset: `last_seen_at` skrives om bare
 når den er eldre enn `min(inaktivitet/4, 5 minutter)`, ikke på hver forespørsel. Bare
-det å presentere legitimasjon på nytt starter en ny absolutt levetid.
+det å presentere legitimasjon på nytt starter en ny absolutt levetid. Nettappens feilmeldinger
+til serveren ([Feil i nettleseren](/nb/admin/installation/#feil-i-nettleseren)) leser økten for å
+knytte meldingen til personen, men flytter aldri vinduet: en side som melder feil av seg selv,
+holder ingen innlogget.
 
 **Tilbakekalling trer i kraft på aller neste forespørsel.** Hver forespørsel slår opp
 øktinformasjonskapselen til en rad i `identity.sessions` og evaluerer operasjonens

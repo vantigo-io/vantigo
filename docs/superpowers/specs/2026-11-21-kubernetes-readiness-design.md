@@ -288,7 +288,9 @@ expire a lease, and those tests are already the fragile part of the suite (PR #3
 serves only its allowlist. The browser sends a `traceparent` only while reporting is on, since
 nothing would record it otherwise. The same failure is reported at most once a minute per page, and
 messages are scrubbed in the browser and the server, because KR24 covers them and an engine quotes
-the data it failed on.
+the data it failed on. A name written into a message without quotes still gets through; the admin
+page says so. Of the `fetch` callers, three are left: the wrapper, the reporter, and the API
+reference page at `/api` (`apps/apiref`), which runs without the host and so has nothing to report to.
 
 ## 6. The usage endpoint (E)
 

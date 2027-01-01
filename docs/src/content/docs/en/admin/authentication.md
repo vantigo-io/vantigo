@@ -789,7 +789,10 @@ standard counterpart, or startup fails.
 
 The idle window slides, but the write is throttled: `last_seen_at` is rewritten only
 once it is older than `min(idle/4, 5 minutes)`, not on every request. Presenting
-credentials again is the only thing that starts a new absolute lifetime.
+credentials again is the only thing that starts a new absolute lifetime. The web app's error
+reports ([Browser errors](/en/admin/installation/#browser-errors)) read the session to name the
+person, but never slide the window: a page that reports errors by itself does not keep anyone
+signed in.
 
 **Revocation takes effect on the very next request.** Every request resolves the
 session cookie to a row in `identity.sessions` and evaluates the operation's access

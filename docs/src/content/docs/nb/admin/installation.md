@@ -927,10 +927,15 @@ ingen offentlig adresse, og Content-Security-Policy ingen unntak.
   logges som `ERROR`. En mislykket forespørsel har i tillegg `method`, `api_route`, `status`
   (`0` når det ikke kom noe svar), `browser_trace_id` og `browser_span_id`, og logges som
   `WARN`.
-- **Hva den aldri inneholder:** en adresse eller en spørrestreng, innholdet i en forespørsel
-  eller et svar, eller det en person har skrevet. Feilmeldinger renses i nettleseren og på nytt
-  i serveren: tekst i anførselstegn, e-postadresser, nettadresser, lange tall og nøkler byttes
-  ut.
+- **Hva som utelates:** en melding har ikke noe felt for sidens adresse, spørrestrengen, et
+  skjema eller innholdet i en forespørsel eller et svar, og stien til en forespørsel registreres
+  som ruten. Teksten i en feilmelding sendes, men renses i nettleseren og på nytt i serveren:
+  tekst i anførselstegn, nett- og e-postadresser, spørrestrenger, verdien i `nøkkel=verdi`,
+  verdiene i en sti, ID-er, nøkler og tall på seks sifre eller mer byttes ut.
+- **Hva som likevel kan slippe gjennom:** rensingen kjenner igjen mønstre, ikke personer.
+  Personlig tekst som står i en feilmelding uten anførselstegn, for eksempel et navn, kan ikke
+  skilles fra meldingens egne ord og kan havne i loggene. Gi `vantigo.browser.error` samme
+  tilgang og lagringstid som enhver logg som kan inneholde personopplysninger.
 - **Fra en mislykket forespørsel til sporet:** forespørselen bar `browser_trace_id` i
   `traceparent`-headeren, og serverens spenn for den har en lenke til den sporings-ID-en. I
   Grafana Tempo finner `{ link:traceID = "<browser_trace_id>" }` spennet; det er der hvis

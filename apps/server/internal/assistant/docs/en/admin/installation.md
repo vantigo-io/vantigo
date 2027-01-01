@@ -899,9 +899,15 @@ public address and the Content-Security-Policy no exception.
   `error_message` and `stack`, whose frames point into the minified files; it is logged at
   `ERROR`. A failed request adds `method`, `api_route`, `status` (`0` for no answer),
   `browser_trace_id` and `browser_span_id`, and is logged at `WARN`.
-- **What it never holds:** an address or a query string, a request's or an answer's content,
-  or what a person typed. Error messages are cleaned in the browser and again in the server:
-  quoted text, e-mail addresses, web addresses, long numbers and tokens are replaced.
+- **What is left out:** a report has no field for the page's address, its query string, a
+  form, or a request's or an answer's content, and a request's path is recorded as its route.
+  An error's message is sent, but cleaned in the browser and again in the server: quoted
+  text, web and e-mail addresses, query strings, the value in `key=value`, the values in a
+  path, IDs, tokens and numbers of six digits or more are replaced.
+- **What can still get through:** the cleaning recognises patterns, not people. Personal text
+  that stands in an error message without quotation marks, such as a name, cannot be told from
+  the message's own words and can reach the logs. Give `vantigo.browser.error` the access and
+  the retention of any log that may hold personal data.
 - **From a failed request to its trace:** the request carried `browser_trace_id` in its
   `traceparent`, and the server's span for it has a link to that trace ID. In Grafana Tempo,
   `{ link:traceID = "<browser_trace_id>" }` finds the span; it is there if the sampler kept it.
