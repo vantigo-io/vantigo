@@ -31,21 +31,24 @@ type Counter struct {
 	Final bool
 }
 
-// readSQL reads the counters and, in the same snapshot, the days an event
-// still waits to be counted on: one of the names and versions in $4 and $5
-// that is not fanned out yet, or whose delivery to the handler $6 is still to
-// come. So a day is never answered settled without a count that was on its
-// way. A dead delivery holds no day open, nor does one that waits behind a
+// readSQL reads the counters and, in the same snapshot, the metrics and days
+// an event still waits to be counted on: one of the names and versions in $4
+// and $5, counted as the metric in $7, that is not fanned out yet, or whose
+// delivery to the handler $6 is still to come. So a day is never answered
+// settled without a count that was on its way; and a metric that waits with no
+// count of the day yet is answered as 0, so its absence is never read as a
+// settled zero. A dead delivery holds no day open, nor does one that waits behind a
 // dead one of the same aggregate: neither moves until an operator acts. Both
 // waiting sets are on an index (ix_events_not_fanned_out,
 // ix_event_deliveries_state_next_attempt_at) and empty while workers run.
 const readSQL = `WITH waiting AS (
-    SELECT e.occurred_at FROM platform.events e
-    JOIN unnest($4::text[], $5::int[]) AS s (name, version) ON s.name = e.name AND s.version = e.version
+    SELECT s.metric, (e.occurred_at AT TIME ZONE 'UTC')::date AS day FROM platform.events e
+    JOIN unnest($4::text[], $5::int[], $7::text[]) AS s (name, version, metric) ON s.name = e.name AND s.version = e.version
     WHERE e.fanned_out_at IS NULL
-    UNION ALL
-    SELECT e.occurred_at FROM platform.event_deliveries d
+    UNION
+    SELECT s.metric, (e.occurred_at AT TIME ZONE 'UTC')::date FROM platform.event_deliveries d
     JOIN platform.events e ON e.id = d.event_id
+    JOIN unnest($4::text[], $7::text[]) AS s (name, metric) ON s.name = e.name
     WHERE d.state IN ('pending', 'failed') AND d.handler = $6
       AND NOT EXISTS (
           SELECT 1 FROM platform.event_deliveries p
@@ -55,21 +58,27 @@ const readSQL = `WITH waiting AS (
     SELECT metric, day, value FROM platform.usage_counters WHERE day BETWEEN $1 AND $2
     UNION ALL
     SELECT $3::text, day, count(*) FROM platform.usage_active_users WHERE day BETWEEN $1 AND $2 GROUP BY day
+    UNION ALL
+    SELECT w.metric, w.day, 0 FROM waiting w
+    WHERE w.day BETWEEN $1 AND $2
+      AND NOT EXISTS (SELECT 1 FROM platform.usage_counters c WHERE c.metric = w.metric AND c.day = w.day)
 )
-SELECT metric, day, value, day IN (SELECT (occurred_at AT TIME ZONE 'UTC')::date FROM waiting) AS waiting
+SELECT metric, day, value, day IN (SELECT w.day FROM waiting w) AS waiting
 FROM counters
 ORDER BY day, metric`
 
 // Read answers every counter of the UTC days from to to, both included, by
 // day and then metric, judged final at now. A metric nothing was counted
-// under on a day has no Counter for it.
+// under on a day has no Counter for it, unless an event waits to be counted
+// under it: then it has one, 0 or what there is so far, that is not final.
 func Read(ctx context.Context, pool *pgxpool.Pool, from, to, now time.Time) ([]Counter, error) {
-	var names []string
+	var names, metrics []string
 	var versions []int32
-	for _, ev := range eventMetrics {
+	for metric, ev := range eventMetrics {
+		metrics = append(metrics, metric)
 		names, versions = append(names, ev.EventName()), append(versions, int32(ev.EventVersion())) //nolint:gosec // a small constant
 	}
-	rows, err := pool.Query(ctx, readSQL, dayOf(from), dayOf(to), UsersActive, names, versions, EventHandlerName)
+	rows, err := pool.Query(ctx, readSQL, dayOf(from), dayOf(to), UsersActive, names, versions, EventHandlerName, metrics)
 	if err != nil {
 		return nil, fmt.Errorf("usage: read the counters: %w", err)
 	}

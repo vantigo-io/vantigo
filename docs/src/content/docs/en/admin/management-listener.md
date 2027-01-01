@@ -128,8 +128,11 @@ answer `503` until the process is up.
 **To bill**, ask for a period, add up the days that are `final`, and ask again later for the
 rest. Any pod answers, `server` and `worker` alike, and all give the same answer: the counters
 are in the database. A worker must run: it samples the seats and counts the events, and a day
-with events waiting stays open, `final: false`, until one has caught up. Days that do not become
-final after 72 hours mean that the workers are down or behind.
+with events waiting stays open, `final: false`, until one has caught up. A metric whose
+events wait is answered even before its first count, as `0` and not final; any other missing row
+is a zero, so far or, 72 hours after the day, for good — except `seats.max`, whose absence means
+that no one measured that day. Days that do not become final after 72 hours mean that the workers
+are down or behind.
 
 **What it tells about people:** how many, never who. The installation keeps which internal
 user ids were active on which day for 400 days, also after a person is deleted or erased
