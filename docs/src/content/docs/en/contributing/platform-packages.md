@@ -23,6 +23,7 @@ sources:
   - apps/server/internal/logoimage
   - apps/server/internal/telemetry
   - apps/server/internal/usage
+  - apps/server/internal/browsertelemetry
   - apps/server/internal/worker
   - packages/frontend-shell/src/brand
 ---
@@ -1117,6 +1118,16 @@ the server metrics carry `http.route`, never the raw path.
 
 **The pool.** `cmd/vantigo` reports the pool's statistics with `telemetry.ObservePool`
 (`vantigo.db.pool.*`).
+
+**The browser's errors.** `internal/browsertelemetry` is the endpoint the web app reports to
+([Error reports](/en/contributing/frontend-architecture/#error-reports)), mounted by
+`internal/server` at `/api/telemetry/browser`, behind the cross-origin guard and outside the
+contracts: it is the shell's own and no integration's. It is open to signed-out pages, so
+every field is hostile: each is one of a fixed set of shapes, and dropped when it is not,
+or a message, which `scrubMessage` cleans. An API path is recorded only as the contract path
+it matches (`module.ContractRoutes`). The person comes from `identity.Access.SessionUser`,
+which does not slide the session's idle window. A record is written outside the report's own
+span, so its `trace_id` never leads to the report instead of the failure.
 
 ### What an attribute may hold
 

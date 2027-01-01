@@ -902,10 +902,54 @@ foran, slik den går foran alle attributter Vantigo setter.
   ([Databasens tilkoblingsbudsjett](#databasens-tilkoblingsbudsjett)).
 - Loggposter, med `trace_id` og `span_id` når de ble logget inne i et spenn — både over
   OTLP og på JSON-linjen — slik at en logglinje fører til sporet sitt.
+- Nettappens feil og mislykkede forespørsler, som loggposter ([nedenfor](#feil-i-nettleseren)).
 
 Ingen attributter inneholder navn, e-postadresser, innholdet i forespørsler eller svar,
 spørrestrenger, filnavn eller tekst en person har skrevet; en person er en ugjennomsiktig ID
 ([attributtreglene](/en/contributing/platform-packages/#what-an-attribute-may-hold)).
+
+#### Feil i nettleseren
+
+Så lenge logger eksporteres, melder nettappen sine egne feil til Vantigo, som skriver hver av
+dem som en loggpost med meldingen `vantigo.browser.error`, over OTLP og på standard ut.
+Nettleseren snakker bare med Vantigo, på `POST /api/telemetry/browser`; collectoren trenger
+ingen offentlig adresse, og Content-Security-Policy ingen unntak.
+
+- **Hva som meldes:** en feil ingen fanget, et løfte som ble avvist uten å bli håndtert, en
+  feil en av appens feilsider fanget, og en API-forespørsel som ble besvart med 5xx eller ikke
+  i det hele tatt. Et vanlig avslag (4xx), et klikk, en sidevisning eller noe som er skrevet
+  inn, meldes aldri.
+- **Hva en post inneholder:** `kind` (`error`, `rejection`, `render` eller `request`), `app`
+  (modulen, eller `host`), `route` (sidens rute, `/customers/$customerId`), `release` (versjonen
+  siden ble lastet fra, som en åpen fane beholder gjennom en oppgradering), `browser` (bare
+  nettleserfamilien) og, for en innlogget person, `user_id`. En feil har i tillegg
+  `error_type`, `error_message` og `stack`, der linjene peker inn i de minifiserte filene; den
+  logges som `ERROR`. En mislykket forespørsel har i tillegg `method`, `api_route`, `status`
+  (`0` når det ikke kom noe svar), `browser_trace_id` og `browser_span_id`, og logges som
+  `WARN`.
+- **Hva den aldri inneholder:** en adresse eller en spørrestreng, innholdet i en forespørsel
+  eller et svar, eller det en person har skrevet. Feilmeldinger renses i nettleseren og på nytt
+  i serveren: tekst i anførselstegn, e-postadresser, nettadresser, lange tall og nøkler byttes
+  ut.
+- **Fra en mislykket forespørsel til sporet:** forespørselen bar `browser_trace_id` i
+  `traceparent`-headeren, og serverens spenn for den har en lenke til den sporings-ID-en. I
+  Grafana Tempo finner `{ link:traceID = "<browser_trace_id>" }` spennet; det er der hvis
+  sampleren beholdt det.
+- **Grenser:** en innlogget person kan sende 30 bunker med inntil 20 hendelser på ti minutter,
+  en adresse som ikke er innlogget 5, og hver prosess skriver høyst 50 hendelser i sekundet, 10
+  av dem fra sider uten innlogging. Det som går over en grense, forkastes og telles i
+  måledataene `vantigo.browser.dropped`, etter `reason`; nettleseren får svaret 204 uansett og
+  prøver aldri på nytt.
+- **Hvor den er taus:** betalingssiden og siden for å svare på en invitasjon, som kundene dine
+  åpner, melder ingenting.
+
+`BROWSER_TELEMETRY_ENABLED=0` slår det av: appen sender da ingenting, og endepunktet svarer
+404. `BROWSER_TELEMETRY_ENABLED=1` slår det på uten et OTLP-endepunkt for logger, for en
+loggagent som leser standard ut. For å kontrollere det: blokker adressemønsteret `*/api/v1/*`
+for en innlogget fane i nettleserens utviklerverktøy, åpne en liste, og se etter
+`vantigo.browser.error` rundt ti sekunder senere.
+
+#### Utvalg og collectoren
 
 **Utvalg.** `OTEL_TRACES_SAMPLER` og `OTEL_TRACES_SAMPLER_ARG` leses slik
 OpenTelemetry-SDK-en leser dem; uten verdi beholdes alle spor. Lytteren er offentlig, så en

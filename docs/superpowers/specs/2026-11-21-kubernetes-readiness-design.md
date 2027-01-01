@@ -283,6 +283,13 @@ expire a lease, and those tests are already the fragile part of the suite (PR #3
   public serves the maps) and works with any observability backend, where uploading maps to one
   vendor's symbolicator would tie us to it.
 
+**As built (D1).** The record goes through the process logger, so it is on stdout as well as OTLP.
+`/pay` and `/rsvp` report nothing: their visitors are not the tenant's users, and the public host
+serves only its allowlist. The browser sends a `traceparent` only while reporting is on, since
+nothing would record it otherwise. The same failure is reported at most once a minute per page, and
+messages are scrubbed in the browser and the server, because KR24 covers them and an engine quotes
+the data it failed on.
+
 ## 6. The usage endpoint (E)
 
 - **KR31 — `GET /management/usage`.** On the management listener, behind a token (KR40). It

@@ -876,10 +876,50 @@ wins over it, as it wins over every attribute Vantigo sets.
   ([Database connection budget](#database-connection-budget)).
 - Log records, with `trace_id` and `span_id` when they were logged inside a span — on
   OTLP and on the JSON line alike — so a log line leads to its trace.
+- The web app's errors and failed requests, as log records ([below](#browser-errors)).
 
 No attribute holds a name, an email address, a request or response body, a query string,
 a file name or text a person typed; a person is an opaque ID
 ([the attribute policy](/en/contributing/platform-packages/#what-an-attribute-may-hold)).
+
+#### Browser errors
+
+While logs are exported, the web app reports its own failures to Vantigo, which writes each
+as a log record with the message `vantigo.browser.error`, on OTLP and on standard output. The
+browser talks only to Vantigo, at `POST /api/telemetry/browser`; the collector needs no
+public address and the Content-Security-Policy no exception.
+
+- **What is reported:** an uncaught error, an unhandled rejection, an error one of the app's
+  error pages caught, and an API request that was answered 5xx or not at all. An ordinary
+  refusal (4xx), a click, a page view or anything typed is never reported.
+- **What a record holds:** `kind` (`error`, `rejection`, `render` or `request`), `app` (the
+  module, or `host`), `route` (the page's route, `/customers/$customerId`), `release` (the
+  version the page was loaded from, which an open tab keeps through an upgrade), `browser`
+  (its family only) and, for a signed-in person, `user_id`. An error adds `error_type`,
+  `error_message` and `stack`, whose frames point into the minified files; it is logged at
+  `ERROR`. A failed request adds `method`, `api_route`, `status` (`0` for no answer),
+  `browser_trace_id` and `browser_span_id`, and is logged at `WARN`.
+- **What it never holds:** an address or a query string, a request's or an answer's content,
+  or what a person typed. Error messages are cleaned in the browser and again in the server:
+  quoted text, e-mail addresses, web addresses, long numbers and tokens are replaced.
+- **From a failed request to its trace:** the request carried `browser_trace_id` in its
+  `traceparent`, and the server's span for it has a link to that trace ID. In Grafana Tempo,
+  `{ link:traceID = "<browser_trace_id>" }` finds the span; it is there if the sampler kept it.
+- **Limits:** a signed-in person may send 30 batches of up to 20 events in ten minutes, a
+  signed-out address 5, and each process writes at most 50 events a second, 10 of them from
+  signed-out pages. What is over a limit is dropped and counted in the metric
+  `vantigo.browser.dropped`, by `reason`; the browser is answered 204 either way and never
+  tries again.
+- **Where it is silent:** the payment page and the invitation answer page, which your
+  customers open, report nothing.
+
+`BROWSER_TELEMETRY_ENABLED=0` turns it off: the app then sends nothing and the endpoint
+answers 404. `BROWSER_TELEMETRY_ENABLED=1` turns it on without an OTLP endpoint for logs, for a
+log agent that reads standard output. To verify it, block the address pattern `*/api/v1/*` for
+a signed-in tab in the browser's developer tools, open a list, and look for
+`vantigo.browser.error` some ten seconds later.
+
+#### Sampling and the collector
 
 **Sampling.** `OTEL_TRACES_SAMPLER` and `OTEL_TRACES_SAMPLER_ARG` are read as the
 OpenTelemetry SDK reads them; unset, every trace is kept. The listener is public, so a
