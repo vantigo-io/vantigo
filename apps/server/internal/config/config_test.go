@@ -2692,3 +2692,26 @@ func TestValidPlainAddress_RefusesWhatBreaksAMailtoLink(t *testing.T) {
 		t.Error("a plain address was refused")
 	}
 }
+
+func TestLoad_BrowserTelemetryFollowsTheLogExport(t *testing.T) {
+	for _, c := range []struct {
+		env  []string
+		want bool
+	}{
+		{nil, false},
+		{[]string{"OTEL_EXPORTER_OTLP_ENDPOINT", "http://c:4318"}, true},
+		{[]string{"OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", "http://c:4318"}, true},
+		{[]string{"OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "http://c:4318"}, false},
+		{[]string{"OTEL_EXPORTER_OTLP_ENDPOINT", "http://c:4318", "OTEL_SDK_DISABLED", "true"}, false},
+		{[]string{"OTEL_EXPORTER_OTLP_ENDPOINT", "http://c:4318", "BROWSER_TELEMETRY_ENABLED", "0"}, false},
+		{[]string{"BROWSER_TELEMETRY_ENABLED", "1"}, true},
+	} {
+		env := validEnv()
+		for i := 0; i+1 < len(c.env); i += 2 {
+			env = with(env, c.env[i], c.env[i+1])
+		}
+		if got := mustLoad(t, env).BrowserTelemetryEnabled; got != c.want {
+			t.Errorf("%v: BrowserTelemetryEnabled = %v, want %v", c.env, got, c.want)
+		}
+	}
+}

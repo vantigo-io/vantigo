@@ -28,6 +28,26 @@ type Index struct {
 	InlineScriptHash string
 }
 
+// IndexOption adds to what the document injects.
+type IndexOption func(*indexExtra)
+
+type indexExtra struct {
+	Telemetry *runtimeTelemetry `json:"telemetry,omitempty"`
+}
+
+// runtimeTelemetry tells the SPA to report its errors (Kubernetes readiness
+// KR28), and the release it names in them: that of the server the page was
+// loaded from, which an open tab outlives.
+type runtimeTelemetry struct {
+	Release string `json:"release"`
+}
+
+// WithBrowserTelemetry has the SPA report its errors and failed requests, as
+// release. Without it the SPA sends none.
+func WithBrowserTelemetry(release string) IndexOption {
+	return func(e *indexExtra) { e.Telemetry = &runtimeTelemetry{Release: release} }
+}
+
 // NewIndex reads index.html from assets and templates it: asset URLs are
 // rewritten under basePath, window.__VANTIGO_APP__ (branding plus the enabled
 // module names) is injected as the first element of <head>, and <title> is
@@ -37,8 +57,8 @@ type Index struct {
 // injected exactly as it always was: it stays honoured until the default brand
 // has imported it (brands design B17, B30). Once it has, NewImportedIndex is
 // used instead.
-func NewIndex(assets fs.FS, basePath string, b config.Branding, modules []string) (*Index, error) {
-	return newIndex(assets, basePath, &b, modules)
+func NewIndex(assets fs.FS, basePath string, b config.Branding, modules []string, opts ...IndexOption) (*Index, error) {
+	return newIndex(assets, basePath, &b, modules, opts)
 }
 
 // NewImportedIndex is NewIndex for an installation whose default brand has
@@ -46,16 +66,20 @@ func NewIndex(assets fs.FS, basePath string, b config.Branding, modules []string
 // from the injected script and the static title is the product's own. The
 // real values reach the page from the brand stylesheet and the brand payload
 // (brands design B16, B17).
-func NewImportedIndex(assets fs.FS, basePath string, modules []string) (*Index, error) {
-	return newIndex(assets, basePath, nil, modules)
+func NewImportedIndex(assets fs.FS, basePath string, modules []string, opts ...IndexOption) (*Index, error) {
+	return newIndex(assets, basePath, nil, modules, opts)
 }
 
-func newIndex(assets fs.FS, basePath string, b *config.Branding, modules []string) (*Index, error) {
+func newIndex(assets fs.FS, basePath string, b *config.Branding, modules []string, opts []IndexOption) (*Index, error) {
+	var extra indexExtra
+	for _, opt := range opts {
+		opt(&extra)
+	}
 	raw, err := fs.ReadFile(assets, "index.html")
 	if err != nil {
 		return nil, fmt.Errorf("web: read index.html: %w", err)
 	}
-	script := runtimeConfigScript(basePath, b, modules)
+	script := runtimeConfigScript(basePath, b, modules, extra)
 	pageTitle := DefaultTitle
 	if b != nil {
 		pageTitle = title(*b)
@@ -92,6 +116,7 @@ type runtimeConfig struct {
 	LogoURL  *string        `json:"logoUrl"`
 	Support  runtimeSupport `json:"support"`
 	Modules  []string       `json:"modules"`
+	indexExtra
 }
 
 // importedConfig is the shape once the default brand holds the branding: the
@@ -99,6 +124,7 @@ type runtimeConfig struct {
 type importedConfig struct {
 	BasePath string   `json:"basePath"`
 	Modules  []string `json:"modules"`
+	indexExtra
 }
 
 type runtimeSupport struct {
@@ -110,15 +136,16 @@ type runtimeSupport struct {
 // runtimeConfigScript is the exact text of the injected script. Both the
 // document and the CSP hash come from this one function. encoding/json escapes
 // <, > and &, so no value can close the <script> element.
-func runtimeConfigScript(basePath string, b *config.Branding, modules []string) string {
-	var cfg any = importedConfig{BasePath: basePath + "/", Modules: append([]string{}, modules...)}
+func runtimeConfigScript(basePath string, b *config.Branding, modules []string, extra indexExtra) string {
+	var cfg any = importedConfig{BasePath: basePath + "/", Modules: append([]string{}, modules...), indexExtra: extra}
 	if b != nil {
 		cfg = runtimeConfig{
-			BasePath: basePath + "/",
-			Title:    title(*b),
-			LogoURL:  optional(b.LogoURL),
-			Support:  runtimeSupport{Email: optional(b.SupportEmail), Phone: optional(b.SupportPhone), URL: optional(b.SupportURL)},
-			Modules:  append([]string{}, modules...),
+			BasePath:   basePath + "/",
+			Title:      title(*b),
+			LogoURL:    optional(b.LogoURL),
+			Support:    runtimeSupport{Email: optional(b.SupportEmail), Phone: optional(b.SupportPhone), URL: optional(b.SupportURL)},
+			Modules:    append([]string{}, modules...),
+			indexExtra: extra,
 		}
 	}
 	data, err := json.Marshal(cfg)

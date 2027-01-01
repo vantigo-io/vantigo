@@ -45,6 +45,7 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/accounting"
 	"github.com/vantigo-io/vantigo/server/internal/agents"
 	"github.com/vantigo-io/vantigo/server/internal/assistant"
+	"github.com/vantigo-io/vantigo/server/internal/browsertelemetry"
 	"github.com/vantigo-io/vantigo/server/internal/buildinfo"
 	"github.com/vantigo-io/vantigo/server/internal/calendar"
 	"github.com/vantigo-io/vantigo/server/internal/communications"
@@ -739,11 +740,29 @@ func serve(ctx context.Context, logger *slog.Logger, cfg *config.Config, ln net.
 			logger.Error("startup failed", "error", err)
 			return 1
 		}
+		var browserReports http.Handler
+		var indexOptions []web.IndexOption
+		if cfg.BrowserTelemetryEnabled {
+			routeOf, err := module.ContractRoutes(deps, mods...)
+			if err != nil {
+				logger.Error("startup failed", "error", err)
+				return 1
+			}
+			browserReports = browsertelemetry.Handler(browsertelemetry.Options{
+				Logger:      logger,
+				Limiter:     deps.Limiter,
+				SessionUser: access.SessionUser,
+				Route:       routeOf,
+				Modules:     cfg.Modules,
+				Clock:       deps.Clock,
+			})
+			indexOptions = append(indexOptions, web.WithBrowserTelemetry(buildinfo.Version))
+		}
 		var index *web.Index
 		if imported {
-			index, err = web.NewImportedIndex(assets, cfg.BasePath, cfg.Modules)
+			index, err = web.NewImportedIndex(assets, cfg.BasePath, cfg.Modules, indexOptions...)
 		} else {
-			index, err = web.NewIndex(assets, cfg.BasePath, cfg.Branding, cfg.Modules)
+			index, err = web.NewIndex(assets, cfg.BasePath, cfg.Branding, cfg.Modules, indexOptions...)
 		}
 		if err != nil {
 			logger.Error("startup failed", "error", err)
@@ -788,6 +807,8 @@ func serve(ctx context.Context, logger *slog.Logger, cfg *config.Config, ln net.
 			Health: healthHandler,
 			API:    api,
 			Live:   liveHandler,
+
+			BrowserTelemetry: browserReports,
 		}), cfg.BasePath)
 	}
 

@@ -503,3 +503,39 @@ func TestNew_MountsTheLiveEndpointAtItsPathOnly(t *testing.T) {
 		t.Errorf("no live handler: status %d Content-Type %q, want the 404 problem", rec.Code, rec.Header().Get("Content-Type"))
 	}
 }
+
+// The browser reports' endpoint is behind the cross-origin guard, absent from
+// the public host, and the API's 404 when reporting is off.
+func TestServer_BrowserTelemetry(t *testing.T) {
+	const app, pay, path = "https://vantigo.example.com", "https://pay.example.com", "/api/telemetry/browser"
+	taken := 0
+	on := newFixture(t, func(cfg *config.Config, o *Options) {
+		cfg.PublicOrigin, cfg.PublicHostname, cfg.PublicBaseURL = pay, "pay.example.com", pay
+		o.BrowserTelemetry = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			taken++
+			w.WriteHeader(http.StatusNoContent)
+		})
+	})
+	for _, c := range []struct {
+		name string
+		req  *http.Request
+		want int
+	}{
+		{"same origin", request(http.MethodPost, app+path, "Sec-Fetch-Site", "same-origin"), http.StatusNoContent},
+		{"another site", request(http.MethodPost, app+path, "Sec-Fetch-Site", "cross-site"), http.StatusForbidden},
+		{"a sibling subdomain", request(http.MethodPost, app+path, "Sec-Fetch-Site", "same-site"), http.StatusForbidden},
+		{"another origin", request(http.MethodPost, app+path, "Origin", "https://evil.example"), http.StatusForbidden},
+		{"the public host", request(http.MethodPost, pay+path, "Sec-Fetch-Site", "same-origin"), http.StatusNotFound},
+		{"below the path", request(http.MethodPost, app+path+"/x", "Sec-Fetch-Site", "same-origin"), http.StatusNotFound},
+	} {
+		if rec := on.do(c.req); rec.Code != c.want {
+			t.Errorf("%s: %d, want %d", c.name, rec.Code, c.want)
+		}
+	}
+	if taken != 1 {
+		t.Errorf("the endpoint was reached %d times, want once", taken)
+	}
+	if rec := newFixture(t, nil).do(request(http.MethodPost, app+path)); rec.Code != http.StatusNotFound {
+		t.Errorf("off: %d, want the API's 404", rec.Code)
+	}
+}

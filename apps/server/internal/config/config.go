@@ -161,6 +161,11 @@ type Config struct {
 	// becomes the vantigo.tenant.id resource attribute on every exported
 	// signal and the tenant field on every stdout log line. Empty when unset.
 	TenantID string
+	// BrowserTelemetryEnabled is BROWSER_TELEMETRY_ENABLED (Kubernetes
+	// readiness KR28): the web app reports its errors and failed requests to
+	// the server, which logs them. Unset, it is on when logs are exported
+	// over OTLP.
+	BrowserTelemetryEnabled bool
 
 	// AppSecret is the process-wide key material (CSRF tokens, cookie
 	// signing, encryption of TOTP secrets). At least 32 bytes.
@@ -814,6 +819,7 @@ func Load(env map[string]string) (*Config, error) {
 	c.ClockMaxSkew = duration(&p, env, "CLOCK_MAX_SKEW", 5*time.Second)
 	c.LogLevel = logLevel(&p, env)
 	c.TenantID = tenantID(&p, env)
+	c.BrowserTelemetryEnabled = boolean(&p, env, "BROWSER_TELEMETRY_ENABLED", logsExported(env))
 	c.Branding = branding(&p, env)
 
 	c.AppSecret = appSecret(&p, env)
@@ -2009,6 +2015,13 @@ func boolean(p *problems, env map[string]string, field string, def bool) bool {
 // flag is boolean with the fail-safe default: off.
 func flag(p *problems, env map[string]string, field string) bool {
 	return boolean(p, env, field, false)
+}
+
+// logsExported reports whether internal/telemetry's Setup will export logs: it
+// reads the same standard variables, which the OpenTelemetry SDK owns.
+func logsExported(env map[string]string) bool {
+	return env["OTEL_SDK_DISABLED"] != "true" &&
+		(env["OTEL_EXPORTER_OTLP_ENDPOINT"] != "" || env["OTEL_EXPORTER_OTLP_LOGS_ENDPOINT"] != "")
 }
 
 // tenantID validates VANTIGO_TENANT_ID (KR17): 1–63 characters of
