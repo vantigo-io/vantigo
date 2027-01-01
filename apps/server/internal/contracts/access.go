@@ -343,7 +343,23 @@ type APIRequest struct {
 	Duration time.Duration
 	ClientIP string
 	TraceID  string
+	// MCP is the request's part in an MCP call, MCPNone for one made to the
+	// API itself. The log does not keep it; the usage counters tell the two
+	// apart by it.
+	MCP MCPPart
 }
+
+// MCPPart is what part of an MCP call a request is.
+type MCPPart int
+
+const (
+	// MCPNone is a request to the API itself.
+	MCPNone MCPPart = iota
+	// MCPEnvelope is a request to the MCP endpoint.
+	MCPEnvelope
+	// MCPLoopback is the API request a tool call of an envelope made.
+	MCPLoopback
+)
 
 // APIRequestRecorder is the request log's port (K23, K35): the router's wrap
 // calls Record once a key request it can attribute has been answered, an

@@ -29,6 +29,7 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/netguard"
 	"github.com/vantigo-io/vantigo/server/internal/ratelimit"
 	"github.com/vantigo-io/vantigo/server/internal/secrets"
+	"github.com/vantigo-io/vantigo/server/internal/usage"
 )
 
 // maxActivityWriteInterval caps how long a session may go without its idle
@@ -114,6 +115,9 @@ type Access struct {
 	revalidating   map[string]bool
 	// limiter counts the token endpoint's requests per client address (C15).
 	limiter *ratelimit.Limiter
+	// usage counts the people active, the seats and the integrations'
+	// requests (usage.go); nil counts nothing.
+	usage *usage.Meter
 }
 
 // UseBrandAssets gives the brand logo import the application's own files, the
@@ -143,7 +147,7 @@ var _ contracts.Access = (*Access)(nil)
 //	deps.Access = a
 //	handler, err := module.Compose(deps, identity.Module(a))
 func NewAccess(d module.Deps) *Access {
-	return &Access{cfg: d.Config, q: store.New(d.Pool), pool: d.Pool, now: d.Clock, sso: newSSOSettingsReader(d.Pool, d.Clock, d.Secrets), log: d.Logger, dbPool: d.Pool, box: d.Secrets, limiter: d.Limiter}
+	return &Access{cfg: d.Config, q: store.New(d.Pool), pool: d.Pool, now: d.Clock, sso: newSSOSettingsReader(d.Pool, d.Clock, d.Secrets), log: d.Logger, dbPool: d.Pool, box: d.Secrets, limiter: d.Limiter, usage: d.Usage}
 }
 
 // Check evaluates rule for r. The scim rule admits a request that presents
@@ -557,6 +561,10 @@ func (a *Access) authenticate(ctx context.Context, r *http.Request, now time.Tim
 
 	if err := a.slide(ctx, s, now); err != nil {
 		return none, false, err
+	}
+	// A locked-out person keeps the session they have but is no seat (KR43).
+	if s.LockoutEnd == nil || !s.LockoutEnd.After(now) {
+		a.usage.Active(ctx, s.UserID)
 	}
 	return s, true, nil
 }

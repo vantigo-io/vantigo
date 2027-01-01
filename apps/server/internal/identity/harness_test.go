@@ -43,6 +43,7 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/secrets"
 	"github.com/vantigo-io/vantigo/server/internal/server"
 	"github.com/vantigo-io/vantigo/server/internal/testdb"
+	"github.com/vantigo-io/vantigo/server/internal/usage"
 	"github.com/vantigo-io/vantigo/server/internal/web"
 )
 
@@ -269,6 +270,7 @@ func newHarness(t *testing.T, opts ...harnessOption) *harness {
 		Mail:    h.mail,
 		Secrets: box,
 		Limiter: ratelimit.NewWithClock(installation, h.now),
+		Usage:   usage.New(installation, h.now, logger),
 
 		DirectorySearches: setup.directories,
 		BrandTargets:      setup.brandTargets,
@@ -282,6 +284,7 @@ func newHarness(t *testing.T, opts ...harnessOption) *harness {
 	// W11): every name is a public address unless a test says otherwise.
 	identity.SetWebhookResolver(h.access, webhookHosts)
 	t.Cleanup(h.deps.Limiter.Close)
+	t.Cleanup(h.deps.Usage.Close)
 	// The API request log runs as in the API process (API access design K23).
 	t.Cleanup(h.access.StartRequestLog())
 	t.Cleanup(h.access.WaitOAuthRevalidations)

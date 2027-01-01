@@ -59,6 +59,10 @@ func TestAPIRequestLog_ReadOnlyAndForbiddenAreRecorded(t *testing.T) {
 	if got, want := keyReasons(t, h, other), []string{"forbidden 403"}; !slices.Equal(got, want) {
 		t.Errorf("logged %q, want %q", got, want)
 	}
+	// Only the request that was let through is counted, and never a
+	// person's.
+	h.SignIn(t, "customers:view").Do(http.MethodGet, "/api/v1/customers", nil)
+	h.WantUsage(t, modtest.UsageAPIRequests, 1)
 }
 
 // TestAPIRateLimit_CountsTheIntegrationAcrossItsKeys: the 601st request in a

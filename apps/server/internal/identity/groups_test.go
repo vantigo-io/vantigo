@@ -239,6 +239,10 @@ func TestAccessGroups_ListingAndDetailsRunAConstantNumberOfQueries(t *testing.T)
 		}
 	}
 
+	// The Owner's first request of the day also records them as active
+	// (Access.authenticate); it is made before any is counted.
+	queries(groupsPath, func(*resp) bool { return true })
+
 	small := seed(1)
 	withFew := queries(groupsPath, groups(1))
 	seed(19)

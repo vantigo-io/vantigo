@@ -116,6 +116,7 @@ func (s *server) PostIdentityBootstrap(ctx context.Context, req gen.PostIdentity
 	case err != nil:
 		return nil, fmt.Errorf("identity: bootstrap: %w", err)
 	}
+	s.access.sampleSeats(ctx)
 
 	token, err := s.access.createSession(ctx, s.deps.Pool, userID, false, false, r)
 	if err != nil {

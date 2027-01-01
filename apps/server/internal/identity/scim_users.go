@@ -481,6 +481,7 @@ func (s *server) scimUserChange(ctx context.Context, id string, ifMatch *string,
 		return scimUserRow{}, err
 	}
 	var saved scimUserRow
+	defer s.access.seatsAround(ctx)()
 	err = s.scimTx(ctx, func(q *store.Queries, now time.Time) error {
 		row, err := lockScimUser(ctx, q, id)
 		if err != nil {
@@ -551,6 +552,7 @@ func (s *server) PostIdentityScimV2Users(ctx context.Context, _ gen.PostIdentity
 		return nil, err
 	}
 	var saved scimUserRow
+	defer s.access.seatsAround(ctx)()
 	err = s.scimTx(ctx, func(q *store.Queries, now time.Time) error {
 		if err := lockOwners(ctx, q); err != nil {
 			return err

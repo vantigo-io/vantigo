@@ -676,6 +676,9 @@ func buildCall(e *mcpOperation, args mcpCallArguments) (target string, headers h
 	return target, headers, trimmed, nil
 }
 
+// mcpLoopbackKey marks the context of a request loopback makes.
+type mcpLoopbackKey struct{}
+
 // loopback serves one call to e through api, the composed API handler, as the
 // envelope's own caller (M12, M26): its Authorization, its address, and the
 // envelope's context — its values (the forwarded client address, the trace)
@@ -683,7 +686,7 @@ func buildCall(e *mcpOperation, args mcpCallArguments) (target string, headers h
 // with a deadline of its own. Nothing else is put on it: no principal, no
 // grant, so every rule of the REST path judges the call afresh.
 func loopback(api http.Handler, envelope *http.Request, e *mcpOperation, target string, headers http.Header, body []byte) (*callRecorder, bool, bool) {
-	ctx, cancel := context.WithTimeout(envelope.Context(), mcpCallTimeout)
+	ctx, cancel := context.WithTimeout(context.WithValue(envelope.Context(), mcpLoopbackKey{}, true), mcpCallTimeout)
 	defer cancel()
 	var reader io.Reader
 	if body != nil {

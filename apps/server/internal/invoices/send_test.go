@@ -17,6 +17,7 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/invoices"
 	"github.com/vantigo-io/vantigo/server/internal/mail"
 	"github.com/vantigo-io/vantigo/server/internal/modtest"
+	"github.com/vantigo-io/vantigo/server/internal/usage"
 )
 
 func sendPath(id int64) string { return fmt.Sprintf("%s/%d/send", invoicesPath, id) }
@@ -537,6 +538,7 @@ func TestSend_AFailedSendRecordsNothing(t *testing.T) {
 	if n := deliveryRows(t, h, inv.ID); n != 0 {
 		t.Errorf("%d delivery rows after a failed send, want none", n)
 	}
+	h.WantUsage(t, usage.InvoicesSentEmail, 0)
 	logged := false
 	for _, l := range strings.Split(h.Logs(), "\n") {
 		logged = logged || (strings.Contains(l, `"level":"WARN"`) && strings.Contains(l, "relay access denied") &&

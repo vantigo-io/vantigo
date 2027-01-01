@@ -64,6 +64,36 @@ SELECT
 FROM identity.users u
 LEFT JOIN identity.scim_user_mappings m ON m.user_id = u.id;
 
+-- name: CountUsageAccounts :one
+-- CountUsageAccounts is the accounts the usage counts (Kubernetes readiness
+-- design KR43). A seat is a person who can sign in at @now: UserMayAct's
+-- predicates (sessions.sql), which must agree with these. An agent counts
+-- while it is not disabled, an integration while it is neither archived nor
+-- disabled.
+SELECT
+    count(*) FILTER (
+        WHERE u.kind = 'person'
+          AND NOT u.is_disabled
+          AND u.pending_since IS NULL
+          AND (u.lockout_end IS NULL OR u.lockout_end <= @now::timestamptz)
+          AND (
+              NOT @scim_enabled::boolean
+              OR m.upstream_active IS NOT FALSE
+              OR EXISTS (
+                  SELECT 1 FROM identity.user_roles ur
+                  JOIN identity.roles r ON r.id = ur.role_id
+                  WHERE ur.user_id = u.id AND r.name = 'Owner'
+              )
+          )
+    ) AS seats,
+    count(*) FILTER (WHERE u.kind = 'agent' AND NOT u.is_disabled) AS agents,
+    count(*) FILTER (
+        WHERE u.kind = 'integration' AND NOT u.is_disabled
+          AND EXISTS (SELECT 1 FROM identity.integrations i WHERE i.user_id = u.id AND i.archived_at IS NULL)
+    ) AS integrations
+FROM identity.users u
+LEFT JOIN identity.scim_user_mappings m ON m.user_id = u.id;
+
 -- name: CountPendingInvitations :one
 -- CountPendingInvitations is SystemStatus's pendingInvitations (:140-142):
 -- not accepted, not revoked, not yet expired at @now.

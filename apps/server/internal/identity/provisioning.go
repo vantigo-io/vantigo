@@ -377,6 +377,7 @@ type staffPreparedAudit struct {
 // the number or the address, seen only by the unique index, is answered as
 // the same refusal.
 func (p *provisioning) Prepare(ctx context.Context, actor contracts.Actor, spec contracts.AccountSpec) (contracts.AccountRef, error) {
+	defer p.access.seatsAround(ctx)()
 	var ref contracts.AccountRef
 	err := p.write(ctx, actor, func(q *store.Queries, mode string, now time.Time) error {
 		kind, err := kindOf(spec.Kind, mode)
@@ -498,6 +499,7 @@ func (p *provisioning) Prepare(ctx context.Context, actor contracts.Actor, spec 
 // A change is audited user.staff-activated with the user's snapshot before
 // and after.
 func (p *provisioning) Activate(ctx context.Context, actor contracts.Actor, userID uuid.UUID, opts contracts.ActivateOpts) (contracts.AccountRef, error) {
+	defer p.access.seatsAround(ctx)()
 	var issued *store.IdentityInvitation
 	var token string
 	err := p.write(ctx, actor, func(q *store.Queries, mode string, now time.Time) error {
@@ -673,6 +675,7 @@ func (p *provisioning) deniedRole(ctx context.Context, q *store.Queries, roles [
 // Every invitation naming the user that could still be accepted is revoked
 // deactivated. Again, it changes nothing.
 func (p *provisioning) Deactivate(ctx context.Context, actor contracts.Actor, userID uuid.UUID) (contracts.AccountRef, error) {
+	defer p.access.seatsAround(ctx)()
 	var ref contracts.AccountRef
 	err := p.writeIn(ctx, actor, false, func(q *store.Queries, _ string, now time.Time) error {
 		u, err := lockUser(ctx, q, userID)
@@ -902,6 +905,7 @@ type erasedAudit struct {
 // before_json and after_json snapshots of audit rows naming the user to
 // "[erased]", and audits account.erased with the user id alone.
 func (p *provisioning) Erase(ctx context.Context, actor contracts.Actor, userID uuid.UUID) error {
+	defer p.access.seatsAround(ctx)()
 	return p.writeIn(ctx, actor, false, func(q *store.Queries, _ string, now time.Time) error {
 		u, err := lockUser(ctx, q, userID)
 		if err != nil {

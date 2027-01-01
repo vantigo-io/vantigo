@@ -16,10 +16,12 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/vantigo-io/vantigo/server/internal/contracts"
+	"github.com/vantigo-io/vantigo/server/internal/db"
 	"github.com/vantigo-io/vantigo/server/internal/holidays"
 	"github.com/vantigo-io/vantigo/server/internal/invoices/gen"
 	"github.com/vantigo-io/vantigo/server/internal/invoices/store"
 	"github.com/vantigo-io/vantigo/server/internal/mail"
+	"github.com/vantigo-io/vantigo/server/internal/usage"
 )
 
 // This file is the send (payments and delivery design D4): an issued
@@ -542,9 +544,17 @@ func (s *server) sendEmailCore(ctx context.Context, invoiceID int64, in sendInpu
 	}
 	rowCtx, cancelRow := context.WithTimeout(uncancelled, deliveryRowTimeout)
 	defer cancelRow()
-	row, err := q.InsertDelivery(rowCtx, store.InsertDeliveryParams{
-		InvoiceID: inv.ID, Recipient: recipient, Subject: out.Subject, MessageID: out.MessageID,
-		PdfSha256: pdf.sha256, SentAt: s.deps.Clock(), SentByUserID: callerID(ctx), Message: message,
+	var row store.InvoicesDelivery
+	err = db.WithTx(rowCtx, s.deps.Pool, pgx.TxOptions{}, func(tx pgx.Tx) error {
+		sentAt := s.deps.Clock()
+		var err error
+		if row, err = store.New(tx).InsertDelivery(rowCtx, store.InsertDeliveryParams{
+			InvoiceID: inv.ID, Recipient: recipient, Subject: out.Subject, MessageID: out.MessageID,
+			PdfSha256: pdf.sha256, SentAt: sentAt, SentByUserID: callerID(ctx), Message: message,
+		}); err != nil {
+			return err
+		}
+		return usage.Count(rowCtx, tx, usage.InvoicesSentEmail, 1, sentAt)
 	})
 	if err != nil {
 		// The document id only, never the address: it may be a person's

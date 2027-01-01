@@ -14,6 +14,7 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/invoices"
 	"github.com/vantigo-io/vantigo/server/internal/invoices/kid"
 	"github.com/vantigo-io/vantigo/server/internal/modtest"
+	"github.com/vantigo-io/vantigo/server/internal/usage"
 )
 
 // efakturaJSON is an invoice's eFaktura block as a client reads it.
@@ -178,6 +179,7 @@ func TestEfaktura_SendAsBoth_ThenCreditCancelsTheClaim(t *testing.T) {
 	if c := getInvoice(t, h, inv.ID).Efaktura.Claim; c == nil || c.Status != "cancelled" {
 		t.Errorf("after the worker: %+v, want cancelled", c)
 	}
+	h.WantUsage(t, usage.InvoicesSentEfaktura, 1)
 	if n := len(eventPayloads(t, h, "invoices.avtalegiro.claim_changed")); n < 4 {
 		t.Errorf("%d claim events, want one per move", n)
 	}

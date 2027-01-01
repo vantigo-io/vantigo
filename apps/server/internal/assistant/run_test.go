@@ -70,6 +70,10 @@ func TestRun_AnswersAHowToFromTheDocumentationAndStreamsIt(t *testing.T) {
 	if len(d.Actions) != 1 || d.Actions[0].OperationID != "tool:search_docs" || d.Actions[0].Mode != "tool" {
 		t.Errorf("actions = %+v, want one search_docs", d.Actions)
 	}
+	// Two answers of 100 tokens read and 20 written each (the fake's).
+	h.WantUsage(t, "ai.requests.test-model", 2)
+	h.WantUsage(t, "ai.tokens.input.test-model", 200)
+	h.WantUsage(t, "ai.tokens.output.test-model", 40)
 
 	// The model was told who the person is and what the rules are, and offered the six tools.
 	reqs := model.Requests()

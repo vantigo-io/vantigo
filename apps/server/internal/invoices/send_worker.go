@@ -17,6 +17,7 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/holidays"
 	"github.com/vantigo-io/vantigo/server/internal/invoices/store"
 	"github.com/vantigo-io/vantigo/server/internal/module"
+	"github.com/vantigo-io/vantigo/server/internal/usage"
 	"github.com/vantigo-io/vantigo/server/internal/worker"
 )
 
@@ -489,6 +490,13 @@ func (c *sendClaim) complete(ctx context.Context, out jobOutcome) error {
 		}
 		if n == 0 {
 			return errSendLeaseLost
+		}
+		// Left for printing is print's hand-over: what the person does with
+		// the paper is not known here.
+		if out.state == jobAwaitingPrint {
+			if err := usage.Count(ctx, tx, usage.InvoicesSentPrint, 1, now); err != nil {
+				return err
+			}
 		}
 		if err := events.Publish(ctx, tx, "invoices", contracts.SendJobFinished{
 			JobID: c.row.ID, BatchID: c.row.BatchID, InvoiceID: c.row.InvoiceID, Channel: out.channel, State: out.state, Code: out.code,

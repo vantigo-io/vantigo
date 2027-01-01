@@ -26,6 +26,7 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/ratelimit"
 	"github.com/vantigo-io/vantigo/server/internal/secrets"
 	"github.com/vantigo-io/vantigo/server/internal/storage"
+	"github.com/vantigo-io/vantigo/server/internal/usage"
 	"github.com/vantigo-io/vantigo/server/internal/worker"
 )
 
@@ -38,6 +39,11 @@ type Deps struct {
 	Mail    mail.Sender
 	Secrets *secrets.Box
 	Limiter *ratelimit.Limiter
+	// Usage counts what the operator bills by (Kubernetes readiness design
+	// KR32): what has no transaction of its own, through Add. A business
+	// action counts itself in its own transaction with usage.Count instead.
+	// Nil counts nothing.
+	Usage   *usage.Meter
 	Access  contracts.Access
 	Catalog map[string]contracts.Permission // the composed catalog
 	// Doc is this module's own contract. Compose sets it, on a copy of Deps,

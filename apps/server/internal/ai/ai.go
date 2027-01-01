@@ -205,17 +205,28 @@ type Client struct {
 	models   []string
 	resolver Resolver
 	chat     chatProvider
+	usage    func(model string, input, output *int32)
 }
 
 // Option adjusts what New builds.
 type Option func(*options)
 
-type options struct{ logger *slog.Logger }
+type options struct {
+	logger *slog.Logger
+	usage  func(model string, input, output *int32)
+}
 
 // WithLogger gives the client the logger it reports what a provider changed
 // in a request (Anthropic's input transformations) to. Without one it logs to
 // slog's default.
 func WithLogger(l *slog.Logger) Option { return func(o *options) { o.logger = l } }
+
+// WithUsage has f told of every answer a provider gave: the model the call was
+// for and the tokens the provider reported, nil where it reported none. A
+// call that failed is not told. f must not block.
+func WithUsage(f func(model string, input, output *int32)) Option {
+	return func(o *options) { o.usage = f }
+}
 
 // New builds the client for cfg over transport (Deps.HTTPTransport: nil in
 // production, meaning http.DefaultTransport; a fake in every test) and
@@ -267,6 +278,7 @@ func New(cfg *config.Config, transport http.RoundTripper, resolver Resolver, opt
 		models:   slices.Clone(cfg.AIModels),
 		resolver: resolver,
 		chat:     chat,
+		usage:    o.usage,
 	}
 }
 
@@ -342,6 +354,7 @@ func (c *Client) Complete(ctx context.Context, task string, req Request) (Respon
 		return out, err
 	}
 	out.Text, out.InputTokens, out.OutputTokens = done.text, done.inputTokens, done.outputTokens
+	c.count(model, done.inputTokens, done.outputTokens)
 	return out, nil
 }
 
@@ -373,5 +386,13 @@ func (c *Client) Chat(ctx context.Context, task string, req ChatRequest, onDelta
 		return out, err
 	}
 	done.Provider, done.Model = out.Provider, out.Model
+	c.count(model, done.InputTokens, done.OutputTokens)
 	return done, nil
+}
+
+// count tells WithUsage's function of one answer.
+func (c *Client) count(model string, input, output *int32) {
+	if c.usage != nil {
+		c.usage(model, input, output)
+	}
 }
