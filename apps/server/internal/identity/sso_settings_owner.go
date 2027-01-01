@@ -297,6 +297,9 @@ func (s *server) changeSSOSettings(ctx context.Context, change ssoChange) (gen.S
 	now := s.deps.Clock()
 	var answer gen.SsoSettings
 	written := false
+	// Turning SCIM on or off changes who can sign in: everyone the directory
+	// deactivated. The second sample runs after the eviction below.
+	defer s.access.seatsAround(ctx)()
 	err = db.WithTx(ctx, s.deps.Pool, pgx.TxOptions{}, func(tx pgx.Tx) error {
 		q := store.New(tx)
 		if err := q.EnsureSsoSettings(ctx, now); err != nil {

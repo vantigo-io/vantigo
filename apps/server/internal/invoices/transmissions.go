@@ -333,19 +333,31 @@ func (s *server) GetInvoicesByIdTransmissionsByTransmissionIdUbl(ctx context.Con
 	}, nil
 }
 
-// resolveTransmission is a person's verdict in one transaction: the row, and
+// resolveTransmission is a person's verdict in one transaction: the row, its
+// count as sent when this is what settles that, and
 // for an eFaktura its event and its AvtaleGiro claim — one the bank never
 // accepted is cancelled, whatever the outcome, since whether the bank holds
 // it cannot be told; a debit that comes after all is queued for a person.
 func (s *server) resolveTransmission(ctx context.Context, t store.InvoicesTransmission, params store.ResolveTransmissionParams) (int64, error) {
-	if t.Channel != channelEfaktura {
-		return store.New(s.deps.Pool).ResolveTransmission(ctx, params)
-	}
 	var n int64
 	err := s.withLockedTx(ctx, func(ctx context.Context, tx pgx.Tx, txq *store.Queries) error {
 		var err error
 		if n, err = txq.ResolveTransmission(ctx, params); err != nil || n == 0 {
 			return err
+		}
+		// A person's word that it arrived counts one no answer ever proved
+		// sent (usage.go). The update left the reference as it was.
+		row, err := txq.GetTransmission(ctx, t.ID)
+		if err != nil {
+			return err
+		}
+		if row.ProviderRef == nil && row.Status == "delivered" {
+			if err := countTransmission(ctx, tx, t.Channel, params.Now); err != nil {
+				return err
+			}
+		}
+		if t.Channel != channelEfaktura {
+			return nil
 		}
 		if err := publishTransmissionChanged(ctx, tx, t, params.Outcome, params.Now); err != nil {
 			return err

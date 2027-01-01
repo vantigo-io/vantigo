@@ -292,6 +292,88 @@ func TestRead_Final(t *testing.T) {
 	}
 }
 
+// KR32: however long the workers were down, a day is not final while one of
+// its events waits to be counted. A delivery that is dead, or that waits
+// behind a dead one, holds no day open; nor does an event no metric counts.
+func TestRead_ADayWithAWaitingEventIsNotFinal(t *testing.T) {
+	t.Parallel()
+	pool, c, m := setup(t)
+	ctx := context.Background()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	publish := func(ev contracts.Event) {
+		t.Helper()
+		if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { return events.Publish(ctx, tx, "test", ev, start) }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := m.Seats(ctx, 1); err != nil {
+		t.Fatal(err)
+	}
+	m.Active(ctx, uuid.New())
+	c.set(start.AddDate(0, 0, 1))
+	if err := m.Seats(ctx, 1); err != nil {
+		t.Fatal(err)
+	}
+	late := start.AddDate(0, 0, 10)
+	c.set(late)
+	wantFinal := func(what string, want bool) {
+		t.Helper()
+		got, err := usage.Read(ctx, pool, start, late, late)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got) < 3 {
+			t.Fatalf("%s: %+v", what, got)
+		}
+		for _, ctr := range got {
+			// The next day has nothing waiting whatever the 20th has.
+			if first := ctr.Day.Day() == 20; ctr.Final != (want || !first) {
+				t.Errorf("%s: %+v, want the 20th final %v", what, ctr, want)
+			}
+		}
+	}
+	wantFinal("nothing waits", true)
+	publish(contracts.PurchaseOrderClosed{OrderID: 1})
+	wantFinal("an event no metric counts", true)
+	publish(contracts.SalesOrderConfirmed{OrderID: 1})
+	wantFinal("an event not fanned out", false)
+
+	// Fanned out and failing: still to be counted.
+	h := usage.EventHandler()
+	handle := h.Handle
+	h.Handle = func(context.Context, pgx.Tx, events.Delivered) error { return errors.New("down") }
+	if err := events.NewDispatcher(pool, []events.Handler{h}, nil, c.now).RunOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	wantFinal("a delivery that failed and is tried again", false)
+	exec(`UPDATE platform.event_deliveries SET state = 'dead'`)
+	wantFinal("a dead delivery", true)
+	publish(contracts.SalesOrderConfirmed{OrderID: 1})
+	h.Handle = handle
+	d := events.NewDispatcher(pool, []events.Handler{h}, nil, c.now)
+	if err := d.RunOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	wantFinal("a delivery behind a dead one", true)
+
+	// The operator retries the dead one: the day opens, and settles again
+	// with both counted.
+	exec(`UPDATE platform.event_deliveries SET state = 'pending', next_attempt_at = $1 WHERE state = 'dead'`, late)
+	wantFinal("a dead delivery tried again", false)
+	if err := d.RunOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	wantFinal("all counted", true)
+	if got := read(t, pool)["orders.confirmed 2026-11-20"]; got != 2 {
+		t.Errorf("orders.confirmed = %d, want 2", got)
+	}
+}
+
 // The worker samples the seats and deletes what is past 400 days, no sooner.
 func TestWorker_RunOnce(t *testing.T) {
 	t.Parallel()

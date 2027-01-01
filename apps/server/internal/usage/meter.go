@@ -269,12 +269,14 @@ func (c countedSender) Send(ctx context.Context, msg mail.Message) error {
 	return err
 }
 
-// SendOutbound is mail.SendOutbound with every mail it delivers counted as
-// mail.sent: what module.Deps.SMTPSend is in production.
-func (m *Meter) SendOutbound(ctx context.Context, cfg config.MailConfig, out mail.Outbound) error {
-	err := mail.SendOutbound(ctx, cfg, out)
-	if err == nil {
-		m.Add(MailSent, 1)
+// Outbound is send, which is mail.SendOutbound in production, with every mail
+// it delivers counted as mail.sent: what module.Deps.SMTPSend is.
+func (m *Meter) Outbound(send func(context.Context, config.MailConfig, mail.Outbound) error) func(context.Context, config.MailConfig, mail.Outbound) error {
+	return func(ctx context.Context, cfg config.MailConfig, out mail.Outbound) error {
+		err := send(ctx, cfg, out)
+		if err == nil {
+			m.Add(MailSent, 1)
+		}
+		return err
 	}
-	return err
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
@@ -13,9 +14,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/vantigo-io/vantigo/server/internal/config"
 	"github.com/vantigo-io/vantigo/server/internal/contracts"
 	"github.com/vantigo-io/vantigo/server/internal/db"
 	"github.com/vantigo-io/vantigo/server/internal/events"
+	"github.com/vantigo-io/vantigo/server/internal/mail"
 	"github.com/vantigo-io/vantigo/server/internal/testdb"
 )
 
@@ -164,5 +167,47 @@ func TestServe_UsageAsTheRuntimeRole(t *testing.T) {
 				t.Errorf("exit %d", code)
 			}
 		})
+	}
+}
+
+// Both ways the process's own mail leaves it count as mail.sent: the system
+// mailbox's sender and the SMTP path a channel's or Staff's mail takes
+// (Deps.SMTPSend, which a module falls back from uncounted when it is nil).
+// Swaps package variables, so it must not run in parallel.
+func TestModuleDeps_CountsTheMailItSends(t *testing.T) {
+	pool, databaseURL := testdb.Migrated(t)
+	oldSender, oldOutbound := newSender, sendOutbound
+	t.Cleanup(func() { newSender, sendOutbound = oldSender, oldOutbound })
+	system, channel := &mail.Fake{}, 0
+	newSender = func(*config.Config, *slog.Logger) (mail.Sender, error) { return system, nil }
+	sendOutbound = func(context.Context, config.MailConfig, mail.Outbound) error { channel++; return nil }
+
+	deps, _, err := moduleDeps(serveConfig(t, databaseURL, nil), pool, slog.New(slog.DiscardHandler), time.Now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(deps.Limiter.Close)
+	t.Cleanup(deps.Usage.Close)
+	want := func(n int) {
+		t.Helper()
+		deps.Usage.Flush()
+		var got int
+		if err := pool.QueryRow(context.Background(), `SELECT coalesce(sum(value), 0) FROM platform.usage_counters WHERE metric = 'mail.sent'`).Scan(&got); err != nil || got != n {
+			t.Errorf("mail.sent = %d, %v; want %d", got, err, n)
+		}
+	}
+	if err := deps.Mail.Send(context.Background(), mail.Message{To: "kari@example.test"}); err != nil {
+		t.Fatal(err)
+	}
+	want(1)
+	if deps.SMTPSend == nil {
+		t.Fatal("Deps.SMTPSend is nil: mail over SMTP would go out uncounted")
+	}
+	if err := deps.SMTPSend(context.Background(), deps.Config.Mail, mail.Outbound{To: []string{"kari@example.test"}}); err != nil {
+		t.Fatal(err)
+	}
+	want(2)
+	if len(system.Messages()) != 1 || channel != 1 {
+		t.Errorf("sent %d and %d, want one each", len(system.Messages()), channel)
 	}
 }

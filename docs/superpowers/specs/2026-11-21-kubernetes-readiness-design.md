@@ -363,7 +363,11 @@ Where the code settled what this section left open or said otherwise:
 - **`mail.sent` is buffered**, not counted in a transaction: a mail is handed to its provider
   outside every transaction. **`sms.sent` does not exist**: nothing sends SMS.
 - **Invoices sent are one metric per channel**, `invoices.sent.<channel>`, with no total beside
-  them, and eFaktura, which came after this design, is a fourth channel.
+  them, and eFaktura, which came after this design, is a fourth channel. An EHF or eFaktura counts
+  when its provider is known to have accepted it: at the submission, or, when that answer was lost,
+  once an event, a status or a person settles it as having arrived.
+- **A day is final** after the 72 hours *and* once none of its events waits to be counted, so
+  workers that were down cannot add to a day already billed. A dead delivery holds no day open.
 - **`api.requests` is the integrations' requests** (keys and connections, as in the API request
   log), not the browser's; an MCP tool call is one `mcp.requests` and no `api.requests`.
 - **A seat** also excludes a person who has not accepted their first invitation and one the

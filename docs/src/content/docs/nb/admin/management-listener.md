@@ -118,7 +118,7 @@ operatøren som fakturerer for den:
 | `gauges.modules` | Modulene som er på (`MODULES`) |
 | `gauges.databaseBytes` | `pg_database_size` for installasjonens database |
 | `counters` | Én måling på ett UTC-døgn, etter dag og så måling. Hva hver av dem teller, står i [Usage metrics](/en/reference/usage-metrics/) |
-| `final` | Om dagen er gjort opp, 72 timer etter at den var slutt |
+| `final` | Om dagen er gjort opp: det er gått 72 timer siden den var slutt, og ingen hendelse fra den venter på å bli talt |
 
 `?from=` og `?to=` tar datoer, begge medregnet: `?from=2026-11-01&to=2026-11-30`. Uten dem er
 svaret de siste 31 dagene, i dag medregnet; et tidsrom er høyst 400 dager, som er så lenge
@@ -127,8 +127,10 @@ tellerne oppbevares. Et ugyldig eller lengre tidsrom er `400`. Som statusen kan 
 
 **For å fakturere** spør du om en periode, legger sammen dagene som er `final`, og spør igjen
 senere om resten. Alle podene svarer, `server` og `worker` likt, og alle gir samme svar: tellerne
-ligger i databasen. Antallet brukere som kan logge inn, måles av bakgrunnsjobben
-`platform.usage`, så en worker må kjøre.
+ligger i databasen. En worker må kjøre: den måler antallet brukere som kan logge inn, og teller
+hendelsene, og en dag med hendelser som venter, står åpen, `final: false`, til en worker har tatt
+igjen etterslepet. Dager som ikke blir endelige etter 72 timer, betyr at arbeiderne er nede eller
+ligger etter.
 
 **Hva det sier om personer:** hvor mange, aldri hvem. Installasjonen oppbevarer hvilke interne
 bruker-id-er som var aktive på hvilken dag i 400 dager, også etter at en person er slettet

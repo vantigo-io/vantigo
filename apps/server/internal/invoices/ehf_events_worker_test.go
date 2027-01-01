@@ -13,6 +13,7 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/db"
 	"github.com/vantigo-io/vantigo/server/internal/invoices"
 	"github.com/vantigo-io/vantigo/server/internal/invoices/accesspoint/storecovetest"
+	"github.com/vantigo-io/vantigo/server/internal/usage"
 )
 
 // eventsReady is an installation with the test Storecove's real credentials
@@ -94,6 +95,32 @@ func TestEhfEventsWorker_MatchesByReferenceAndByKey(t *testing.T) {
 	if acked := h.storecove.Acked(); len(acked) != 3 || acked[0] != events[0] || acked[2] != events[2] {
 		t.Errorf("acknowledged = %v, want %v", acked, events)
 	}
+}
+
+// An event counts as sent, once, a transmission that never learned its
+// reference, whether it settles as delivered or as failed — the access point
+// had it — and even when it overtakes the submission's own record. One with
+// its reference was counted at the submission. A replay counts nothing.
+func TestEhfEventsWorker_CountsALostReferenceOnce(t *testing.T) {
+	t.Parallel()
+	h, w := eventsReady(t)
+	plantWithRef(t, h, "submitted", "guid-known")
+	lost, queued, failed, unnamed := plantWithRef(t, h, "submitted", ""), plantWithRef(t, h, "queued", ""),
+		plantWithRef(t, h, "unconfirmed", ""), plantWithRef(t, h, "submitted", "")
+	h.Exec(t, `UPDATE invoices.transmissions SET submit_attempted_at = $2 WHERE id = $1`, queued, h.Now())
+	h.WantUsage(t, usage.InvoicesSentEHF, 0)
+	key := func(id int64) string { return txRow(t, h, id).IdempotencyKey.String() }
+	for range 2 {
+		h.storecove.Enqueue(storecovetest.Event{Event: "succeeded", SubmissionGUID: "guid-lost", IdempotencyGUID: key(lost)})
+		h.storecove.Enqueue(storecovetest.Event{Event: "succeeded", SubmissionGUID: "guid-queued", IdempotencyGUID: key(queued)})
+		h.storecove.Enqueue(storecovetest.Event{Event: "failed", SubmissionGUID: "guid-failed", IdempotencyGUID: key(failed)})
+		h.storecove.Enqueue(storecovetest.Event{Event: "failed", IdempotencyGUID: key(unnamed)})
+		runEvents(t, w)
+		h.WantUsage(t, usage.InvoicesSentEHF, 3)
+	}
+	h.storecove.Enqueue(storecovetest.Event{Event: "succeeded", SubmissionGUID: "guid-known"})
+	runEvents(t, w)
+	h.WantUsage(t, usage.InvoicesSentEHF, 3)
 }
 
 // Events apply idempotently and without a row lease: a duplicate, an event

@@ -22,14 +22,14 @@ the names it does not know.
 
 | Metric | Unit | What counts as one | Counted |
 | --- | --- | --- | --- |
-| `seats.max` | people | The day's highest number of seats | Every 15 minutes, and at every change that adds or removes one |
+| `seats.max` | people | The day's highest number of seats | Every 15 minutes, and whenever an account is made, enabled, disabled or deleted, the directory changes one, or single sign-on settings such as SCIM are changed |
 | `users.active` | people | A seat that made at least one request that day in a session of their own | At the person's first request of the day |
 | `ai.requests.<model>` | requests | A request to the AI provider that was answered | In process |
 | `ai.tokens.input.<model>` | tokens | A token the provider reported as read, cached ones included | In process |
 | `ai.tokens.output.<model>` | tokens | A token the provider reported as written | In process |
 | `invoices.sent.email` | documents | An invoice or credit note the mail channel accepted | With the delivery's record |
-| `invoices.sent.ehf` | documents | One the Peppol access point accepted | With the transmission's move to *submitted* |
-| `invoices.sent.efaktura` | documents | One the eFaktura provider accepted | With the transmission's move to *submitted* |
+| `invoices.sent.ehf` | documents | One the Peppol access point is known to have accepted | With the record of its acceptance |
+| `invoices.sent.efaktura` | documents | One the eFaktura provider is known to have accepted | With the record of its acceptance |
 | `invoices.sent.print` | documents | One that *send all* left for printing | With the send job's end |
 | `invoices.issued` | documents | An invoice or credit note issued | From `invoices.document.issued` |
 | `orders.confirmed` | orders | A sales order confirmed | From `orders.sales_order.confirmed` |
@@ -57,6 +57,10 @@ so there is no metric for it.
   counts as the request it is.
 - **The sending channels overlap with `mail.sent`.** An invoice sent by e-mail is one
   `invoices.sent.email` and one `mail.sent`.
+- **An EHF or eFaktura whose answer was lost** counts on the day it is settled, when the
+  provider's event or status shows that it had the document, or a person resolves the transmission
+  as delivered — and not at all when it turns out never to have been accepted. Each transmission
+  counts at most once.
 - **Sending the same invoice twice counts twice.**
 
 ## Days
@@ -64,12 +68,17 @@ so there is no metric for it.
 A day is a UTC day, `YYYY-MM-DD`. A metric nothing was counted under on a day has no row for
 it: read a missing one as zero.
 
-A day is **final** 72 hours after it ends. Until then its counters may still grow: an event
-counts on the day it happened, not the day it was handled, and a handling that fails is retried
-for about 39 hours. Bill by adding up final days, and a read repeated, a restart or a second
-replica changes nothing. One thing can add to a final day: an operator who
+A day is **final** 72 hours after it ends, once no event of that day still waits to be counted.
+Until then its counters may still grow: an event counts on the day it happened, not the day it was
+handled, and a handling that fails is retried for about 39 hours. When no worker has run, the days
+stay open until one has caught up, however long that takes. Bill by adding up final days, and a
+read repeated, a restart or a second replica changes nothing.
+
+A delivery that is [dead](/en/admin/management-listener/#the-events-outbox) holds no day open, and
+neither do those waiting behind it. So one thing can add to a final day: an operator who
 [retries a dead delivery](/en/admin/management-listener/#retry-one) to the handler
-`platform.usage` more than 72 hours after the event.
+`platform.usage` more than 72 hours after the day ended. The day is then not final until the
+delivery is handled.
 
 ## Exactness
 

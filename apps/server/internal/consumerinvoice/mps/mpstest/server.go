@@ -207,7 +207,8 @@ func (s *Server) RefuseOn(op, code, text string) {
 
 // DropAnswersOn makes every call of op do its work and then lose its answer
 // (a 500 after the fact) until cleared with false: the mandate queue's page
-// is handed out, and the caller never hears it. Only OpMandates heeds it.
+// is handed out, or the shipment taken, and the caller never hears it. Only
+// OpMandates and OpShipment heed it.
 func (s *Server) DropAnswersOn(op string, drop bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -319,6 +320,14 @@ func (s *Server) soap(w http.ResponseWriter, r *http.Request) {
 	case OpLookup:
 		s.lookup(w, env.Body.Inner)
 	case OpShipment:
+		s.mu.Lock()
+		drop := s.dropped[OpShipment]
+		s.mu.Unlock()
+		if drop {
+			s.addShipment(httptest.NewRecorder(), env.Body.Inner)
+			serverFault(w)
+			return
+		}
 		s.addShipment(w, env.Body.Inner)
 	case OpStatus:
 		s.status(w, env.Body.Inner)

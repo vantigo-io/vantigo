@@ -118,7 +118,7 @@ operator who bills for it:
 | `gauges.modules` | The modules that are on (`MODULES`) |
 | `gauges.databaseBytes` | `pg_database_size` of the installation's database |
 | `counters` | One metric on one UTC day, by day and then metric. What each counts is in [Usage metrics](/en/reference/usage-metrics/) |
-| `final` | Whether the day is settled, 72 hours after it ended |
+| `final` | Whether the day is settled: 72 hours have passed since it ended, and no event of it waits to be counted |
 
 `?from=` and `?to=` take dates, both included: `?from=2026-11-01&to=2026-11-30`. Without them
 the answer is the last 31 days, today included; a range is at most 400 days, which is as long
@@ -127,7 +127,9 @@ answer `503` until the process is up.
 
 **To bill**, ask for a period, add up the days that are `final`, and ask again later for the
 rest. Any pod answers, `server` and `worker` alike, and all give the same answer: the counters
-are in the database. The seats are sampled by the `platform.usage` worker, so a worker must run.
+are in the database. A worker must run: it samples the seats and counts the events, and a day
+with events waiting stays open, `final: false`, until one has caught up. Days that do not become
+final after 72 hours mean that the workers are down or behind.
 
 **What it tells about people:** how many, never who. The installation keeps which internal
 user ids were active on which day for 400 days, also after a person is deleted or erased

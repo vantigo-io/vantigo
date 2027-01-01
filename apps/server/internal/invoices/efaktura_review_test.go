@@ -14,6 +14,7 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/invoices/bankfile/bankfiletest"
 	"github.com/vantigo-io/vantigo/server/internal/invoices/kid"
 	"github.com/vantigo-io/vantigo/server/internal/modtest"
+	"github.com/vantigo-io/vantigo/server/internal/usage"
 )
 
 // bothSent is efakturaReady with AvtaleGiro on, the person's mandate synced
@@ -70,6 +71,30 @@ func TestEfaktura_UnconfirmedIsAskedByItsShipmentID(t *testing.T) {
 	if got := claimStatus(t, h, inv.ID); got != "cancelled" {
 		t.Errorf("the claim: %s, want cancelled", got)
 	}
+	h.WantUsage(t, usage.InvoicesSentEfaktura, 0)
+}
+
+// The same, but the network did receive it and only the answer was lost: it
+// counts as sent once its status shows that, and once only.
+func TestEfaktura_AnUnansweredSubmissionThatArrivedCountsOnce(t *testing.T) {
+	t.Parallel()
+	h, inv, w := bothSent(t)
+	h.mps.DropAnswersOn(mpstest.OpShipment, true)
+	runEfakturaCycle(t, w)
+	h.Advance(49 * time.Hour)
+	runEfakturaCycle(t, w)
+	if got := efakturaStatusOf(t, h, inv.ID); got != "unconfirmed" {
+		t.Fatalf("after 48 hours: %s, want unconfirmed", got)
+	}
+	h.WantUsage(t, usage.InvoicesSentEfaktura, 0)
+	for range 2 {
+		h.Advance(25 * time.Hour)
+		runEfakturaCycle(t, w)
+		if got := efakturaStatusOf(t, h, inv.ID); got != "delivered" {
+			t.Fatalf("after the poll by shipment id: %s, want delivered", got)
+		}
+		h.WantUsage(t, usage.InvoicesSentEfaktura, 1)
+	}
 }
 
 // A person resolves an unconfirmed eFaktura through the resolve endpoint;
@@ -97,6 +122,7 @@ func TestEfaktura_APersonResolvesAnUnconfirmedOne(t *testing.T) {
 	if again := issuer(t, h).Do(http.MethodPost, path, map[string]any{"outcome": "failed", "note": "again"}); again.Status != http.StatusConflict {
 		t.Errorf("a second resolve = %d, want 409", again.Status)
 	}
+	h.WantUsage(t, usage.InvoicesSentEfaktura, 0)
 }
 
 // A credit note before the eFaktura was handed over cancels the claim at

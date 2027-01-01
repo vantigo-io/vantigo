@@ -3438,10 +3438,13 @@ blanked with it, as a payment's note is.
 **The usage.** A document sent counts once in the installation's usage, which an operator may
 bill by ([Usage metrics](/en/reference/usage-metrics/)), in the transaction that records the
 hand-over, one metric per channel: `invoices.sent.email` with the `deliveries` row,
-`invoices.sent.ehf` and `invoices.sent.efaktura` when the channel's worker moves the
-transmission from `queued` to `submitted`, and `invoices.sent.print` when [send all](#send-all)
-ends a job `awaiting_print`. A transmission the provider refused, or whose submission was never
-confirmed, is not counted, and a document sent twice counts twice.
+`invoices.sent.ehf` and `invoices.sent.efaktura` when the channel's worker records the
+provider's acceptance with its `provider_ref`, and `invoices.sent.print` when [send all](#send-all)
+ends a job `awaiting_print`. A transmission without a `provider_ref` — its answer was lost, or
+was a 422 on a retry — counts nothing until it settles on a proof that the provider had it: the
+provider's event or status, or a person resolving it as delivered. One that settles without proof,
+refused or resolved as failed, is never counted. Each transmission counts at most once, and a
+document sent twice counts twice.
 
 ### Send all
 

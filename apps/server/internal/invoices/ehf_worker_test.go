@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"fmt"
 	"github.com/vantigo-io/vantigo/server/internal/contracts"
 	"github.com/vantigo-io/vantigo/server/internal/invoices"
 	"github.com/vantigo-io/vantigo/server/internal/invoices/accesspoint/storecovetest"
@@ -21,6 +22,7 @@ import (
 	"github.com/vantigo-io/vantigo/server/internal/module"
 	"github.com/vantigo-io/vantigo/server/internal/peppol"
 	"github.com/vantigo-io/vantigo/server/internal/usage"
+	"net/http"
 )
 
 // ehfWorking is an installation ready to send as EHF whose stored
@@ -391,7 +393,63 @@ func TestEhfWorker_TheUnprocessableRule(t *testing.T) {
 	if n := len(h.storecove.Submissions()); n != 1 {
 		t.Errorf("submissions = %d, want 1", n)
 	}
-	// The refused one and the one that moved under the claim count nothing.
+	// Nobody knows yet whether the access point has it: nothing counts.
+	h.WantUsage(t, usage.InvoicesSentEHF, 0)
+}
+
+// A submission that was never accepted is not counted as sent: the first
+// attempt a 503, the retry a real 422, no event in the seven days, and a
+// person who finds it never arrived. The corrected resend counts, once.
+func TestEhfWorker_ANeverAcceptedSubmissionIsNotCounted(t *testing.T) {
+	t.Parallel()
+	h, _ := ehfWorking(t)
+	inv, tid := queuedEhf(t, h)
+	w := invoices.NewEhfWorker(h.Deps())
+	h.storecove.Fail(storecovetest.ServerError)
+	processOne(t, w)
+	h.storecove.Fail(storecovetest.Unprocessable)
+	h.Advance(time.Minute)
+	processOne(t, w)
+	if row := txRow(t, h, tid); row.Status != "submitted" || row.ProviderRef != nil {
+		t.Fatalf("after the 422: %s ref %v, want submitted without a reference", row.Status, row.ProviderRef)
+	}
+	h.Advance(7*24*time.Hour + time.Hour)
+	processOne(t, w)
+	if res := resolveAs(t, h, inv, tid, "failed"); res != http.StatusOK {
+		t.Fatalf("resolve = %d", res)
+	}
+	h.WantUsage(t, usage.InvoicesSentEHF, 0)
+
+	h.storecove.Fail(storecovetest.Normal)
+	sentAsEhf(t, h, inv)
+	processOne(t, w)
+	h.WantUsage(t, usage.InvoicesSentEHF, 1)
+}
+
+// resolveAs is a person's verdict on an unconfirmed transmission.
+func resolveAs(t *testing.T, h *harness, invoiceID, transmissionID int64, outcome string) int {
+	t.Helper()
+	return issuer(t, h).Do(http.MethodPost, fmt.Sprintf("%s/%d/transmissions/%d/resolve", invoicesPath, invoiceID, transmissionID),
+		map[string]any{"outcome": outcome, "note": "The provider's support answered"}).Status
+}
+
+// An accepted submission whose reference was lost counts once, when it is
+// settled: by a person's word that it was delivered, and not again by an
+// event after it. One with its reference counted at the submission, and its
+// resolving counts nothing more.
+func TestEhfWorker_APersonsWordCountsALostReference(t *testing.T) {
+	t.Parallel()
+	h, events := eventsReady(t)
+	lost, known := plantWithRef(t, h, "unconfirmed", ""), plantWithRef(t, h, "unconfirmed", "guid-known")
+	for _, id := range []int64{lost, known} {
+		if res := resolveAs(t, h, txRow(t, h, id).InvoiceID, id, "delivered"); res != http.StatusOK {
+			t.Fatalf("resolve = %d", res)
+		}
+		h.WantUsage(t, usage.InvoicesSentEHF, 1)
+	}
+	plantWithRef(t, h, "submitted", "guid-other") // so that the worker drains
+	h.storecove.Enqueue(storecovetest.Event{Event: "succeeded", SubmissionGUID: "guid-late", IdempotencyGUID: txRow(t, h, lost).IdempotencyKey.String()})
+	runEvents(t, events)
 	h.WantUsage(t, usage.InvoicesSentEHF, 1)
 }
 

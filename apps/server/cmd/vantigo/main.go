@@ -116,6 +116,13 @@ var listenManagement = func(port int) (net.Listener, error) {
 	return net.Listen("tcp", fmt.Sprintf(":%d", port))
 }
 
+// newSender and sendOutbound are how the process's mail leaves it. Variables so
+// a test can see that moduleDeps counts both, with no mail server.
+var (
+	newSender    = mail.New
+	sendOutbound = mail.SendOutbound
+)
+
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
 // parseArgs reads nothing but its arguments, which is what makes the
@@ -374,7 +381,7 @@ func runWorkers(m mode, cfg *config.Config) bool {
 // limiter's windows follow it too: serve passes the database-anchored clock
 // (Kubernetes readiness design KR7), the seed and the tests time.Now.
 func moduleDeps(cfg *config.Config, pool *pgxpool.Pool, logger *slog.Logger, clock func() time.Time) (module.Deps, *identity.Access, error) {
-	sender, err := mail.New(cfg, logger)
+	sender, err := newSender(cfg, logger)
 	if err != nil {
 		return module.Deps{}, nil, err
 	}
@@ -394,7 +401,7 @@ func moduleDeps(cfg *config.Config, pool *pgxpool.Pool, logger *slog.Logger, clo
 	}
 	// Every mail the system mailbox or an SMTP channel delivers is counted;
 	// the log driver delivers none.
-	deps.SMTPSend = deps.Usage.SendOutbound
+	deps.SMTPSend = deps.Usage.Outbound(sendOutbound)
 	if cfg.Mail.Driver != "log" {
 		deps.Mail = deps.Usage.Sender(sender)
 	}
