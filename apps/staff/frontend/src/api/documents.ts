@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { apiFetch } from "@vantigo/frontend-api-client";
 import { appUrl } from "@vantigo/frontend-shell";
 import type { components } from "../api-schema";
 import { json, refusalOf, request, STAFF_QUERY_KEY } from "./request";
@@ -114,7 +115,7 @@ export const fileNameFrom = (disposition: string | null, fallback: string): stri
  * cookie.
  */
 export const downloadFile = async (path: string, fallback: string): Promise<FileDownload> => {
-  const response = await fetch(appUrl(path), { credentials: "include" });
+  const response = await apiFetch(appUrl(path), { credentials: "include" });
   if (response.ok)
     return {
       blob: await response.blob(),

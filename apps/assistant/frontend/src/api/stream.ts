@@ -1,3 +1,4 @@
+import { apiFetch } from "@vantigo/frontend-api-client";
 import { appUrl } from "@vantigo/frontend-shell";
 import type { AssistantMessage, AssistantMessageContext, AssistantPendingAction } from "./types";
 
@@ -89,7 +90,7 @@ export interface SendMessageBody {
  * listening, not the run: the server finishes it either way.
  */
 async function* readStream(path: string, body: unknown, signal?: AbortSignal): AsyncGenerator<StreamEvent, void, void> {
-  const response = await fetch(appUrl(path), {
+  const response = await apiFetch(appUrl(path), {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
     credentials: "include",

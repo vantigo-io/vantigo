@@ -1,3 +1,4 @@
+import { apiFetch } from "@vantigo/frontend-api-client";
 import { appUrl } from "@vantigo/frontend-shell";
 import { type CustomersQueryParams, customersSearchParams } from "./customers";
 import { ApiValidationError, handleUnauthorized, readJson } from "./request";
@@ -43,7 +44,7 @@ const fileNameFrom = (disposition: string | null, fallback: string): string => {
  * the personal-data export, which is JSON.
  */
 export const downloadFile = async (path: string, fallback: string): Promise<CsvDownload> => {
-  const response = await fetch(appUrl(path), { credentials: "include" });
+  const response = await apiFetch(appUrl(path), { credentials: "include" });
   if (response.ok) {
     return {
       blob: await response.blob(),

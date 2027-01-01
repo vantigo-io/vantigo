@@ -1,4 +1,5 @@
 import { queryOptions, useQueryClient } from "@tanstack/react-query";
+import { apiFetch } from "@vantigo/frontend-api-client";
 import { appUrl, useLiveTopic } from "@vantigo/frontend-shell";
 import type { components } from "../api-schema";
 import { downloadCsvFrom } from "./reports";
@@ -62,7 +63,7 @@ export const uploadCheckPhoto = async (workOrderId: number, file: File): Promise
   const body = new FormData();
   body.append("file", file);
   const token = currentStationToken();
-  const response = await fetch(appUrl(`/api/v1/manufacturing/work-orders/${workOrderId}/photos`), {
+  const response = await apiFetch(appUrl(`/api/v1/manufacturing/work-orders/${workOrderId}/photos`), {
     ...stationInit({ method: "POST", body }),
     credentials: "include",
   });

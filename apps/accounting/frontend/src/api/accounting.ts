@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { apiFetch } from "@vantigo/frontend-api-client";
 import { appUrl } from "@vantigo/frontend-shell";
 import type { components } from "../api-schema";
 import { ACCOUNTING_QUERY_KEY, handleUnauthorized, json, queryString, refusalOf, request, send } from "./request";
@@ -225,7 +226,7 @@ export const reverseVoucher = (id: number, body: { date: string; reason: string 
 export const uploadAttachment = async (voucherId: number, file: File): Promise<AccountingAttachment> => {
   const form = new FormData();
   form.append("file", file);
-  const response = await fetch(appUrl(`${BASE}/vouchers/${voucherId}/attachments`), {
+  const response = await apiFetch(appUrl(`${BASE}/vouchers/${voucherId}/attachments`), {
     method: "POST",
     body: form,
     credentials: "include",
@@ -459,7 +460,7 @@ export const removeSupplierPayment = (id: number, paymentId: number) =>
 export const uploadSupplierInvoiceFile = async (id: number, file: File): Promise<AccountingAttachment> => {
   const form = new FormData();
   form.append("file", file);
-  const response = await fetch(appUrl(`${BASE}/supplier-invoices/${id}/files`), {
+  const response = await apiFetch(appUrl(`${BASE}/supplier-invoices/${id}/files`), {
     method: "POST",
     body: form,
     credentials: "include",
@@ -588,7 +589,11 @@ export const saftImportQueryOptions = (id: number) =>
 export const uploadSaftImport = async (file: File): Promise<AccountingSaftImport> => {
   const form = new FormData();
   form.append("file", file);
-  const response = await fetch(appUrl(`${BASE}/saft-imports`), { method: "POST", body: form, credentials: "include" });
+  const response = await apiFetch(appUrl(`${BASE}/saft-imports`), {
+    method: "POST",
+    body: form,
+    credentials: "include",
+  });
   if (response.status === 401) await handleUnauthorized();
   if (response.ok) return (await response.json()) as AccountingSaftImport;
   throw await refusalOf(response);
@@ -711,7 +716,7 @@ export const putCsvMapping = (id: number, body: AccountingBankCsvMapping) =>
 
 /** A multipart write — a statement file, and a mapping beside it — sent past the shared client. */
 const sendForm = async <T>(url: string, form: FormData): Promise<T> => {
-  const response = await fetch(appUrl(url), { method: "POST", body: form, credentials: "include" });
+  const response = await apiFetch(appUrl(url), { method: "POST", body: form, credentials: "include" });
   if (response.status === 401) await handleUnauthorized();
   if (response.ok) return (await response.json()) as T;
   throw await refusalOf(response);

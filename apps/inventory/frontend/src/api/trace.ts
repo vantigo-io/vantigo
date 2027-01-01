@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { apiFetch } from "@vantigo/frontend-api-client";
 import { appUrl } from "@vantigo/frontend-shell";
 import type { components } from "../api-schema";
 import { handleUnauthorized, INVENTORY_QUERY_KEY, json, queryString, refusalOf, send } from "./request";
@@ -43,7 +44,7 @@ export const traceQueryOptions = (params: TraceParams) =>
 
 /** The trace as CSV or PDF (M91), with the same parameters. */
 export const exportTrace = async (params: TraceParams, format: "csv" | "pdf"): Promise<Blob> => {
-  const response = await fetch(appUrl(`/api/v1/inventory/trace.${format}${traceQuery(params)}`), {
+  const response = await apiFetch(appUrl(`/api/v1/inventory/trace.${format}${traceQuery(params)}`), {
     credentials: "include",
   });
   if (response.status === 401) await handleUnauthorized();

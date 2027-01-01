@@ -1,4 +1,5 @@
 import { MantineProvider, type MantineProviderProps, useComputedColorScheme } from "@mantine/core";
+import { apiFetch } from "@vantigo/frontend-api-client";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { appConfig, appUrl } from "../app-config";
 import { vantigoLogo, vantigoLogoDark } from "../logo";
@@ -162,7 +163,7 @@ export interface BrandProviderProps {
 }
 
 async function fetchPayload(path: string): Promise<{ status: number; payload: BrandPayload | null }> {
-  const res = await fetch(appUrl(path), { headers: { Accept: "application/json" }, credentials: "same-origin" });
+  const res = await apiFetch(appUrl(path), { headers: { Accept: "application/json" }, credentials: "same-origin" });
   if (!res.ok) return { status: res.status, payload: null };
   return { status: res.status, payload: parsePayload(await res.json()) };
 }

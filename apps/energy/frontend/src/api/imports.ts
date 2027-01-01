@@ -1,4 +1,5 @@
 import { queryOptions, useQueryClient } from "@tanstack/react-query";
+import { apiFetch } from "@vantigo/frontend-api-client";
 import { appUrl, useLiveTopic } from "@vantigo/frontend-shell";
 import type { PaginationMetadata } from "./energy";
 import { readJson, request } from "./request";
@@ -270,7 +271,7 @@ export interface FileDownload {
  */
 export const downloadFailedRows = async (id: number): Promise<FileDownload> => {
   const fallback = `energy-import-${id}-failed-rows.csv`;
-  const response = await fetch(appUrl(`/api/v1/energy/imports/${id}/failed-rows`), { credentials: "include" });
+  const response = await apiFetch(appUrl(`/api/v1/energy/imports/${id}/failed-rows`), { credentials: "include" });
   if (response.ok) {
     const disposition = /filename="?([^";]+)"?/i.exec(response.headers.get("Content-Disposition") ?? "");
     return { blob: await response.blob(), fileName: disposition ? disposition[1] : fallback };

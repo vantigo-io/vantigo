@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { apiFetch, traceRequest } from "@vantigo/frontend-api-client";
 import { appUrl } from "@vantigo/frontend-shell";
 import type { components } from "../api-schema";
 import type { KnowledgeRootSection } from "./articles";
@@ -38,15 +39,22 @@ export const uploadFile = (
 ): Promise<KnowledgeFile> =>
   new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", appUrl(`${base}/articles/${articleId}/files`));
+    const url = appUrl(`${base}/articles/${articleId}/files`);
+    const trace = traceRequest("POST", url);
+    xhr.open("POST", url);
+    if (trace.traceparent) xhr.setRequestHeader("traceparent", trace.traceparent);
     xhr.withCredentials = true;
     xhr.responseType = "text";
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable && event.total > 0) onProgress?.(event.loaded / event.total);
     };
-    xhr.onerror = () => reject(new Error(""));
+    xhr.onerror = () => {
+      trace.settled(0);
+      reject(new Error(""));
+    };
     xhr.onabort = () => reject(new DOMException("aborted", "AbortError"));
     xhr.onload = async () => {
+      trace.settled(xhr.status);
       if (xhr.status === 401) await handleUnauthorized();
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve(JSON.parse(xhr.responseText) as KnowledgeFile);
@@ -159,7 +167,7 @@ const filenameOf = (response: Response, fallback: string) => {
  */
 export const exportArticle = async (id: string, { subtree, title }: { subtree: boolean; title: string }) => {
   const query = subtree ? `?${new URLSearchParams({ subtree: "true" })}` : "";
-  const response = await fetch(appUrl(`${base}/articles/${id}/export${query}`), { credentials: "include" });
+  const response = await apiFetch(appUrl(`${base}/articles/${id}/export${query}`), { credentials: "include" });
   if (response.status === 401) await handleUnauthorized();
   if (!response.ok) throw await refusalOf(response);
   const isZip = (response.headers.get("Content-Type") ?? "").includes("zip");
