@@ -896,9 +896,9 @@ public address and the Content-Security-Policy no exception.
   module, or `host`), `route` (the page's route, `/customers/$customerId`), `release` (the
   version the page was loaded from, which an open tab keeps through an upgrade), `browser`
   (its family only) and, for a signed-in person, `user_id`. An error adds `error_type`,
-  `error_message` and `stack`, and is logged at `ERROR`. Each line of the stack names the
-  file, line and column in Vantigo's source (`at f (apps/customers/frontend/src/…:42:13)`),
-  while the function's name is the minified one. A failed request adds `method`, `api_route`, `status` (`0` for no answer),
+  `error_message` and `stack`, and is logged at `ERROR`. Each of the stack's first
+  50 lines names the file, line and column in Vantigo's source where it is known
+  (`at f (apps/customers/frontend/src/…:42:13)`), while the function's name is the minified one. A failed request adds `method`, `api_route`, `status` (`0` for no answer),
   `browser_trace_id` and `browser_span_id`, and is logged at `WARN`.
 - **What is left out:** a report has no field for the page's address, its query string, a
   form, or a request's or an answer's content, and a request's path is recorded as its route.

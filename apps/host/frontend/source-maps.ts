@@ -121,7 +121,8 @@ export const packSourceMap = (map: SourceMap, mapDirectory: string, root: string
 
 /**
  * Takes every source map out of the bundle before it is written and packs it into `directory`, named after its
- * script: `index-BfQ1.js` has `index-BfQ1.js.smap`.
+ * script: `index-BfQ1.js` has `index-BfQ1.js.smap`. A script without a map fails the build: its stacks would stay
+ * minified, and nobody would notice before they were needed.
  */
 export const serverSourceMaps = ({ directory, root }: { directory: string; root: string }): Plugin => ({
   name: "vantigo:server-source-maps",
@@ -133,6 +134,9 @@ export const serverSourceMaps = ({ directory, root }: { directory: string; root:
     handler(options, bundle) {
       rmSync(directory, { recursive: true, force: true });
       mkdirSync(directory, { recursive: true });
+      for (const [name, file] of Object.entries(bundle)) {
+        if (file.type === "chunk" && !bundle[`${name}.map`]) this.error(`${name} has no source map`);
+      }
       for (const [name, file] of Object.entries(bundle)) {
         if (!name.endsWith(".map")) continue;
         delete bundle[name];
