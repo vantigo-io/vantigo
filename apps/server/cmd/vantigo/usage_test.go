@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -100,6 +101,7 @@ func TestServe_UsageAsTheRuntimeRole(t *testing.T) {
 		"DATABASE_URL": runtimeURL, "MANAGEMENT_PORT": "9090", "MANAGEMENT_TOKEN": full, "MANAGEMENT_USAGE_TOKEN": usageOnly,
 		"VANTIGO_TENANT_ID": "acme", "MODULES": "customers,products",
 	}
+	orderCounted := regexp.MustCompile(`"metric":"orders\.confirmed","day":"[0-9-]+","value":[1-9]`)
 	for _, m := range []mode{modeWorker, modeServer} {
 		t.Run(commandName(m), func(t *testing.T) {
 			addr := managementAddr(t)
@@ -109,7 +111,8 @@ func TestServe_UsageAsTheRuntimeRole(t *testing.T) {
 			eventually(t, 20*time.Second, "the seats and the event are counted", func() bool {
 				var code int
 				code, text = get(t, mgmt+"/management/usage", usageOnly)
-				return code == http.StatusOK && strings.Contains(text, `"seats.max"`) && strings.Contains(text, `"orders.confirmed"`)
+				// Until the worker has counted the event, orders.confirmed is answered as 0.
+				return code == http.StatusOK && strings.Contains(text, `"seats.max"`) && orderCounted.MatchString(text)
 			})
 			var got struct {
 				Tenant  string `json:"tenant"`
