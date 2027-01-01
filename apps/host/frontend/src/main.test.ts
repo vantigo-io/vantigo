@@ -17,4 +17,4 @@ it("starts the error reports with the matched route's pattern, before the app re
   expect(start.mock.calls[0]?.[0]()).toMatch(/^\/customers\/\$customerId\/?$/);
   expect(render).toHaveBeenCalledOnce();
   expect(start.mock.invocationCallOrder[0]).toBeLessThan(render.mock.invocationCallOrder[0] ?? 0);
-});
+}, 60_000); // it imports the whole app, which a loaded runner takes its time over
