@@ -25,6 +25,7 @@ sources:
   - apps/server/internal/db/migrations/00205_invoices_send_jobs.sql
   - apps/server/internal/consumerinvoice
   - apps/server/internal/db/migrations/00208_invoices_buyer_vat_registered.sql
+  - apps/server/internal/db/migrations/00223_invoices_received_documents.sql
   - apps/server/internal/docmath
 ---
 The Invoices module issues the sales document of Norwegian bookkeeping: a draft
@@ -174,6 +175,7 @@ registration in the day's CSV — it is told in the business time zone too.
 | `invoices.erased_customers` | The customers this module has anonymised, by id, with when: the marker a send and the delivery, payment and transmission triggers read. Never removed. |
 | `invoices.access_point_credentials` | One row (`id = 1`): the access point provider (`storecove`), its settings that are not secret (`settings_json`), the API key sealed by the secrets box, `rejected_at` once the provider refused the key, and `updated_at`. Kept off the settings row every issue reads `FOR SHARE`. |
 | `invoices.transmissions` | One EHF transmission of an issued document: the provider, the idempotency key, the sender's and receiver's Peppol ids, the document type and process, the submitted UBL's object key and SHA-256 and the PDF's SHA-256, the status (`queued`, `submitted`, `delivered`, `failed`, `unconfirmed`, `cancelled`), the provider's reference, the evidence's key and SHA-256, the attempt counters and the next attempt, the crash marker `submit_attempted_at`, the worker's lease, the last error, the receiver lookup it was queued under, the timestamps of each state, and the resolution of an `unconfirmed` row — a person's, with who and a required note, or the worker's own when the provider answers at last, with a note and no user (`ck_transmissions_resolution`). Every completion of a worker's claim names the status the claim saw, so a row the events worker moved meanwhile is left alone, never refused. Never deleted; only its state columns change, a failed or cancelled row not at all, and a delivered row only its lease, cadence and — once — its evidence. A trigger refuses one under a draft (`invoices: a transmission needs an issued document`) or for an anonymised customer (`invoices: the customer is anonymised`); `ux_transmissions_active` allows one queued, submitted, delivered or unconfirmed transmission per document. |
+| `invoices.received_documents` | Events of the access point's queue that are not about a submission, kept because acknowledging one deletes it at the provider ([Workers](#workers)): the provider, the queue entry's id, `kind` (`received`, the notice of a received document, or `other`, an event the adapter does not recognise), `provider_ref` — the document the notice names, NULL when it names none — the legal entity the installation was set up with when it read the event, when, and `raw_notice`, the provider's answer byte for byte. Unique by provider and entry, and by provider and document. Nothing reads the rows yet but the count on `GET /meta`. |
 | `invoices.collection_rates` | The statutory rates as dated rows ([Collection rates](#collection-rates)): the kind (`late_interest_percent`, `b2b_compensation_nok`, `inkassosats`), `valid_from` (1 January or 1 July for the two half-yearly kinds), the value, the regulation `source_ref`, who added it (NULL for a release's seed) and when, and `release_value` with `release_source_ref` — what a later release seeded over a user's row, both or neither. One row per kind and day. Append-only: a trigger refuses every change but the release's value set once, and the deletion of a seeded row. |
 | `invoices.reminder_settings` | One row (`id = 1`): [the reminder settings](#the-reminder-settings), the 2026 regime's day `inkassolov_2026_from`, the review `regime_reviewed_through` with who moved it and when, and the row's revision, who changed it and when. Never deleted. |
 | `invoices.customer_reminder_policies` | One row per customer with [a reminder policy](#a-customers-reminder-policy) other than the default — keyed by the opaque `customer_id`, the mode (`normal`, `no_charges`, `none`), the note and who set it when. No row is `normal`. |
@@ -3821,6 +3823,22 @@ other failure to apply it — a lost connection, a lock timeout — and a read o
 acknowledgement that fails end the cycle unacknowledged, and the next one reads the same
 event again.
 
+**An event that is not about a submission is stored before it is acknowledged**,
+since the acknowledgement deletes it at the provider. The adapter calls an event
+`received` when its type is `received_document`, whose `document_guid` becomes
+`provider_ref`, and `other` when it is any other type or does not decode. Both names are
+from Storecove's public API document (2.0.1) and have not been confirmed against an
+account, so the provider's answer is kept whole in `invoices.received_documents` in every
+case. The row is committed first. A repeat — the same queue entry, or another notice of a
+document already noted — adds no row and is acknowledged. A failed insert, **whatever its
+SQLSTATE**, ends the cycle with the event unacknowledged; there is no dead letter here. So
+that no event can be one the table refuses, `raw_notice` is `bytea` with no limit of its own
+(the adapter reads at most 20 MiB), and an entry id or a document reference longer than 200
+bytes or holding a NUL is stored as `sha256:` and its hash. A cycle that kept anything logs
+one warning with the count and nothing of the content. The rows are not processed: Vantigo
+does not receive e-invoices yet, and the queue is still read only while a row of our own
+awaits an event.
+
 ## Sending as eFaktura
 
 Phase 6 delivery D
@@ -6573,6 +6591,13 @@ payments. Bank files, letters and their PDFs are kept five years after the end o
 financial year, as the invoice PDFs; the module deletes no object, and an anonymisation
 blanks addresses and notes in them, never a row.
 
+**The notices of received documents** (`invoices.received_documents`) are kept, and nothing
+deletes them: a notice may be the only trace here of a supplier's invoice. The raw notice
+may hold personal data — a sender that is a sole proprietor, say — so it is never logged and
+no endpoint answers it. It names no customer, as a bank line names none, so neither a
+person's export nor an anonymisation reaches it. It is part of the database and its backups;
+an operator who must erase a person's data from one does it in the database.
+
 **A timesheet is kept with its document** for the same five years: an issued
 invoice's rows are part of the sales document its PDF printed, which art. 17(3)(b)
 exempts from erasure, and nothing identity does to a user — renaming, disabling or
@@ -7071,7 +7096,9 @@ send), an access-point credentials row stored and the seller's Peppol id set, al
 ([configuration](/en/admin/authentication/#transport-storage-and-modules)) —
 `capabilities.canSendEhf`, `invoices:issue` and `ehfAvailable`, and
 `accessPointCredentialsRejected`, whether the provider refused the stored key. A refused
-key is reported beside `ehfAvailable`, never folded into it. Meta asks the Peppol network
+key is reported beside `ehfAvailable`, never folded into it. `receivedDocumentNotices` is
+how many events are kept in `invoices.received_documents` ([Workers](#workers)), a count and
+nothing of them, for every caller of meta. Meta asks the Peppol network
 nothing; the receiver is re-checked when a document is sent.
 
 **Invoicing work adds no permission** (design D10). The view and the wizard are

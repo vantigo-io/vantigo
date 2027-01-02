@@ -2,6 +2,8 @@ package invoices
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -25,7 +27,10 @@ import (
 // never learned the reference — idempotently and without a row lease: the
 // UPDATE only moves a row that is still queued, submitted or unconfirmed, so
 // an event for a row the probe already delivered, a duplicate, or an event
-// for no row of ours changes nothing. Every event read is acknowledged, which
+// for no row of ours changes nothing. An event that is not about a submission
+// — the notice of a received document, or one the adapter does not recognise
+// — is stored before it is acknowledged (incoming EHF design E1). Every event
+// read is acknowledged once dealt with, which
 // is why an installation must have the provider account to itself (reading
 // 17): a shared account would lose another system's events.
 
@@ -112,13 +117,21 @@ func (w *EhfEventsWorker) RunCycle(ctx context.Context) (bool, error) {
 		if !awaiting {
 			return nil
 		}
-		ap, err := w.srv.accessPointOn(ctx, conn)
+		ap, legalEntityID, err := w.srv.accessPointAndEntityOn(ctx, conn)
 		if err != nil {
 			w.logger().ErrorContext(ctx, "invoices: the access point cannot be opened; the event queue is not drained",
 				"worker", ehfEventsWorkerName, "error", err.Error())
 			w.flagRejected(ctx, conn)
 			return nil
 		}
+		var kept int64
+		defer func() {
+			if kept > 0 {
+				// The count and nothing else: a notice may hold personal data.
+				w.logger().WarnContext(ctx, "invoices: the access point's queue held events that are not about a document sent from here; they are kept in invoices.received_documents, and Vantigo does not process them",
+					"worker", ehfEventsWorkerName, "count", kept)
+			}
+		}()
 		for range ehfEventsPerCycle {
 			if ctx.Err() != nil {
 				return nil
@@ -139,7 +152,15 @@ func (w *EhfEventsWorker) RunCycle(ctx context.Context) (bool, error) {
 			if !ok {
 				return nil
 			}
-			if err := w.apply(ctx, conn, event); err != nil {
+			if event.Kind != accesspoint.EventSubmission {
+				n, err := w.keep(ctx, conn, event, legalEntityID)
+				if err != nil {
+					// Never acknowledged, whatever the failure: the event is
+					// the only copy, and is read again next cycle.
+					return err
+				}
+				kept += n
+			} else if err := w.apply(ctx, conn, event); err != nil {
 				if !isPoisonEvent(err) {
 					// A connection or a context failure: not acknowledged,
 					// and the event is read again next cycle.
@@ -162,6 +183,36 @@ func (w *EhfEventsWorker) RunCycle(ctx context.Context) (bool, error) {
 		}
 		return nil
 	})
+}
+
+// keep stores an event that is not about a submission, answering how many rows
+// that added: none for a repeat. The insert commits before keep returns.
+func (w *EhfEventsWorker) keep(ctx context.Context, conn *pgxpool.Conn, e accesspoint.Event, legalEntityID int64) (int64, error) {
+	var ref *string
+	if e.DocumentRef != "" {
+		ref = ptr(storableRef(e.DocumentRef))
+	}
+	n, err := store.New(conn).KeepReceivedDocument(ctx, store.KeepReceivedDocumentParams{
+		Provider: providerStorecove, EventID: storableRef(e.ID), Kind: string(e.Kind), ProviderRef: ref,
+		LegalEntityID: legalEntityID, ReceivedAt: w.now(), RawNotice: e.Raw,
+	})
+	if err != nil {
+		return 0, fmt.Errorf("invoices: keep an access point event that is not about a submission: %w", err)
+	}
+	return n, nil
+}
+
+// storableRef is a provider's reference as a unique text column can always
+// hold it: itself, or its SHA-256 when it is longer than any reference should
+// be or holds a NUL, which PostgreSQL refuses. Without it such an event could
+// never be stored, and would hold every event behind it. The raw notice keeps
+// the reference as it came.
+func storableRef(ref string) string {
+	if len(ref) <= 200 && !strings.ContainsRune(ref, 0) {
+		return ref
+	}
+	sum := sha256.Sum256([]byte(ref))
+	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
 // apply moves the row an event names, if it is still in flight. An event for

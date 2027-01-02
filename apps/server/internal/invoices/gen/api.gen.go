@@ -3823,6 +3823,9 @@ type InvoicesMetaResponse struct {
 	// PayLinksAvailable Whether issued invoices can carry a Vipps pay link (invoices payments and reminders design D1, D15) — INVOICES_VIPPS_ENABLED is on, PUBLIC_BASE_URL is set, Vipps credentials are stored and not rejected, and the payment settings' payLinksEnabled is on.
 	PayLinksAvailable bool `json:"payLinksAvailable"`
 
+	// ReceivedDocumentNotices How many events of the access point's queue are kept because they are not about a document sent from here — notices of received documents, and events the server does not recognise. Vantigo does not process them yet. The count never falls by itself.
+	ReceivedDocumentNotices int64 `json:"receivedDocumentNotices"`
+
 	// RemindersEnabled Whether reminders are offered at all — the reminder settings' enabled (invoices payments and reminders design D7). Off, every invoice's next action is blocked reminders_disabled and a run is refused.
 	RemindersEnabled bool `json:"remindersEnabled"`
 

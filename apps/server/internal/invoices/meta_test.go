@@ -27,6 +27,7 @@ type metaJSON struct {
 	MailAvailable           bool     `json:"mailAvailable"`
 	EhfAvailable            bool     `json:"ehfAvailable"`
 	AccessPointRejected     bool     `json:"accessPointCredentialsRejected"`
+	ReceivedNotices         *int64   `json:"receivedDocumentNotices"`
 	Today                   string   `json:"today"`
 	VatCodes                []struct {
 		ID              int32   `json:"id"`

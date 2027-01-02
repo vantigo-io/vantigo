@@ -673,6 +673,17 @@ type InvoicesRateFetch struct {
 	LastError     *string
 }
 
+type InvoicesReceivedDocument struct {
+	ID            int64
+	Provider      string
+	EventID       string
+	Kind          string
+	ProviderRef   *string
+	LegalEntityID int64
+	ReceivedAt    time.Time
+	RawNotice     []byte
+}
+
 type InvoicesReminder struct {
 	ID                  int64
 	InvoiceID           int64

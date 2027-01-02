@@ -83,7 +83,9 @@ kontoer gjennom en salgskontakt, ikke et registreringsskjema, og priser dem ette
    kjeden før du ber om produksjon.
 2. Opprett selskapet som en **juridisk enhet** (legal entity) hos Storecove — navn,
    adresse, land NO — og gi den **Peppol-identifikatoren** sin: skjemaet `NO:ORG`
-   (superskjema `iso6523-actorid-upis`) med organisasjonsnummeret.
+   (superskjema `iso6523-actorid-upis`) med organisasjonsnummeret. Dette kan også
+   registrere selskapet som **mottaker** av e-faktura, som Vantigo ikke kan behandle ennå:
+   les [Selskapet kan bli mottaker](#selskapet-kan-bli-mottaker) først.
 3. **Hold de to identifikatorene like.** Storecoves `NO:ORG` med organisasjonsnummeret er
    den samme deltakeren som Vantigos Peppol-ID `0192:<organisasjonsnummer>`. Storecove
    bygger EHF-en den sender, på nytt ut fra den Vantigo overleverer, og avsenderen i
@@ -98,6 +100,58 @@ den leser, sin egen eller ikke, siden den ikke kan la en ligge først i køen. E
 system som leser den samme kontoen, eller en annen Vantigo-installasjon, ville mistet
 hendelsene sine til denne, og denne til det. Gi produksjon, test- og akseptansemiljøet og hver
 testinstallasjon en egen konto.
+
+### Selskapet kan bli mottaker
+
+Storecoves offentlige API-dokument (versjon 2.0.1) sier at en juridisk enhet annonserer
+dokumenttypen `invoice` når ikke noe annet er oppgitt, og beskriver annonseringen som det
+som lar den motta dokumenter. Å gi den juridiske enheten Peppol-identifikatoren **kan**
+derfor registrere selskapet som mottaker. Vi har ikke bekreftet dette mot en
+Storecove-konto. Det betyr noe fordi en leverandør som finner dere registrert, trolig
+sender fakturaene som EHF i stedet for på e-post, og **Vantigo mottar ikke e-faktura
+ennå**: ingen får se en faktura som kommer den veien.
+
+Kontroller det når identifikatoren opprettes, og nå hvis kontoen ble satt opp tidligere:
+
+1. Spør Storecove om den juridiske enheten er registrert for å motta fakturaer, og om det
+   allerede har kommet dokumenter til den.
+2. Spør nettverket: I Vantigo forteller **Sjekk EHF** på en kunde med deres eget
+   organisasjonsnummer om nummeret er registrert
+   ([brukerveiledningen](/nb/user/customers/#fakturering)).
+
+Fram til Vantigo kan motta:
+
+- **Vil dere ikke motta e-faktura ennå**, be Storecove registrere den juridiske enheten
+  bare for sending.
+- **Vil dere det**, eller er dere allerede registrert, må noen hente de mottatte
+  dokumentene hos Storecove, eller dere må motta gjennom en annen leverandør. Spør
+  Storecove hva det betyr for registreringen før dere flytter den.
+
+**Varsler Vantigo finner, blir tatt vare på.** Mens bakgrunnsjobben
+[`invoices-ehf-events`](#hva-bakgrunnsjobbene-gjør) leser Storecoves hendelseskø etter
+utfallet av en faktura dere har sendt, kan den møte andre hendelser. Ifølge Storecoves
+dokument er varselet om en mottatt faktura en av dem (`received_document`). Vantigo lagrer
+hver slik hendelse i databasetabellen `invoices.received_documents` før den fjernes fra
+køen, og gjør ikke noe mer med den. Det er **varselet** som lagres, ikke fakturaen, som må
+hentes hos Storecove. Versjoner før denne fjernet slike hendelser uten å lagre eller logge
+dem, så bare Storecove kan si hva som har kommet tidligere.
+
+Du ser at noe er tatt vare på, på to måter: Loggen har en advarsel med antallet, *the
+access point's queue held events that are not about a document sent from here*, og
+`GET /api/v1/invoices/meta` svarer med summen som `receivedDocumentNotices`. Les dem i
+databasen:
+
+```sql
+SELECT id, kind, provider_ref, received_at, convert_from(raw_notice, 'UTF8')
+FROM invoices.received_documents ORDER BY id;
+```
+
+`kind` er `received` for varselet om et mottatt dokument, med dokumentets ID hos Storecove i
+`provider_ref` når varselet oppgir den, og `other` for en hendelse Vantigo ikke kjenner
+igjen. Antallet null beviser ikke at ingenting har kommet: Køen leses bare mens en faktura
+dere har sendt, venter på utfallet. Et varsel kan navngi avsenderen, som kan være en
+privatperson. Det ligger i databasen og sikkerhetskopiene av den, aldri i loggen, og ingenting
+sletter det ([Retention and personal data](/en/reference/invoices/#retention-and-personal-data)).
 
 ## 2. Lagre påloggingsdataene
 
@@ -176,8 +230,12 @@ følger de fortsatt opp det som allerede er overlevert, men overleverer ikke noe
 Storecoves hendelseskø til den er tom — høyst 500
   hendelser per runde — merker hvert dokument levert (Storecoves `succeeded`:
   mottakeraksesspunktets kvittering) eller feilet (`failed`, `no_action_taken`), også et
-  ubekreftet, og kvitterer for hver hendelse. En hendelse databasen avviser helt,
-  logges som feil og kvitteres likevel, så den ikke kan holde igjen køen bak seg.
+  ubekreftet, og kvitterer for hver hendelse, som dermed fjernes fra køen. En
+  leveringshendelse databasen avviser helt, logges som feil og kvitteres likevel, så den
+  ikke kan holde igjen køen bak seg. En hendelse som ikke gjelder et dokument sendt
+  herfra, lagres først ([Selskapet kan bli mottaker](#selskapet-kan-bli-mottaker)). Går
+  ikke lagringen, kvitteres den ikke: Jobben logger en feil og prøver igjen hvert 30.
+  sekund, og hendelsene bak venter til databasen er i orden.
 
 **Levert** betyr at mottakerens aksesspunkt har kvittert for meldingen — ikke noe
 sterkere: ikke at kundens system har godtatt fakturaen, eller at noen har lest den.
@@ -409,6 +467,7 @@ igjen, stopper arbeideren; eFakturaer i kø venter til den er på.
   **Feilet** med Storecoves årsak.
 - **Hvor lenge Storecove husker en overleveringsnøkkel**, er ikke dokumentert; Vantigo
   gir opp et dokument i kø etter 48 timer for å holde seg godt innenfor et slikt vindu.
-- **Støttes ikke:** å motta e-faktura, Peppol Invoice Response, en annen leverandør,
+- **Støttes ikke:** å motta e-faktura (bare
+  [varslene tas vare på](#selskapet-kan-bli-mottaker)), Peppol Invoice Response, en annen leverandør,
   Storecoves push-webhooks, å kjøre Vantigo som eget aksesspunkt, eFaktura og
   AvtaleGiro, og linjer med mva-kategori K (innen EØS), som sendes på e-post.

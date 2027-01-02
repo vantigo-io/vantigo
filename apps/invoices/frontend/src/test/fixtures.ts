@@ -21,6 +21,7 @@ export const meta = (overrides: Partial<InvoicesMeta> = {}): InvoicesMeta => ({
   mailAvailable: true,
   ehfAvailable: false,
   accessPointCredentialsRejected: false,
+  receivedDocumentNotices: 0,
   efakturaAvailable: false,
   avtalegiroEnabled: false,
   consumerProviderCredentialsRejected: false,

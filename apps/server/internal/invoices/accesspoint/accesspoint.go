@@ -26,8 +26,8 @@ type AccessPoint interface {
 	// NextEvent reads one event from the provider's queue; ok is false on an
 	// empty queue.
 	NextEvent(ctx context.Context) (e Event, ok bool, err error)
-	// AckEvent removes an event from the queue once it is applied or found
-	// irrelevant.
+	// AckEvent removes an event from the queue, for good, once it is applied
+	// or, when it is not about a submission, stored.
 	AckEvent(ctx context.Context, eventID string) error
 	// Evidence answers the provider's receipt and the delivered documents for
 	// a submission the receiving access point accepted, or
@@ -56,6 +56,18 @@ const (
 	StateFailed SubmissionState = "failed"
 )
 
+// EventKind is what an event is about.
+type EventKind string
+
+const (
+	// EventSubmission is the outcome, or progress, of a document we submitted.
+	EventSubmission EventKind = "submission"
+	// EventReceived is the notice of a document received from the network.
+	EventReceived EventKind = "received"
+	// EventOther is anything the adapter does not recognise.
+	EventOther EventKind = "other"
+)
+
 // Submission is one document to hand to the network.
 type Submission struct {
 	// IdempotencyKey makes a retry of the same submission one submission.
@@ -75,6 +87,15 @@ type Submission struct {
 type Event struct {
 	// ID is the queue entry, acknowledged by AckEvent.
 	ID string
+	// Kind is what the event is about. Only a submission event uses the
+	// fields from SubmissionRef to Reason.
+	Kind EventKind
+	// DocumentRef is the provider's name for the received document; empty
+	// when the notice names none, and on every other kind.
+	DocumentRef string
+	// Raw is the provider's answer as it was read, set on every kind but
+	// EventSubmission. It may hold personal data and is never logged.
+	Raw []byte
 	// SubmissionRef and IdempotencyKey name the submission the event is
 	// about; either may be empty (uuid.Nil) when the provider did not say.
 	SubmissionRef  SubmissionRef

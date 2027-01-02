@@ -370,30 +370,37 @@ func (s *server) accessPoint(ctx context.Context) (accesspoint.AccessPoint, erro
 // unreadable key, through db: the events worker passes the connection its
 // advisory lease holds, so its cycle never asks the pool for a second one.
 func (s *server) accessPointOn(ctx context.Context, db store.DBTX) (accesspoint.AccessPoint, error) {
+	ap, _, err := s.accessPointAndEntityOn(ctx, db)
+	return ap, err
+}
+
+// accessPointAndEntityOn is accessPointOn with the legal entity the access
+// point was opened for, from the same read of the credentials.
+func (s *server) accessPointAndEntityOn(ctx context.Context, db store.DBTX) (accesspoint.AccessPoint, int64, error) {
 	row, err := store.New(db).GetAccessPointCredentials(ctx)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		return nil, errNoAccessPoint
+		return nil, 0, errNoAccessPoint
 	case err != nil:
-		return nil, fmt.Errorf("invoices: read the access point credentials: %w", err)
+		return nil, 0, fmt.Errorf("invoices: read the access point credentials: %w", err)
 	}
 	settings, err := accessPointSettingsOf(row)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	key, err := s.deps.Secrets.OpenString(accessPointCredentialPurpose, row.SecretCiphertext)
 	if err != nil || key == "" {
 		s.flagUnreadableAccessPointKeyOn(ctx, db)
-		return nil, errAccessPointKeyUnreadable
+		return nil, 0, errAccessPointKeyUnreadable
 	}
 	if row.Provider != providerStorecove {
-		return nil, fmt.Errorf("invoices: unknown access point provider %q", row.Provider)
+		return nil, 0, fmt.Errorf("invoices: unknown access point provider %q", row.Provider)
 	}
 	baseURL := ""
 	if s.deps.Config != nil {
 		baseURL = s.deps.Config.InvoicesStorecoveBaseURL
 	}
-	return notedAccessPoint{accesspoint.NewStorecove(baseURL, key, int(settings.LegalEntityID), s.deps.HTTPTransport, s.deps.Clock)}, nil
+	return notedAccessPoint{accesspoint.NewStorecove(baseURL, key, int(settings.LegalEntityID), s.deps.HTTPTransport, s.deps.Clock)}, settings.LegalEntityID, nil
 }
 
 // notedAccessPoint reports every call on an access point before making it.

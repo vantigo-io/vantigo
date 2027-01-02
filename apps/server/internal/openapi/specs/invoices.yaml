@@ -95,6 +95,10 @@ components:
                 vippsCredentialsRejected:
                     description: Whether Vipps refused the stored credentials (a 401 or 403) or the server could not open them. Cleared by a new PUT /invoices/settings/vipps and by a verify that succeeds. False without credentials. While true, payLinksAvailable and onSitePaymentsAvailable are false.
                     type: boolean
+                receivedDocumentNotices:
+                    description: How many events of the access point's queue are kept because they are not about a document sent from here — notices of received documents, and events the server does not recognise. Vantigo does not process them yet. The count never falls by itself.
+                    format: int64
+                    type: integer
                 remindersEnabled:
                     description: Whether reminders are offered at all — the reminder settings' enabled (invoices payments and reminders design D7). Off, every invoice's next action is blocked reminders_disabled and a run is refused.
                     type: boolean
@@ -141,6 +145,7 @@ components:
                 - avtalegiroEnabled
                 - consumerProviderCredentialsRejected
                 - accessPointCredentialsRejected
+                - receivedDocumentNotices
                 - today
                 - vatCodes
                 - capabilities
