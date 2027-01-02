@@ -1,6 +1,6 @@
 ---
 title: "Accounting module"
-description: "The company's books: the bank — bank accounts, camt.053 and CSV statements with the duplicate guard, the bank feed through Invoices as a third source and its worker, reconciliation with each suggestion kind in order, every bank rule and its version, undo and the lock's warning; SAF-T Financial — the export by fiscal year and periods, its worker, lease and streaming, the split by period, the element mapping, the journals, the TaxInformation mapping, the file name and the checks; the import as the other way to set up the books — the stream reader and what it refuses, the preview, the chart and its fixes, the roles, the tax codes, the suppliers, the customers matched in Customers, the opening voucher with the VAT owed on the settlement account, and the refusals; VAT — the specification by tax code with its parts, drill-down and reconciliation against the VAT accounts, the terms derived from the settings with their due dates, close with its refusals, every closing kept, the settlement voucher and the lock, reopen, filing and unfiling, the lock held behind no closed term, the VAT accounts kept out of the opening and fixed on a used tax code, the return laid out as Skatteetaten's with each code's lines, the øre cut, kreditnota and tapPåKrav, and the skattemeldingformerverdiavgift XML; purchases — suppliers with the Brønnøysund lookup and a person's retention, supplier invoices from draft to voucher with every tax code's direction, foreign currency, credit notes, Reverse and copy, payments with the currency difference — and expenses that post themselves from Expenses' journal with the VAT inference, the amount in NOK and the supplier_invoice kind; sales that post themselves — the catch-up worker, its event handlers, streams, cursors and leases, what each document and fact posts as with every system rule and its version, the books' start and the opening's seqs, the posting rules, Needs attention and retry; the module and the module it requires; the four permissions; Set up the books and the gate before it; the settings; the default chart with Skatteetaten's grouping codes, the system roles and the standard tax codes with their rates from 2022; accounts and their rules; groupings per year; tax codes and rate periods; vouchers and postings and the rules the database keeps — balance, a voucher has postings, immutability, postings only on the voucher just inserted, the books' start and the lock read under a share lock; the posting engine — numbering, dating, the lock rule, zero lines, open items and idempotence on the source key; manual journals and their VAT lines; reversal; attachments; the lock and its history; the opening balances and Invoices' open invoices; open items and settlements; the reports and their CSV; the refusals and the endpoints."
+description: "The company's books: the bank — bank accounts, camt.053 and CSV statements with the duplicate guard, the bank feed through Invoices as a third source and its worker, reconciliation with each suggestion kind in order, every bank rule and its version, undo and the lock's warning; SAF-T Financial — the export by fiscal year and periods, its worker, lease and streaming, the split by period, the element mapping, the journals, the TaxInformation mapping, the file name and the checks; the import as the other way to set up the books — the stream reader and what it refuses, the preview, the chart and its fixes, the roles, the tax codes, the suppliers, the customers matched in Customers, the opening voucher with the VAT owed on the settlement account, and the refusals; VAT — the specification by tax code with its parts, drill-down and reconciliation against the VAT accounts, the terms derived from the settings with their due dates, close with its refusals, every closing kept, the settlement voucher and the lock, reopen, filing and unfiling, the lock held behind no closed term, the VAT accounts kept out of the opening and fixed on a used tax code, the return laid out as Skatteetaten's with each code's lines, the øre cut, kreditnota and tapPåKrav, and the skattemeldingformerverdiavgift XML; purchases — suppliers with the Brønnøysund lookup and a person's retention, supplier invoices from draft to voucher with every tax code's direction, foreign currency, credit notes, Reverse and copy, payments with the currency difference, and the reader of incoming EHF with its limits — and expenses that post themselves from Expenses' journal with the VAT inference, the amount in NOK and the supplier_invoice kind; sales that post themselves — the catch-up worker, its event handlers, streams, cursors and leases, what each document and fact posts as with every system rule and its version, the books' start and the opening's seqs, the posting rules, Needs attention and retry; the module and the module it requires; the four permissions; Set up the books and the gate before it; the settings; the default chart with Skatteetaten's grouping codes, the system roles and the standard tax codes with their rates from 2022; accounts and their rules; groupings per year; tax codes and rate periods; vouchers and postings and the rules the database keeps — balance, a voucher has postings, immutability, postings only on the voucher just inserted, the books' start and the lock read under a share lock; the posting engine — numbering, dating, the lock rule, zero lines, open items and idempotence on the source key; manual journals and their VAT lines; reversal; attachments; the lock and its history; the opening balances and Invoices' open invoices; open items and settlements; the reports and their CSV; the refusals and the endpoints."
 sources:
   - apps/server/internal/accounting
   - openapi/accounting.yaml
@@ -828,6 +828,44 @@ the open-item settlement (`settlement_supplier_invoice`): its payments are recor
 The meta's `payablesOverdue` and `payablesDueSoon` count the posted supplier invoices not
 settled that are due before today, and due today or in the next seven days; the host's
 dashboard shows them when nothing waits under Needs attention.
+
+### Reading an EHF
+
+The package
+[`accounting/ehfin`](https://github.com/vantigo-io/vantigo/tree/main/apps/server/internal/accounting/ehfin)
+reads an incoming EHF: the bytes of an invoice or a credit note in, its fields or a refusal
+out. **Nothing calls it yet**: no endpoint, screen or worker receives an EHF. It is the
+first part of `docs/superpowers/specs/2027-01-01-accounting-incoming-ehf-design.md`.
+
+It reads a UBL 2.1 `Invoice` or `CreditNote` whose `CustomizationID` is Peppol BIS Billing
+3.0's, which is also EHF Billing 3.0. Everything in it is the sender's unchecked claim, and
+the file is treated as hostile. It reaches no network, database or file, and fetches nothing
+a document points at. A document is refused whole, with a reason, a rule, and the element
+and line where that is known, and never with the document's own text:
+
+| Reason | When |
+| --- | --- |
+| `too_large` | more than 20 MiB, 32 levels, 500,000 elements, 64 attributes on an element, 10,000 invoice lines, 1,000 of any other group in one place, or 64 KiB of text in one element or tag (an embedded document apart) |
+| `unreadable` | not well-formed XML; a `DOCTYPE` or any other declaration, so no entity is ever expanded; an encoding other than UTF-8; a prefix nobody declared; a mandatory field missing; a field twice that is allowed once; a number, date or currency that is not one; more than 10 seconds of work; a fault in the reader |
+| `unsupported_document` | another document or format, self-billing included; a credit note's type code on an `Invoice`, or the reverse |
+
+- **Numbers** are exact decimals, without exponents or separators. An amount has at most 12
+  digits before the point and 2 after, and is in the document's currency; a quantity or a
+  price has at most 20 after. A VAT rate is 0 to 100. Signs are kept as written.
+- **Dates** are `YYYY-MM-DD`, from 1900 on.
+- **Elements** are known by their namespace, never by their prefix. Those the package does
+  not use are left out, and count against the limits.
+- **Text** loses its control characters and the invisible ones, such as those that turn the
+  reading direction.
+- **Embedded documents** are taken out when they are PDF, PNG, JPEG, CSV, XLSX or ODS and
+  their first bytes agree (CSV has no such bytes), at most 50 and 20 MB in all. The others
+  are named with why they were skipped, and the invoice is read all the same. A file's name
+  loses its folders and always ends as its type does. A link is text, and is never fetched.
+- **The totals** are added up: the lines, allowances and charges make the total without VAT,
+  the VAT breakdown makes the VAT, and together they make the total with VAT and the amount
+  due, to the øre; what belongs to each VAT category must be within less than 1 of what the
+  breakdown says, as the official rules allow. A document that does not add up is still
+  read, with each difference listed. The official rules (the Schematron) are not run.
 
 ## Expenses post themselves
 
