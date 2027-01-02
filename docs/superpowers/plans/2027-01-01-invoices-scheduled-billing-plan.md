@@ -1,8 +1,9 @@
 # Invoices: scheduled billing runs — implementation plan
 
 Builds [`specs/2027-01-01-invoices-scheduled-billing-design.md`](../specs/2027-01-01-invoices-scheduled-billing-design.md)
-(SB1–SB25). **Not to be started before the owner has approved the design and answered its
-§15.** The plan takes each question's default; *If an answer differs* says what changes.
+(SB1–SB25). The owner approved the design on 2027-01-02 with the recommended answer to every
+question in its §15, which is what this plan takes, so nothing here waits for approval; *If an
+answer differs* is kept for the record.
 
 **Abbreviations:** `srv/` is `apps/server/internal/`; `inv/` is `srv/invoices/`; `mig/` is
 `srv/db/migrations/`; `fe/` is `apps/invoices/frontend/src/`; `host/` is
@@ -43,9 +44,10 @@ Branch `feat/invoices-billing-run-documents`. SB6, SB20.
 
 **Files**
 
-- `mig/<next free>_invoices_billing_run_documents.sql`: `billing_runs.documents` (`all`,
-  `orders`, `subscriptions`), set to `all` on existing runs of orders, null exactly for
-  consumption; the down.
+- `mig/00224_invoices_billing_run_documents.sql`: `billing_runs.documents` (`all`,
+  `orders`, `subscriptions`), set to `all` on existing runs of orders, null for consumption.
+  The check lets a run of orders leave it null, read as `all`, because the previous release's
+  processes write none while an upgrade rolls out; the down.
 - `openapi/invoices.yaml`: `documents` on `InvoicesBillingRunRequest` and
   `InvoicesBillingRun`; the code `consumption_held_by_drafts`.
 - `inv/queries/billing_runs.sql`, `inv/billing_runs.go` (validate; filter the `Every` read's

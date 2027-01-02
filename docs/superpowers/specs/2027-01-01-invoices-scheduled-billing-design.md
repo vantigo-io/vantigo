@@ -1,6 +1,7 @@
 # Invoices: scheduled billing runs — design
 
-Revision 1, 2027-01-01. **Awaiting the owner's approval; nothing is built.** Written against
+Revision 1, 2027-01-01. **Approved by the owner on 2027-01-02, with the recommended answer to
+every question in §15.** Written against
 `81196b0f1`. `srv/` is `apps/server/internal/`, `inv/` is `srv/invoices/`. Decisions are
 numbered SB*n*; §15 holds the owner's questions, each with the default this text takes.
 
