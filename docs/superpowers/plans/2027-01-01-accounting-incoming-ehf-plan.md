@@ -1,8 +1,8 @@
 # Accounting, incoming EHF: implementation plan
 
 Builds `docs/superpowers/specs/2027-01-01-accounting-incoming-ehf-design.md` (decisions
-E*n*). **Nothing starts before the owner approves the design**, except PR 1 if the owner
-says so (spec §16, question 1). `srv/` is `apps/server/internal/`, `mig/` is
+E*n*), which the owner approved on 2027-01-02 with every recommended answer of its §16. The
+plan no longer waits for anything. `srv/` is `apps/server/internal/`, `mig/` is
 `srv/db/migrations/`, `docs/…` is `docs/src/content/docs/`.
 
 ## How it lands
@@ -73,7 +73,8 @@ contributing overview; `module-boundaries.md` rule 1; `sources` and the sandbox 
 ## PR 3 — The reader
 
 **Files:** `srv/accounting/ehfin/{doc,reader,document,amounts,attachments}.go`, tests and
-`testdata/` (the official BIS examples with their commit and licence noted).
+`testdata/` (written by hand, with invented parties, rather than copies of the official BIS
+examples; what Invoices renders is read from its own goldens).
 
 - [ ] The limits and refusals of spec §7, one test each; `FuzzRead`.
 - [ ] `srv/integration`: what Invoices renders is read back field for field.

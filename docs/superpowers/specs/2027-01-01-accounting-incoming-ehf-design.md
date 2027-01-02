@@ -1,7 +1,7 @@
 # Accounting — incoming EHF supplier invoices (phase 2, first part)
 
-Revision 1, 2027-01-01. Status: **for the owner's approval; nothing is built.** Decisions
-are numbered E*n*; §16 lists the ones only the owner can make. The implementation plan is
+Revision 1, 2027-01-01. Status: **approved by the owner on 2027-01-02, with every
+recommended answer of §16.** Decisions are numbered E*n*. The implementation plan is
 `docs/superpowers/plans/2027-01-01-accounting-incoming-ehf-plan.md`. Abbreviations: `srv/`
 is `apps/server/internal/`, `mig/` is `srv/db/migrations/`. BT-*n* and BG-*n* are the
 business terms of Peppol BIS Billing 3.0.
@@ -453,7 +453,7 @@ Norwegian: *Mottatte fakturaer*, *Lag kladd*, *Jeg har kontrollert kontonummeret
 
 ## 15. Tests
 
-- **The parser:** the official BIS example files and hand-written ones for each rule of §8;
+- **The parser:** hand-written files with invented parties for each rule of §8;
   DOCTYPE, entity bombs, depth, size, other encodings and namespaces; a fuzz test. A
   round trip: what `invoices/ehf` renders is read back, in `srv/integration`.
 - **The queue (Invoices):** a received notice is stored before it is acknowledged; a failed
