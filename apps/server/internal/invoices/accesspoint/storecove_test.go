@@ -296,7 +296,7 @@ func TestStorecove_EventsAndAck(t *testing.T) {
 		if err != nil || !ok {
 			t.Fatalf("%s: NextEvent = ok %v, %v", c.event, ok, err)
 		}
-		want := accesspoint.Event{ID: id, SubmissionRef: accesspoint.SubmissionRef("sub-" + c.event), IdempotencyKey: key, State: c.want, Reason: "detail " + c.event}
+		want := accesspoint.Event{ID: id, Kind: accesspoint.EventSubmission, SubmissionRef: accesspoint.SubmissionRef("sub-" + c.event), IdempotencyKey: key, State: c.want, Reason: "detail " + c.event}
 		if !reflect.DeepEqual(e, want) {
 			t.Errorf("%s: event = %+v, want %+v", c.event, e, want)
 		}
@@ -311,25 +311,45 @@ func TestStorecove_EventsAndAck(t *testing.T) {
 		t.Errorf("acked %d, %d left; want %d and none", n, sc.Queued(), len(cases))
 	}
 
-	// An event of another type, or a body that is not the webhook's JSON, is
-	// answered bare — no submission, submitted — so the drain acknowledges it
-	// instead of reading it forever.
-	for _, e := range []storecovetest.Event{
-		{EventType: "received_document", Event: "received"},
-		{RawBody: "not json"},
-		{Event: "succeeded", SubmissionGUID: "sub-x", IdempotencyGUID: "not-a-uuid"},
+	// An event of another type, or a body that is not the webhook's JSON, names
+	// no submission and carries the provider's answer whole, so the drain can
+	// store it before it acknowledges it. Only a received-document notice gives
+	// a document reference.
+	for _, c := range []struct {
+		storecovetest.Event
+		kind accesspoint.EventKind
+		ref  string
+	}{
+		{storecovetest.Event{EventType: "received_document", Event: "received"}, accesspoint.EventReceived, ""},
+		{storecovetest.Event{RawBody: `{"event_type":"received_document","document_guid":"doc-1"}`}, accesspoint.EventReceived, "doc-1"},
+		{storecovetest.Event{RawBody: `{"event_type":"received_document","document_guid":17}`}, accesspoint.EventReceived, ""},
+		{storecovetest.Event{RawBody: `{"event_type":"something_new","document_guid":"doc-2"}`}, accesspoint.EventOther, ""},
+		{storecovetest.Event{RawBody: `{"event_type":"received_document","guid":17,"document_guid":"doc-3"}`}, accesspoint.EventReceived, "doc-3"},
+		{storecovetest.Event{RawBody: "not json"}, accesspoint.EventOther, ""},
+		{storecovetest.Event{RawInstance: `{"guid":"inst-object","body":{"event_type":"received_document"}}`, GUID: "inst-object"}, accesspoint.EventOther, ""},
+		{storecovetest.Event{RawInstance: `{"guid":"inst-bare"}`, GUID: "inst-bare"}, accesspoint.EventOther, ""},
+		{storecovetest.Event{Event: "succeeded", SubmissionGUID: "sub-x", IdempotencyGUID: "not-a-uuid"}, accesspoint.EventSubmission, ""},
 	} {
+		e := c.Event
 		id := sc.Enqueue(e)
 		got, ok, err := ap.NextEvent(ctx)
 		if err != nil || !ok || got.ID != id {
 			t.Fatalf("%+v: NextEvent = %+v, ok %v, %v", e, got, ok, err)
 		}
-		if e.EventType != "" || e.RawBody != "" {
+		if got.Kind != c.kind || got.DocumentRef != c.ref {
+			t.Errorf("%+v: kind %q, document %q; want %q, %q", e, got.Kind, got.DocumentRef, c.kind, c.ref)
+		}
+		if c.kind != accesspoint.EventSubmission {
+			if want := sc.Instance(id); len(want) == 0 || !bytes.Equal(got.Raw, want) {
+				t.Errorf("%+v: raw = %s, want the answer as served, %s", e, got.Raw, want)
+			}
 			if got.SubmissionRef != "" || got.IdempotencyKey != uuid.Nil || got.State != accesspoint.StateSubmitted {
 				t.Errorf("%+v: event = %+v, want a bare submitted event", e, got)
 			}
 		} else if got.SubmissionRef != "sub-x" || got.IdempotencyKey != uuid.Nil || got.State != accesspoint.StateDelivered {
 			t.Errorf("an unreadable idempotency guid: event = %+v, want the reference kept and the key nil", got)
+		} else if got.Raw != nil {
+			t.Errorf("a submission event carries its raw answer, %s", got.Raw)
 		}
 		if err := ap.AckEvent(ctx, id); err != nil {
 			t.Fatal(err)

@@ -148,17 +148,29 @@ type webhookBody struct {
 	IdempotencyGUID string `json:"idempotencyGuid"`
 }
 
+// receivedBody is the part of a received-document webhook the port reads.
+// Storecove's public API document (2.0.1) names the "received_document"
+// webhook and its "document_guid", the guid its received-document calls take.
+// Neither has been seen from a live account, which is why the event travels
+// with its Raw whatever is read from it here.
+type receivedBody struct {
+	DocumentGUID string `json:"document_guid"`
+}
+
 // NextEvent is GET webhook_instances/: one WebhookInstance, or 204 for an
 // empty queue. The instance's body is a JSON string holding the webhook's
 // own JSON, so it is decoded twice. An instance whose body is not a
 // document-submission webhook — another event type, or a body that does not
-// decode — is answered bare (no submission, submitted), so the drain
-// acknowledges it rather than reading it forever.
+// decode — is answered as EventReceived or EventOther with the whole answer
+// as Raw, for the drain to store before it acknowledges it.
 func (c *storecove) NextEvent(ctx context.Context) (Event, bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 	const path = "webhook_instances/"
 	status, answer, err := c.call(ctx, http.MethodGet, path, nil)
+	if errors.Is(err, errTooLarge) && status == http.StatusOK {
+		return Event{}, false, fmt.Errorf("%w: it is %w", ErrUnreadableEvent, errTooLarge)
+	}
 	if err != nil {
 		return Event{}, false, err
 	}
@@ -170,16 +182,38 @@ func (c *storecove) NextEvent(ctx context.Context) (Event, bool, error) {
 	}
 	var instance struct {
 		GUID string `json:"guid"`
-		Body string `json:"body"`
+		// Raw, so that a body which is not a string is an unrecognised event
+		// rather than an instance nobody can read past.
+		Body json.RawMessage `json:"body"`
 	}
 	if err := json.Unmarshal(answer.body, &instance); err != nil || instance.GUID == "" {
-		return Event{}, false, errors.New("accesspoint: storecove answered a webhook instance that does not decode")
+		why := "it carries no usable guid"
+		if !json.Valid(answer.body) {
+			why = "it is not JSON"
+		}
+		return Event{}, false, fmt.Errorf("%w: %s", ErrUnreadableEvent, why)
+	}
+	var (
+		inner string
+		body  webhookBody
+	)
+	err = json.Unmarshal(instance.Body, &inner)
+	if err == nil {
+		err = json.Unmarshal([]byte(inner), &body)
 	}
 	e := Event{ID: instance.GUID, State: StateSubmitted}
-	var body webhookBody
-	if err := json.Unmarshal([]byte(instance.Body), &body); err != nil || body.EventType != "document_submission" {
+	if err != nil || body.EventType != "document_submission" {
+		e.Kind, e.Raw = EventOther, answer.body
+		if body.EventType == "received_document" {
+			e.Kind = EventReceived
+			var received receivedBody
+			if json.Unmarshal([]byte(inner), &received) == nil {
+				e.DocumentRef = received.DocumentGUID
+			}
+		}
 		return e, true, nil
 	}
+	e.Kind = EventSubmission
 	e.SubmissionRef = SubmissionRef(body.GUID)
 	if key, err := uuid.Parse(body.IdempotencyGUID); err == nil {
 		e.IdempotencyKey = key
@@ -322,7 +356,8 @@ type answer struct {
 }
 
 // call makes one authenticated request against the API and reads its answer
-// whole. A transport failure or the deadline is its error.
+// whole. A transport failure or the deadline is its error, and so is an answer
+// over the limit, with the status it came under.
 func (c *storecove) call(ctx context.Context, method, path string, body []byte) (int, answer, error) {
 	var reader io.Reader
 	if body != nil {
@@ -344,7 +379,7 @@ func (c *storecove) call(ctx context.Context, method, path string, body []byte) 
 	defer func() { _ = resp.Body.Close() }()
 	read, err := readLimited(resp.Body)
 	if err != nil {
-		return 0, answer{}, fmt.Errorf("accesspoint: read storecove's answer: %w", err)
+		return resp.StatusCode, answer{}, fmt.Errorf("accesspoint: read storecove's answer: %w", err)
 	}
 	return resp.StatusCode, answer{body: read, retryAfter: resp.Header.Get("Retry-After")}, nil
 }
@@ -378,6 +413,9 @@ func operationOf(path string) string {
 	return head
 }
 
+// errTooLarge is an answer or a document over maxDocumentBytes.
+var errTooLarge = fmt.Errorf("larger than %d bytes", maxDocumentBytes)
+
 // readLimited reads r whole, refusing more than maxDocumentBytes.
 func readLimited(r io.Reader) ([]byte, error) {
 	read, err := io.ReadAll(io.LimitReader(r, maxDocumentBytes+1))
@@ -385,7 +423,7 @@ func readLimited(r io.Reader) ([]byte, error) {
 		return nil, err
 	}
 	if len(read) > maxDocumentBytes {
-		return nil, fmt.Errorf("larger than %d bytes", maxDocumentBytes)
+		return nil, errTooLarge
 	}
 	return read, nil
 }

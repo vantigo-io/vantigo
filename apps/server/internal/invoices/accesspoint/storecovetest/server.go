@@ -21,6 +21,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -115,6 +116,9 @@ type Event struct {
 	// RawBody, when set, is served as the body string instead of one built
 	// from the fields above.
 	RawBody string
+	// RawInstance, when set, is the whole answer GET webhook_instances/
+	// gives, which must carry GUID itself for an acknowledgement to find it.
+	RawInstance string
 }
 
 // Document is one document an evidence lists.
@@ -143,10 +147,12 @@ type Server struct {
 	documents   map[string]Document
 	fetches     []DocumentFetch
 	requests    int
+	onAck       func(guid string)
 }
 
 type queued struct {
-	guid, body string
+	guid     string
+	instance []byte
 }
 
 // DocumentFetch is one download of a planted document.
@@ -223,10 +229,44 @@ func (s *Server) Enqueue(e Event) string {
 		})
 		body = string(raw)
 	}
+	instance := []byte(e.RawInstance)
+	if len(instance) == 0 {
+		instance, _ = json.Marshal(map[string]string{"guid": e.GUID, "body": body})
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.queue = append(s.queue, queued{guid: e.GUID, body: body})
+	s.queue = append(s.queue, queued{guid: e.GUID, instance: instance})
 	return e.GUID
+}
+
+// Instance is the answer the server gives for the queued event guid, nil when
+// it is not on the queue.
+func (s *Server) Instance(guid string) []byte {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, q := range s.queue {
+		if q.guid == guid {
+			return q.instance
+		}
+	}
+	return nil
+}
+
+// Remove takes an event off the queue as Storecove itself would, without an
+// acknowledgement.
+func (s *Server) Remove(guid string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.queue = slices.DeleteFunc(s.queue, func(q queued) bool { return q.guid == guid })
+}
+
+// OnAck has f called with the guid of every acknowledgement that arrives,
+// before the event leaves the queue: what a caller must have done by then
+// can be checked there.
+func (s *Server) OnAck(f func(guid string)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.onAck = f
 }
 
 // Acked is every WebhookInstance guid deleted, in order.
@@ -433,10 +473,18 @@ func (s *Server) nextEvent(w http.ResponseWriter) {
 		return
 	}
 	head := s.queue[0]
-	writeJSON(w, http.StatusOK, map[string]string{"guid": head.guid, "body": head.body})
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(head.instance)
 }
 
 func (s *Server) ack(w http.ResponseWriter, guid string) {
+	s.mu.Lock()
+	onAck := s.onAck
+	s.mu.Unlock()
+	if onAck != nil {
+		onAck(guid)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for i, q := range s.queue {

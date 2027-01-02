@@ -59,6 +59,12 @@ func (s *server) GetInvoicesMeta(ctx context.Context, _ gen.GetInvoicesMetaReque
 	if err != nil {
 		return nil, err
 	}
+	// Events of the access point's queue kept because the worker does
+	// not process them (incoming EHF design E1).
+	keptNotices, err := q.CountReceivedDocuments(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("invoices: count the received-document notices: %w", err)
+	}
 	efaktura, efakturaRejected, _, err := s.efakturaAvailable(ctx, q)
 	if err != nil {
 		return nil, err
@@ -85,6 +91,7 @@ func (s *server) GetInvoicesMeta(ctx context.Context, _ gen.GetInvoicesMetaReque
 		MailAvailable:                  mail,
 		EhfAvailable:                   ehf,
 		AccessPointCredentialsRejected: rejected,
+		ReceivedDocumentNotices:        keptNotices,
 		// eFaktura and AvtaleGiro (invoices phase 6 design I29, plan D3).
 		EfakturaAvailable:                   efaktura,
 		AvtalegiroEnabled:                   row.AvtalegiroEnabled,

@@ -1526,5 +1526,16 @@ cached copy has expired, so the server keeps needing outbound HTTPS to the clien
 needs changing in `vantigo.env` or the proxy
 ([API access › Connect Cursor, VS Code or another app](/en/admin/api-access/#connect-cursor-vs-code-or-another-app)).
 
+**The release that keeps notices of received e-invoices.** It brings
+`00223_invoices_received_documents.sql`, one empty table. From this release the worker
+`invoices-ehf-events` stores a notice of a received document before it removes it from
+Storecove's queue; earlier versions delete it. **Stop every old container that runs workers —
+`worker`, and `api` with `WORKERS_IN_PROCESS=1` — before you start the new ones**: an old one
+still running during a rolling upgrade keeps deleting, and the protection begins when the last
+one has stopped. Going back to an older image brings the deletion back. Rolling the migration
+back drops the kept notices, often the only copy here: save the table first. It concerns only
+installations that send EHF through Storecove
+([E-invoicing › Your company may become a receiver](/en/admin/e-invoicing/#your-company-may-become-a-receiver)).
+
 For a complete backup, one-migrator, token rotation and Owner break-glass runbook, see
 [SSO and SCIM operations](/en/admin/sso-scim/).

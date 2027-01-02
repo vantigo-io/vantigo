@@ -82,7 +82,9 @@ sales contact, not a sign-up form, and prices them by agreement.
    before you ask for production.
 2. In Storecove, create your company as a **legal entity** — name, address, country NO —
    and give it its **Peppol identifier**: the scheme `NO:ORG` (superscheme
-   `iso6523-actorid-upis`) with your organisation number.
+   `iso6523-actorid-upis`) with your organisation number. This may also register the
+   company as a **receiver** of e-invoices, which Vantigo cannot process yet: read
+   [Your company may become a receiver](#your-company-may-become-a-receiver) first.
 3. **Keep the two identifiers equal.** Storecove's `NO:ORG` with your organisation
    number is the same participant as Vantigo's Peppol id `0192:<organisation number>`.
    Storecove rebuilds the EHF it transmits from the one Vantigo submits, and the sender
@@ -97,6 +99,74 @@ reads, its own or not, since it cannot leave one at the head of the queue. Anoth
 system reading the same account, or a second Vantigo installation, would lose its events
 to this one and this one to it. Give production, staging and every test installation an
 account of its own.
+
+### Your company may become a receiver
+
+Storecove's public API document (version 2.0.1) says that a legal entity advertises the
+document type `invoice` unless told otherwise, and describes advertising as what lets it
+receive documents. So giving the legal entity its Peppol identifier **may** register your
+company as a receiver. We have not confirmed this against a Storecove account. It matters
+because a supplier that finds you registered is likely to send its invoices as EHF instead
+of by e-mail, and **Vantigo does not receive e-invoices yet**: nobody is shown an invoice
+that arrives that way.
+
+Check it when the identifier is created, and now if you set up the account earlier:
+
+1. Ask Storecove whether your legal entity is registered to receive invoices, and whether
+   any documents have already arrived for it.
+2. Ask the network: in Vantigo, **Check EHF** on a customer with your own organisation
+   number tells whether that number is registered
+   ([the user guide](/en/user/customers/#billing)).
+
+Then, until Vantigo receives:
+
+- **If you do not want to receive e-invoices yet**, ask Storecove to register the legal
+  entity for sending only.
+- **If you do**, or are registered already, have somebody collect the received documents
+  from Storecove, or receive through another provider. Ask Storecove what that means for
+  your registration before you move it.
+
+**Notices Vantigo finds are kept.** While the worker
+[`invoices-ehf-events`](#what-the-workers-do) reads Storecove's event queue for the outcome
+of an invoice you sent, it may meet other events. By Storecove's document, the notice of a
+received invoice is one of them (`received_document`). Vantigo stores each such event in the
+database table `invoices.received_documents` before it removes it from the queue, and does
+nothing more with it. It stores the **notice**, not the invoice, which has to be collected
+from Storecove. Versions before this one removed these events without storing or logging
+them, so only Storecove can tell what arrived earlier.
+
+You see that something was kept in two ways: the log has a warning with the count, *the
+access point's queue held events Vantigo does not process*, and `GET /api/v1/invoices/meta`
+answers the total as `receivedDocumentNotices`. It counts notices, not documents: several
+can name the same document. List them in the database:
+
+```sql
+SELECT id, kind, provider_ref, received_at, encode(raw_notice, 'escape') AS raw_notice
+FROM invoices.received_documents ORDER BY id;
+```
+
+The list shows æ, ø and å as codes such as `\303\246`, so that no notice can make it fail. To
+read one as ordinary text, put its `id` here. This one fails if the notice is not valid UTF-8,
+and then the list is what there is:
+
+```sql
+SELECT convert_from(raw_notice, 'UTF8') FROM invoices.received_documents WHERE id = 1;
+```
+
+`kind` is `received` for the notice of a received document, with the document's id at
+Storecove in `provider_ref` when the notice names it, and `other` for an event Vantigo could
+not recognise. An `other` can concern an invoice you sent, when its content had a form
+Vantigo did not expect; Vantigo still asks for that invoice's receipt, as for any submitted
+document. A count of zero does not prove that nothing arrived: the queue is read only
+while an invoice you sent awaits its outcome. A notice may name the sender, who can be a
+private person. It is in the database and its backups, never in the log, and nothing deletes
+it ([Retention and personal data](/en/reference/invoices/#retention-and-personal-data)).
+
+**Older versions delete the notices.** A worker of a version before this one deletes them for
+as long as it runs, also during a rolling upgrade, so the protection begins when the last old
+worker has stopped. Stop the old workers before you start the new ones, and do not go back to
+an older image without knowing that the deletion comes back with it
+([Upgrading](/en/admin/installation/#upgrading)).
 
 ## 2. Store the credentials
 
@@ -174,8 +244,14 @@ still follow what was already handed over, but hand over nothing new.
   event queue until it is empty — at most 500 events a cycle — marks each document
   delivered (Storecove's `succeeded`: the receiving access point's receipt) or failed
   (`failed`, `no_action_taken`), an unconfirmed one included, and acknowledges every
-  event. An event the database refuses outright is logged at error and acknowledged
-  anyway, so it cannot hold up the queue behind it.
+  event, which removes it from the queue. A delivery event the database refuses outright
+  is logged at error and acknowledged anyway, so it cannot hold up the queue behind it.
+  The notice of a received document, or an event Vantigo does not recognise, is first stored
+  ([Your company may become a receiver](#your-company-may-become-a-receiver)). If storing
+  it fails, it is not acknowledged: the worker logs an error and tries again every 30
+  seconds, and the events behind it wait until the database is well. An event that cannot
+  be read at all blocks the queue until Storecove removes it
+  ([When sending fails](#when-sending-fails)).
 
 **Delivered** means the receiving access point acknowledged the message — nothing
 stronger: not that the customer's system accepted the invoice or that anyone read it.
@@ -213,6 +289,15 @@ reached Storecove within 48 hours. The document can be sent again, or e-mailed.
 - **503 `ehf_unavailable`.** One of the preconditions is missing: the switch, the lookup,
   the credentials or the seller's Peppol id. The card **E-invoicing** says which line is
   not ready.
+- **The event queue is blocked.** The log repeats *an EHF events cycle failed* every 30
+  seconds, with *the access point's queue is blocked* and the reason: the event at the head
+  of the queue is larger than 20 MiB (`larger than 20971520 bytes`), is not JSON (*it is not
+  JSON*), or has no usable `guid` (*it carries no usable guid*). Vantigo can neither store nor acknowledge such an event, and does not
+  skip it, since it may be a notice. It does not pass by itself: ask Storecove what the first
+  event in the account's webhook queue is, keep a copy of it, and have them remove it. If the
+  reason is *it is not JSON*, check first that no proxy answers in Storecove's place. Meanwhile
+  sent documents are still marked delivered, more slowly, by asking for their receipts; a
+  failure only the queue reports waits.
 - **Documents stay queued.** The workers are not running: check `WORKERS_IN_PROCESS`, or
   that the `worker` container is up.
 - **Failed with Storecove's validation messages.** Storecove refused the document. The
@@ -403,6 +488,7 @@ worker; queued eFaktura wait until it is on.
   Storecove's reason.
 - **Storecove's memory of a submission key** is not documented; Vantigo gives up on a
   queued document after 48 hours to stay well inside any such window.
-- **Not supported:** receiving e-invoices, Peppol Invoice Response, a second provider,
+- **Not supported:** receiving e-invoices (only
+  [the notices are kept](#your-company-may-become-a-receiver)), Peppol Invoice Response, a second provider,
   Storecove's push webhooks, running Vantigo as its own access point, eFaktura and
   AvtaleGiro, and VAT category K (intra-EEA) lines, which go by e-mail.
