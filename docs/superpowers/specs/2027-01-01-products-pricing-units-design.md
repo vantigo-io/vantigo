@@ -1,6 +1,7 @@
 # Products: price lists, quantity prices and units — design
 
-Revision 1, 2027-01-01. For the owner's approval; nothing is built. It covers the roadmap's
+Revision 1, 2027-01-01. **Approved by the owner on 2027-01-02 with every recommended answer in
+§14.** It covers the roadmap's
 Products phase 4 (*Pricing depth*) and the unit-of-measure half of phase 5 (*Operational
 readiness*). Decisions are numbered PU*n*. Code references are against `81196b0f1`. The plan is
 `docs/superpowers/plans/2027-01-01-products-pricing-units-plan.md`. Abbreviations: `srv/` is

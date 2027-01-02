@@ -1,8 +1,8 @@
 # Products: price lists, quantity prices and units — implementation plan
 
 2027-01-01. Implements `specs/2027-01-01-products-pricing-units-design.md` (PU1–PU35).
-**Nothing starts until the owner has approved the design and answered its §14**; the plan
-assumes the recommended answers. `srv/` is `apps/server/internal/`, `mig/` is
+The owner approved the design on 2027-01-02 with the recommended answers in its §14, which the
+plan is written for, so it no longer waits for approval. `srv/` is `apps/server/internal/`, `mig/` is
 `srv/db/migrations/`, `host/` is `apps/host/frontend/src/`.
 
 ## Order
