@@ -400,7 +400,7 @@ The payments worker polls every second and handles every Vipps payment that is d
 each cycle
 ([The payments worker](/en/admin/payments/#the-payments-worker)).
 The billing worker has no settings: it carries the billing runs people make under
-**Invoices → Billing runs** — of consumption, or of orders while Orders is on —, polling every 5 seconds and drafting — and, when the run
+**Invoices → Billing runs** — of consumption, or of orders, subscriptions or both while Orders is on —, polling every 5 seconds and drafting — and, when the run
 asks, issuing — one customer's invoices at a time, at most five customers a cycle, each
 under a 10-minute lease; it sends nothing
 ([Billing runs](/en/reference/invoices/#billing-runs)).
@@ -1525,6 +1525,13 @@ endpoint, and checks a client's description again when one of its connections re
 cached copy has expired, so the server keeps needing outbound HTTPS to the client hosts. Nothing
 needs changing in `vantigo.env` or the proxy
 ([API access › Connect Cursor, VS Code or another app](/en/admin/api-access/#connect-cursor-vs-code-or-another-app)).
+
+**The release where a billing run takes orders, subscriptions or both.** It brings
+`00224_invoices_billing_run_documents.sql`, one column on the billing runs; every run of
+orders made before it reads as having taken both. Nothing needs setting. With several
+replicas, start no run of **Orders only** or **Subscriptions only** until the last replica of
+the previous release has stopped: that release does not know the choice, so one that takes the
+request or carries the run invoices both — and issues them, when the run issues.
 
 For a complete backup, one-migrator, token rotation and Owner break-glass runbook, see
 [SSO and SCIM operations](/en/admin/sso-scim/).

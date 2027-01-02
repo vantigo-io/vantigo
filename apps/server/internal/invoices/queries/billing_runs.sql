@@ -9,9 +9,11 @@
 -- name: InsertBillingRun :one
 -- InsertBillingRun makes a queued run. ux_billing_runs_active refuses a
 -- second run while one is queued or running (23505). source is consumption
--- or orders, and combine the orders source's grouping (orders design O40).
-INSERT INTO invoices.billing_runs (through, issue, source, combine, customers, created_by_user_id, created_at)
-VALUES (@through, @issue, @source, @combine, @customers, @created_by_user_id, @created_at)
+-- or orders, and combine the orders source's grouping (orders design O40);
+-- documents is which of Orders' documents a run of orders takes, NULL for
+-- consumption (scheduled billing design SB6).
+INSERT INTO invoices.billing_runs (through, issue, source, documents, combine, customers, created_by_user_id, created_at)
+VALUES (@through, @issue, @source, sqlc.narg(documents), @combine, @customers, @created_by_user_id, @created_at)
 RETURNING *;
 
 -- name: InsertBillingRunItems :exec

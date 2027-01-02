@@ -36,7 +36,8 @@ import (
 // day after the run's through, on the pool, the settlements a live document
 // holds left out — this item's own documents of an earlier attempt among
 // them, which are carried on instead; nothing left and nothing made before is
-// skipped no_consumption_due. The rest, in the wizard's order, is packed
+// skipped no_consumption_due — or consumption_held_by_drafts when drafts hold
+// what is due. The rest, in the wizard's order, is packed
 // point by point into documents of at most maxLines lines, each made by the
 // wizard's own core (fromConsumption) with its settlementIds and recorded on
 // the item at once, then — when the run issues — issued by the issue's own
@@ -321,6 +322,15 @@ func (c *billingClaim) bill(ctx context.Context) (itemOutcome, error) {
 		return itemOutcome{}, err
 	}
 	if len(left) == 0 && len(earlier) == 0 {
+		// Due, but on drafts nobody has issued (scheduled billing design
+		// SB20): a person issues or deletes them before a run takes it.
+		for _, by := range held {
+			if by.Status == statusDraft {
+				return skipped(codeConsumptionHeldByDrafts, fmt.Sprintf(
+					"What this customer's consumption has left to invoice through %s is on draft invoices already; issue or delete them.",
+					through.Format(time.DateOnly))), nil
+			}
+		}
 		return skipped(codeNoConsumptionDue, fmt.Sprintf(
 			"No consumption of this customer's is left to invoice through %s.", through.Format(time.DateOnly))), nil
 	}
@@ -376,11 +386,13 @@ func (c *billingClaim) bill(ctx context.Context) (itemOutcome, error) {
 // again (a failure is an error, retried); DueOrders for the customer through
 // the run's date, on the pool — a draft allocation's quantity is not offered
 // again, so this item's documents of an earlier attempt are not drafted
-// twice, and are carried on instead. An order in another currency than the
+// twice, and are carried on instead. What the run does not take — its orders
+// or its subscriptions (scheduled billing design SB6) — is passed over
+// without a word and stays due. An order in another currency than the
 // settings' is left out and named in the outcome's detail. Nothing left and
-// nothing made before is skipped: currency_not_supported when only such
+// nothing made before is skipped: currency_not_enabled when only such
 // orders are due, orders_held_by_drafts when drafts of the customer hold
-// what its orders have left, else no_orders_due. Every line of every order
+// what the run takes of its orders, else no_orders_due. Every line of every order
 // not blocked is invoiced in full by the wizard's own core (fromOrders), one
 // invoice per order or combined as the run says, each draft recorded on the
 // item at once, then — when the run issues — issued by the issue's own core
@@ -412,8 +424,9 @@ func (c *billingClaim) billOrders(ctx context.Context) (itemOutcome, error) {
 	var lines []orderLineInput
 	var subs []subscriptionInput
 	var foreign []string
+	documents := *runDocuments(c.run)
 	for _, o := range page.Orders {
-		if o.Blocked != "" {
+		if o.Blocked != "" || !runTakes(documents, o) {
 			continue
 		}
 		// An order in a currency turned on is invoiced in it, a draft per
@@ -452,17 +465,17 @@ func (c *billingClaim) billOrders(ctx context.Context) (itemOutcome, error) {
 		if leftOut != "" {
 			return skipped(codeCurrencyNotEnabled, leftOut), nil
 		}
-		held, err := q.CustomerDraftsHoldOrders(ctx, customer)
+		held, err := q.CustomerDraftsHoldOrders(ctx, store.CustomerDraftsHoldOrdersParams{CustomerID: customer, Subkinds: allocationSubkinds(documents)})
 		if err != nil {
 			return itemOutcome{}, fmt.Errorf("invoices: read whether customer %d's drafts hold orders: %w", customer, err)
 		}
 		if held {
 			return skipped(codeOrdersHeldByDrafts, fmt.Sprintf(
-				"What this customer's orders have left to invoice through %s is on draft invoices already; issue or delete them.",
+				"What this customer has left to invoice through %s is on draft invoices already; issue or delete them.",
 				through.Format(time.DateOnly))), nil
 		}
 		return skipped(codeNoOrdersDue, fmt.Sprintf(
-			"No order line of this customer's is left to invoice through %s.", through.Format(time.DateOnly))), nil
+			"This customer has no %s left to invoice through %s.", dueDocumentWords(documents), through.Format(time.DateOnly))), nil
 	}
 	if c.run.Issue {
 		for _, d := range earlier {
@@ -501,6 +514,18 @@ func (c *billingClaim) billOrders(ctx context.Context) (itemOutcome, error) {
 		return itemOutcome{status: itemIssued, detail: leftOut}, nil
 	}
 	return itemOutcome{status: itemDrafted, detail: leftOut}, nil
+}
+
+// allocationSubkinds is the kinds of allocation a run of orders taking
+// documents makes.
+func allocationSubkinds(documents string) []string {
+	switch documents {
+	case runDocumentsOrders:
+		return []string{contracts.AllocationOrderLine}
+	case runDocumentsSubscriptions:
+		return []string{contracts.AllocationSubscriptionPeriod}
+	}
+	return []string{contracts.AllocationOrderLine, contracts.AllocationSubscriptionPeriod}
 }
 
 // releaseUnheldAllocations gives back to Orders what an earlier attempt of

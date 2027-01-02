@@ -31,6 +31,8 @@ type billingRunJSON struct {
 	ID              int64            `json:"id"`
 	Through         string           `json:"through"`
 	Issue           bool             `json:"issue"`
+	Source          string           `json:"source"`
+	Documents       *string          `json:"documents"`
 	Status          string           `json:"status"`
 	Customers       int32            `json:"customers"`
 	CreatedByUserID uuid.UUID        `json:"createdByUserId"`
@@ -321,4 +323,85 @@ func TestBillingRuns_Cancel(t *testing.T) {
 	runRefused(t, "a second cancel", maker.Do(http.MethodPost, billingRunPath(run.ID)+"/cancel", nil), "billing_run_finished")
 	bareNotFound(t, "an unknown run", maker.Do(http.MethodPost, billingRunPath(1)+"/cancel", nil))
 	startRun(t, maker, map[string]any{"issue": false, "customerIds": []int32{customerAcme}})
+}
+
+// putOrderAndSubscription gives Acme an order and a subscription due, and
+// Kari a subscription alone, each subscription's line billing August 2026.
+func putOrderAndSubscription(f *fakeOrders) {
+	line := func(id int64, description string) orderLine {
+		return orderLine{id: id, description: description, unit: "stk", quantity: "1", price: "299.00000000", discount: "0.00", vatCode: vat25}
+	}
+	f.put(acmeOrder(order2210, 2210, "PO-1", "2026-08-15"), line(1, "Hylle"))
+	acmes := acmeOrder(subscription3001, 3001, "", "")
+	acmes.Kind = contracts.DueKindSubscription
+	f.put(acmes, line(31, "Support"))
+	karis := acmeOrder(subscription3002, 3002, "", "")
+	karis.Kind, karis.CustomerID = contracts.DueKindSubscription, customerPerson
+	f.put(karis, line(32, "Support"))
+	for _, id := range []int64{31, 32} {
+		f.periodOf(id, "2026-08-01", "2026-08-31")
+	}
+}
+
+const (
+	subscription3001 = 6001
+	subscription3002 = 6002
+)
+
+// A run of orders takes orders, subscriptions or both (scheduled billing
+// design SB6): documents is for orders only, all when absent, and answered
+// on the run — absent on one of consumption; a customer with only the other
+// kind due is not in the run, and nothing due of the kind asked is
+// no_orders_due.
+func TestBillingRuns_Documents(t *testing.T) {
+	t.Parallel()
+	energy := newFakeConsumption()
+	energy.putSupply(contracts.DueSupply{CustomerID: customerAcme, SupplyPeriodID: 1, GSRN: gsrnTromso, Cadence: contracts.CadenceMonthly, DuePeriods: 1})
+	f := newOrdersFixture(t, energy.options()...)
+	putOrderAndSubscription(f.orders)
+	maker, _ := runMaker(t, f.h)
+
+	for what, body := range map[string]map[string]any{
+		"documents with consumption":              {"issue": false, "documents": "all"},
+		"documents with consumption named":        {"issue": false, "source": "consumption", "documents": "subscriptions"},
+		"documents a run of orders does not know": {"issue": false, "source": "orders", "documents": "quotes"},
+	} {
+		badOn(t, what, maker.Do(http.MethodPost, billingRunsPath, body), "documents")
+	}
+
+	for _, c := range []struct {
+		name      string
+		body      map[string]any
+		documents string
+		customers []int32
+	}{
+		{"absent", map[string]any{"source": "orders"}, "all", []int32{customerAcme, customerPerson}},
+		{"all", map[string]any{"source": "orders", "documents": "all"}, "all", []int32{customerAcme, customerPerson}},
+		{"orders", map[string]any{"source": "orders", "documents": "orders"}, "orders", []int32{customerAcme}},
+		{"subscriptions", map[string]any{"source": "orders", "documents": "subscriptions"}, "subscriptions", []int32{customerAcme, customerPerson}},
+		{"consumption", map[string]any{}, "<nil>", []int32{customerAcme}},
+	} {
+		c.body["issue"], c.body["through"] = false, "2026-08-31"
+		run := startRun(t, maker, c.body)
+		if got := deref(run.Documents); got != c.documents {
+			t.Errorf("%s: documents = %q, want %q", c.name, got, c.documents)
+		}
+		if got := modtest.One[[]int32](t, f.h.Harness, `SELECT array_agg(customer_id ORDER BY customer_id) FROM invoices.billing_run_items WHERE run_id = $1`, run.ID); !slices.Equal(got, c.customers) {
+			t.Errorf("%s: customers = %v, want %v", c.name, got, c.customers)
+		}
+		if got := runDetail(t, f.h, run.ID, "").Run; deref(got.Documents) != c.documents {
+			t.Errorf("%s: the run reads documents %v, want %q", c.name, got.Documents, c.documents)
+		}
+		if res := maker.Do(http.MethodPost, billingRunPath(run.ID)+"/cancel", nil); res.Status != http.StatusOK {
+			t.Fatalf("%s: cancel = %d %s", c.name, res.Status, res.Body)
+		}
+	}
+
+	f.orders.block(order2210, contracts.DueOrderBlockedOnHold)
+	p := runRefused(t, "no order due, but subscriptions", maker.Do(http.MethodPost, billingRunsPath,
+		map[string]any{"issue": false, "source": "orders", "documents": "orders", "through": "2026-08-31"}), "no_orders_due")
+	if p.Detail != "No customer has order lines due through 2026-08-31." {
+		t.Errorf("detail = %q", p.Detail)
+	}
+	noLockedOrderCalls(t, f.orders)
 }

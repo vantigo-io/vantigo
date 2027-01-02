@@ -46,8 +46,9 @@ Branch `feat/invoices-billing-run-documents`. SB6, SB20.
 
 - `mig/00224_invoices_billing_run_documents.sql`: `billing_runs.documents` (`all`,
   `orders`, `subscriptions`), set to `all` on existing runs of orders, null for consumption.
-  The check lets a run of orders leave it null, read as `all`, because the previous release's
-  processes write none while an upgrade rolls out; the down.
+  A run of orders may leave it null, read as `all`, because the previous release's processes
+  write none while an upgrade rolls out; "null exactly for consumption" becomes a check in a
+  contract migration of a later release. The down.
 - `openapi/invoices.yaml`: `documents` on `InvoicesBillingRunRequest` and
   `InvoicesBillingRun`; the code `consumption_held_by_drafts`.
 - `inv/queries/billing_runs.sql`, `inv/billing_runs.go` (validate; filter the `Every` read's

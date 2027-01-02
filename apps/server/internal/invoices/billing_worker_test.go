@@ -507,3 +507,132 @@ func TestBillingWorker_AShutdownCountsNoAttempt(t *testing.T) {
 		t.Errorf("item after a shutdown = %s, want queued, no attempt, no lease", got)
 	}
 }
+
+// A run of one of Orders' kinds leaves the other alone (scheduled billing
+// design SB6): a customer with an order and a subscription due gets the one
+// asked for, and the other is still due; a customer named with only the
+// other due is skipped no_orders_due.
+func TestBillingWorker_TakesOrdersOrSubscriptions(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		documents, subkind string
+		left               int64
+		items              []string
+	}{
+		{"orders", "order_line", subscription3001, []string{"2001:drafted", "2002:skipped"}},
+		{"subscriptions", "subscription_period", order2210, []string{"2001:drafted", "2002:drafted"}},
+	} {
+		t.Run(c.documents, func(t *testing.T) {
+			t.Parallel()
+			f := newOrdersFixture(t)
+			putOrderAndSubscription(f.orders)
+			maker, _ := runMaker(t, f.h)
+			run := startRun(t, maker, map[string]any{"issue": false, "source": "orders", "documents": c.documents, "combine": true,
+				"through": "2026-08-31", "customerIds": []int32{customerAcme, customerPerson}})
+			carryAll(t, f.h)
+			d := runDetail(t, f.h, run.ID, "")
+			if got := itemStatusesOf(d.Items); !slices.Equal(got, c.items) {
+				t.Fatalf("items = %v, want %v", got, c.items)
+			}
+			if c.items[1] == "2002:skipped" {
+				if code := deref(d.Items[1].Code); code != "no_orders_due" {
+					t.Errorf("Kari, with a subscription alone = %s, want no_orders_due", code)
+				}
+			}
+			if got := modtest.One[[]string](t, f.h.Harness, `SELECT array_agg(s.source_subkind::text) FROM invoices.line_sources s
+				JOIN invoices.invoices i ON i.id = s.invoice_id WHERE i.customer_id = $1`, customerAcme); !slices.Equal(got, []string{c.subkind}) {
+				t.Errorf("Acme's sources = %v, want one %s", got, c.subkind)
+			}
+			page, err := f.orders.DueOrders(context.Background(), contracts.DueOrdersRequest{CustomerIDs: []int32{customerAcme}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(page.Orders) != 1 || page.Orders[0].ID != c.left {
+				t.Errorf("Acme's still due = %+v, want %d alone", page.Orders, c.left)
+			}
+			noLockedOrderCalls(t, f.orders)
+		})
+	}
+}
+
+// A draft holding an order is no reason to tell a run of subscriptions that
+// drafts hold what it takes: nothing is due, and the item says so. A draft
+// holding the subscription's period is.
+func TestBillingWorker_HeldByDraftsIsOfTheKindTaken(t *testing.T) {
+	t.Parallel()
+	f := newOrdersFixture(t)
+	f.orders.put(acmeOrder(order2210, 2210, "PO-1", "2026-08-15"),
+		orderLine{id: 1, description: "Hylle", unit: "stk", quantity: "1", price: "299.00000000", discount: "0.00", vatCode: vat25})
+	fromOrders(t, f.h, false, pick(order2210, 1, 1))
+	maker, _ := runMaker(t, f.h)
+	codeOf := func(documents string) string {
+		t.Helper()
+		run := startRun(t, maker, map[string]any{"issue": false, "source": "orders", "documents": documents,
+			"through": "2026-08-31", "customerIds": []int32{customerAcme}})
+		carryAll(t, f.h)
+		return deref(onlyItem(t, f.h, run.ID).Code)
+	}
+	if got := codeOf("subscriptions"); got != "no_orders_due" {
+		t.Errorf("a run of subscriptions while a draft holds the order = %s, want no_orders_due", got)
+	}
+	if got := codeOf("orders"); got != "orders_held_by_drafts" {
+		t.Errorf("a run of orders while a draft holds the order = %s, want orders_held_by_drafts", got)
+	}
+
+	putOrderAndSubscription(f.orders)
+	if got := codeOf("subscriptions"); got != "<nil>" {
+		t.Fatalf("the run that drafts the subscription = %s, want no code", got)
+	}
+	if got := codeOf("subscriptions"); got != "orders_held_by_drafts" {
+		t.Errorf("a run of subscriptions while a draft holds the period = %s, want orders_held_by_drafts", got)
+	}
+}
+
+// A run of orders without documents was made by a process of the release
+// before the column, and takes both, as that release does.
+func TestBillingWorker_ARunWithoutDocumentsTakesBoth(t *testing.T) {
+	t.Parallel()
+	f := newOrdersFixture(t)
+	putOrderAndSubscription(f.orders)
+	maker, _ := runMaker(t, f.h)
+	run := startRun(t, maker, map[string]any{"issue": false, "source": "orders", "through": "2026-08-31", "customerIds": []int32{customerAcme}})
+	f.h.Exec(t, `UPDATE invoices.billing_runs SET documents = NULL WHERE id = $1`, run.ID)
+
+	if got := deref(runDetail(t, f.h, run.ID, "").Run.Documents); got != "all" {
+		t.Errorf("documents = %q, want all", got)
+	}
+	carryAll(t, f.h)
+	if item := onlyItem(t, f.h, run.ID); item.Status != "drafted" || len(item.Invoices) != 2 {
+		t.Errorf("item = %+v, want the order and the subscription drafted", item)
+	}
+}
+
+// Settlements due but all on drafts are not nothing due (scheduled billing
+// design SB20): a second run says consumption_held_by_drafts, and once the
+// draft is issued and nothing is due, no_consumption_due.
+func TestBillingWorker_SaysDraftsHoldTheConsumption(t *testing.T) {
+	t.Parallel()
+	fx := newBillingFixture(t, true)
+	fx.energy.put(august(9101, customerAcme, 1, gsrnTromso, contracts.VATHintStandard))
+	first := fx.run(t, false, customerAcme)
+	carryAll(t, fx.h)
+	draft := onlyItem(t, fx.h, first.ID)
+	if draft.Status != "drafted" || len(draft.Invoices) != 1 {
+		t.Fatalf("the first run's item = %+v, want one draft", draft)
+	}
+
+	second := fx.run(t, false, customerAcme)
+	carryAll(t, fx.h)
+	item := onlyItem(t, fx.h, second.ID)
+	if item.Status != "skipped" || deref(item.Code) != "consumption_held_by_drafts" || item.Detail == nil {
+		t.Errorf("the second run's item = %+v, want skipped consumption_held_by_drafts with a detail", item)
+	}
+
+	// The issued document holds it now, whatever Energy has heard of it.
+	issued(t, fx.h, draft.Invoices[0].InvoiceID)
+	third := fx.run(t, false, customerAcme)
+	carryAll(t, fx.h)
+	if item := onlyItem(t, fx.h, third.ID); item.Status != "skipped" || deref(item.Code) != "no_consumption_due" {
+		t.Errorf("the third run's item = %+v, want skipped no_consumption_due", item)
+	}
+}

@@ -216,18 +216,39 @@ func (e InvoicesBankTransactionSuggestionWhy) Valid() bool {
 	}
 }
 
+// Defines values for InvoicesBillingRunRequestDocuments.
+const (
+	InvoicesBillingRunRequestDocumentsAll           InvoicesBillingRunRequestDocuments = "all"
+	InvoicesBillingRunRequestDocumentsOrders        InvoicesBillingRunRequestDocuments = "orders"
+	InvoicesBillingRunRequestDocumentsSubscriptions InvoicesBillingRunRequestDocuments = "subscriptions"
+)
+
+// Valid indicates whether the value is a known member of the InvoicesBillingRunRequestDocuments enum.
+func (e InvoicesBillingRunRequestDocuments) Valid() bool {
+	switch e {
+	case InvoicesBillingRunRequestDocumentsAll:
+		return true
+	case InvoicesBillingRunRequestDocumentsOrders:
+		return true
+	case InvoicesBillingRunRequestDocumentsSubscriptions:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for InvoicesBillingRunRequestSource.
 const (
-	Consumption InvoicesBillingRunRequestSource = "consumption"
-	Orders      InvoicesBillingRunRequestSource = "orders"
+	InvoicesBillingRunRequestSourceConsumption InvoicesBillingRunRequestSource = "consumption"
+	InvoicesBillingRunRequestSourceOrders      InvoicesBillingRunRequestSource = "orders"
 )
 
 // Valid indicates whether the value is a known member of the InvoicesBillingRunRequestSource enum.
 func (e InvoicesBillingRunRequestSource) Valid() bool {
 	switch e {
-	case Consumption:
+	case InvoicesBillingRunRequestSourceConsumption:
 		return true
-	case Orders:
+	case InvoicesBillingRunRequestSourceOrders:
 		return true
 	default:
 		return false
@@ -2374,6 +2395,9 @@ type InvoicesBillingRun struct {
 	CreatedByUserId openapi_types.UUID       `json:"createdByUserId"`
 	Customers       int32                    `json:"customers"`
 
+	// Documents For a run of orders, which of Orders' documents it takes — all, orders or subscriptions. Absent for consumption.
+	Documents *string `json:"documents,omitempty"`
+
 	// FinishedAt When the run became done or cancelled. Absent before.
 	FinishedAt *time.Time `json:"finishedAt,omitempty"`
 	Id         int64      `json:"id"`
@@ -2427,14 +2451,18 @@ type InvoicesBillingRunItem struct {
 	Status       string                       `json:"status"`
 }
 
-// InvoicesBillingRunRequest POST /invoices/billing-runs' body (D10; orders design O40): source, what the run invoices — consumption (the default) or orders; through, the last day a billing period may end on, or for orders the last delivery date an order may have (today in the business time zone when absent); customerIds, the customers to bill (1 to 5 000, each once) — absent, every customer with consumption, or order lines, due through the date; issue, whether each draft is issued at once; combine, for orders only, whether a customer's orders that share currency, your reference, project and payment terms are combined into one invoice (samlefaktura) — else one invoice per order.
+// InvoicesBillingRunRequest POST /invoices/billing-runs' body (D10; orders design O40): source, what the run invoices — consumption (the default) or orders; documents, for orders only, which of them — all (the default), orders without the subscriptions, or subscriptions alone; through, the last day a billing period may end on, or for orders the last delivery date an order may have (today in the business time zone when absent); customerIds, the customers to bill (1 to 5 000, each once) — absent, every customer with consumption, or order lines, due through the date; issue, whether each draft is issued at once; combine, for orders only, whether a customer's orders that share currency, your reference, project and payment terms are combined into one invoice (samlefaktura) — else one invoice per order.
 type InvoicesBillingRunRequest struct {
-	Combine     *bool                            `json:"combine,omitempty"`
-	CustomerIds *[]int32                         `json:"customerIds,omitempty"`
-	Issue       bool                             `json:"issue"`
-	Source      *InvoicesBillingRunRequestSource `json:"source,omitempty"`
-	Through     *openapi_types.Date              `json:"through,omitempty"`
+	Combine     *bool                               `json:"combine,omitempty"`
+	CustomerIds *[]int32                            `json:"customerIds,omitempty"`
+	Documents   *InvoicesBillingRunRequestDocuments `json:"documents,omitempty"`
+	Issue       bool                                `json:"issue"`
+	Source      *InvoicesBillingRunRequestSource    `json:"source,omitempty"`
+	Through     *openapi_types.Date                 `json:"through,omitempty"`
 }
+
+// InvoicesBillingRunRequestDocuments defines model for InvoicesBillingRunRequest.Documents.
+type InvoicesBillingRunRequestDocuments string
 
 // InvoicesBillingRunRequestSource defines model for InvoicesBillingRunRequest.Source.
 type InvoicesBillingRunRequestSource string

@@ -181,6 +181,9 @@ func (f *fakeOrders) DueOrders(ctx context.Context, req contracts.DueOrdersReque
 		switch {
 		case len(req.CustomerIDs) > 0 && !slices.Contains(req.CustomerIDs, o.head.CustomerID),
 			len(req.OrderIDs) > 0 && !slices.Contains(req.OrderIDs, o.head.ID),
+			len(req.SubscriptionIDs) > 0 && !slices.Contains(req.SubscriptionIDs, o.head.ID),
+			len(req.OrderIDs) > 0 && o.head.Kind == contracts.DueKindSubscription,
+			len(req.SubscriptionIDs) > 0 && o.head.Kind != contracts.DueKindSubscription,
 			!req.Until.IsZero() && o.head.DeliveryDate != nil && o.head.DeliveryDate.After(req.Until):
 			continue
 		}
@@ -228,18 +231,33 @@ func (f *fakeOrders) Allocate(ctx context.Context, req contracts.AllocateRequest
 		}
 		lines = append(lines, *hit)
 	}
+	// A subscription is allocated whole: every line of it, one period each.
+	wanted := slices.Clone(req.Lines)
+	for _, sub := range req.Subscriptions {
+		o, ok := f.orders[sub.SubscriptionID]
+		if !ok || o.head.Kind != contracts.DueKindSubscription {
+			return nil, &contracts.AllocationRefusal{SubscriptionID: sub.SubscriptionID, Code: contracts.AllocationSubscriptionNotInvoiceable, Detail: "not invoiceable"}
+		}
+		for _, l := range o.lines {
+			wanted = append(wanted, contracts.AllocateLine{LineID: l.LineID, Quantity: f.open(o, l.LineID).FloatString(3)})
+			lines = append(lines, found{order: o, line: l})
+		}
+	}
 	out := make([]contracts.OrderAllocation, 0, len(lines))
-	for i, l := range req.Lines {
+	for i, l := range wanted {
 		h, dl := lines[i].order.head, lines[i].line
 		q, _ := new(big.Rat).SetString(l.Quantity)
 		price, _ := new(big.Rat).SetString(dl.UnitPrice)
 		discount, _ := new(big.Rat).SetString(dl.DiscountPercent)
 		a := contracts.OrderAllocation{
-			ID: f.next, Revision: 1, OrderID: h.ID, OrderNumber: h.Number, LineID: l.LineID,
+			ID: f.next, Revision: 1, Kind: contracts.AllocationOrderLine, OrderID: h.ID, OrderNumber: h.Number, LineID: l.LineID,
 			Quantity: q.FloatString(3), UnitPrice: dl.UnitPrice, DiscountPercent: dl.DiscountPercent,
 			Amount: docmath.Line(q, price, discount).Net.FloatString(2), VATCodeID: dl.VATCodeID,
 			Description: dl.Description, Unit: dl.Unit, Currency: h.Currency, ProjectID: h.ProjectID,
 			YourReference: h.YourReference, State: contracts.AllocationDraft,
+		}
+		if h.Kind == contracts.DueKindSubscription {
+			a.Kind = contracts.AllocationSubscriptionPeriod
 		}
 		if p, ok := f.periods[l.LineID]; ok {
 			a.PeriodStart, a.PeriodEnd = p[0], p[1]

@@ -59,11 +59,13 @@ ORDER BY o.allocation_id;
 
 -- name: CustomerDraftsHoldOrders :one
 -- CustomerDraftsHoldOrders is whether a draft of the customer holds an
--- order allocation: the billing run's orders_held_by_drafts, when nothing is
--- left due.
+-- allocation of one of the given subkinds — an order's line, a
+-- subscription's period; a source without one is an order's line: the
+-- billing run's orders_held_by_drafts, when nothing it takes is left due.
 SELECT EXISTS (
     SELECT 1 FROM invoices.line_sources s
     JOIN invoices.invoices i ON i.id = s.invoice_id
     WHERE i.customer_id = @customer_id AND i.status = 'draft'
       AND s.source_kind = 'orders.allocation' AND s.state = 'held'
+      AND coalesce(s.source_subkind, 'order_line') = ANY(@subkinds::text[])
 )::boolean;
