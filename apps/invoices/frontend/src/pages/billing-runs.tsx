@@ -8,7 +8,7 @@ import { invoicesMetaQueryOptions } from "../api/meta";
 import { BillingRunCountBadges } from "../components/billing-run-counts";
 import { RouteLink } from "../components/document-link";
 import "../i18n";
-import { runStatusColour, runStatusWords } from "../lib/billing-runs";
+import { runStatusColour, runStatusWords, runTakesWords } from "../lib/billing-runs";
 import { refusalMessage } from "../lib/errors";
 import { useInvoiceFormat } from "../lib/format";
 import { billingRunHref, billingRunLinkOptions } from "../lib/routes";
@@ -21,7 +21,7 @@ export interface BillingRunsPageProps {
 
 /**
  * Billing runs (energy consumption billing design D10, D11; plan reading 11):
- * the runs, newest first, a page at a time — through, issue or draft only,
+ * the runs, newest first, a page at a time — what it invoices, through, issue or draft only,
  * status, the items counted by status, created — and **New billing run** for a
  * caller who may create (meta's `canCreate`). The list updates by itself; with
  * the live channel unavailable it is read again every few seconds while a run
@@ -74,6 +74,7 @@ export const BillingRunsPage = ({ ordersEnabled = false }: BillingRunsPageProps 
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th>{t("billingRun.col.run")}</Table.Th>
+                    <Table.Th>{t("billingRun.col.takes")}</Table.Th>
                     <Table.Th>{t("billingRun.col.through")}</Table.Th>
                     <Table.Th>{t("billingRun.col.mode")}</Table.Th>
                     <Table.Th>{t("billingRun.col.status")}</Table.Th>
@@ -89,6 +90,7 @@ export const BillingRunsPage = ({ ordersEnabled = false }: BillingRunsPageProps 
                           {t("billingRun.name", { id: run.id })}
                         </RouteLink>
                       </Table.Td>
+                      <Table.Td>{runTakesWords(run, t)}</Table.Td>
                       <Table.Td>{date(run.through)}</Table.Td>
                       <Table.Td>{run.issue ? t("billingRun.mode.issue") : t("billingRun.mode.draft")}</Table.Td>
                       <Table.Td>

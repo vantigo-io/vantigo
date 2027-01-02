@@ -1,4 +1,4 @@
-import { Alert, Button, Checkbox, Group, Modal, SegmentedControl, Stack, TextInput } from "@mantine/core";
+import { Alert, Button, Checkbox, Group, Modal, Radio, SegmentedControl, Stack, TextInput } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
 import { notifications } from "@mantine/notifications";
 import { IconAlertCircle } from "@tabler/icons-react";
@@ -9,6 +9,7 @@ import { type BillingRunInput, postBillingRun } from "../api/billing-runs";
 import { ApiValidationError, INVOICES_QUERY_KEY } from "../api/request";
 import { RouteLink } from "../components/document-link";
 import "../i18n";
+import { type BillingRunDocuments, billingRunDocuments } from "../lib/billing-runs";
 import { fieldRefusals, refusalCode, refusalMessage, refusalProblem } from "../lib/errors";
 import { useInvoiceFormat } from "../lib/format";
 import { billingRunHref, billingRunLinkOptions } from "../lib/routes";
@@ -23,7 +24,7 @@ export interface NewBillingRunModalProps {
   onClose: () => void;
 }
 
-const customerInputs = /^(through|combine|customerIds(\[\d+\])?)$/;
+const customerInputs = /^(through|documents|combine|customerIds(\[\d+\])?)$/;
 
 /**
  * A new billing run (energy consumption billing design D10, plan reading 11):
@@ -31,7 +32,9 @@ const customerInputs = /^(through|combine|customerIds(\[\d+\])?)$/;
  * who may issue — and, optionally, the customers by id; absent, every customer
  * with consumption due. With Orders on, the run may invoice orders instead
  * (orders design O40): every order line due through the date, one invoice per
- * order or — combined — per customer where the orders agree. On 201 the run's
+ * order or — combined — per customer where the orders agree — and every
+ * subscription period due, or only the one or the other (scheduled billing
+ * design SB6). On 201 the run's
  * page; a refusal in words, with a link to the run in progress when one is.
  */
 export const NewBillingRunModal = ({ today, canIssue, ordersEnabled = false, onClose }: NewBillingRunModalProps) => {
@@ -41,6 +44,7 @@ export const NewBillingRunModal = ({ today, canIssue, ordersEnabled = false, onC
   const [through, setThrough] = useState(today);
   const [issue, setIssue] = useState(false);
   const [source, setSource] = useState<"consumption" | "orders">("consumption");
+  const [documents, setDocuments] = useState<BillingRunDocuments>("all");
   const [combine, setCombine] = useState(false);
   const [ids, setIds] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -64,16 +68,22 @@ export const NewBillingRunModal = ({ today, canIssue, ordersEnabled = false, onC
         const onIds = Object.entries(onInputs).find(([field]) => field.startsWith("customerIds"))?.[1];
         setErrors({
           ...(onInputs.through ? { through: onInputs.through } : {}),
+          ...(onInputs.documents ? { documents: onInputs.documents } : {}),
           ...(onInputs.combine ? { combine: onInputs.combine } : {}),
           ...(onIds ? { customerIds: onIds } : {}),
         });
         if (elsewhere.length > 0) setRefusal({ words: elsewhere });
         return;
       }
+      const code = refusalCode(error);
       const runId = refusalProblem(error).runId;
       setRefusal({
-        words: [refusalMessage(error, t, date, String, dateTime)],
-        runId: refusalCode(error) === "billing_run_active" && typeof runId === "number" ? runId : undefined,
+        words: [
+          code === "no_orders_due" && documents !== "all"
+            ? t(`billingRun.nothingDue.${documents}`)
+            : refusalMessage(error, t, date, String, dateTime),
+        ],
+        runId: code === "billing_run_active" && typeof runId === "number" ? runId : undefined,
       });
     },
   });
@@ -86,7 +96,7 @@ export const NewBillingRunModal = ({ today, canIssue, ordersEnabled = false, onC
     }
     create.mutate({
       issue: canIssue && issue,
-      ...(source === "orders" ? { source, combine } : {}),
+      ...(source === "orders" ? { source, documents, combine } : {}),
       ...(through ? { through } : {}),
       ...(tokens.length > 0 ? { customerIds: tokens.map(Number) } : {}),
     });
@@ -106,9 +116,23 @@ export const NewBillingRunModal = ({ today, canIssue, ordersEnabled = false, onC
             ]}
           />
         )}
+        {source === "orders" && (
+          <Radio.Group
+            label={t("billingRun.documents")}
+            value={documents}
+            error={errors.documents}
+            onChange={(v) => setDocuments(v as BillingRunDocuments)}
+          >
+            <Stack gap="xs" mt={4}>
+              {billingRunDocuments.map((v) => (
+                <Radio key={v} value={v} label={t(`billingRun.documents.${v}`)} />
+              ))}
+            </Stack>
+          </Radio.Group>
+        )}
         <DateInput
-          label={source === "orders" ? t("billingRun.ordersThrough") : t("billingRun.through")}
-          description={source === "orders" ? t("billingRun.ordersThroughHint") : t("billingRun.throughHint")}
+          label={t(source === "orders" ? `billingRun.ordersThrough.${documents}` : "billingRun.through")}
+          description={t(source === "orders" ? `billingRun.ordersThroughHint.${documents}` : "billingRun.throughHint")}
           valueFormat={t("dateInputFormat")}
           value={through || null}
           error={errors.through}
@@ -118,8 +142,8 @@ export const NewBillingRunModal = ({ today, canIssue, ordersEnabled = false, onC
         />
         {source === "orders" && (
           <Checkbox
-            label={t("billingRun.combine")}
-            description={t("billingRun.combineHint")}
+            label={t(`billingRun.combine.${documents}`)}
+            description={t(`billingRun.combineHint.${documents}`)}
             checked={combine}
             error={errors.combine}
             onChange={(event) => setCombine(event.currentTarget.checked)}

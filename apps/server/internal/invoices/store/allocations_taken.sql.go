@@ -70,14 +70,21 @@ SELECT EXISTS (
     JOIN invoices.invoices i ON i.id = s.invoice_id
     WHERE i.customer_id = $1 AND i.status = 'draft'
       AND s.source_kind = 'orders.allocation' AND s.state = 'held'
+      AND coalesce(s.source_subkind, 'order_line') = ANY($2::text[])
 )::boolean
 `
 
+type CustomerDraftsHoldOrdersParams struct {
+	CustomerID int32
+	Subkinds   []string
+}
+
 // CustomerDraftsHoldOrders is whether a draft of the customer holds an
-// order allocation: the billing run's orders_held_by_drafts, when nothing is
-// left due.
-func (q *Queries) CustomerDraftsHoldOrders(ctx context.Context, customerID int32) (bool, error) {
-	row := q.db.QueryRow(ctx, customerDraftsHoldOrders, customerID)
+// allocation of one of the given subkinds — an order's line, a
+// subscription's period; a source without one is an order's line: the
+// billing run's orders_held_by_drafts, when nothing it takes is left due.
+func (q *Queries) CustomerDraftsHoldOrders(ctx context.Context, arg CustomerDraftsHoldOrdersParams) (bool, error) {
+	row := q.db.QueryRow(ctx, customerDraftsHoldOrders, arg.CustomerID, arg.Subkinds)
 	var column_1 bool
 	err := row.Scan(&column_1)
 	return column_1, err

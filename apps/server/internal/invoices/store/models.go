@@ -171,6 +171,7 @@ type InvoicesBillingRun struct {
 	FinishedAt      *time.Time
 	Source          string
 	Combine         bool
+	Documents       *string
 }
 
 type InvoicesBillingRunItem struct {

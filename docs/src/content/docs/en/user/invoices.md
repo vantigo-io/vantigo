@@ -703,7 +703,8 @@ the customers you name — in one go: Vantigo makes one invoice per customer, ex
 
 1. Open **Billing runs** in the sidebar and click **New billing run**.
    With the Orders module on, choose under **What to invoice**: **Consumption**, as
-   described here, or **Orders** ([A billing run of orders](#a-billing-run-of-orders)).
+   described here, or **Orders**, which also takes subscriptions
+   ([A billing run of orders](#a-billing-run-of-orders)).
 2. **Billing periods ending on or before** — today unless you change it.
 3. Tick **Issue the invoices** to have each invoice issued as soon as it is made, or
    leave it to get drafts only, to look over and issue yourself. The choice is offered
@@ -719,14 +720,17 @@ The run is refused, and nothing is made, when the Energy module is off, when ano
 has not finished, when nothing is due through the day, or when more than 5 000 supplies
 are due — name the customers then, in more than one run.
 
-**The run's page** shows the day, whether it issues, its status — **Queued**, **Running**,
+**The run's page** shows what it invoices, the day, whether it issues, its status — **Queued**, **Running**,
 **Done** or **Cancelled** — and how many customers ended each way, then one row per customer,
 which you can filter by outcome:
 
 - **Drafted** or **Issued** — the invoice it made, as a link. A customer with too many
   lines for one invoice gets more than one, split by metering point.
 - **Skipped** — the customer could not be invoiced, and the row says why in words, as
-  the wizard would: nothing was due, or a metering point is not ready yet — the row
+  the wizard would: nothing was due; or *What is left to invoice through the run's day is on
+  draft invoices already. Issue or delete those drafts.* — an earlier run or someone made
+  drafts that nobody has issued, and no run takes that consumption until they are issued or
+  deleted; or a metering point is not ready yet — the row
   names the metering point, for instance when its billing period is still open, its
   readings or spot prices are missing, or it is a yearly supply of a person — or one
   metering point alone makes more than 500 lines, or there are more than 5 000
@@ -768,9 +772,9 @@ Open the wizard from the order — **Invoice** on a confirmed order in Orders
    more — and every order of theirs with lines left to invoice is listed with its number,
    **Your ref.** and **Delivery** date, ticked. Untick the ones to leave for later. An
    order that cannot be invoiced now is greyed out and says why: *A draft order: confirm it
-   before invoicing it.*, *The order is on hold.*, or — for an order in another currency
-   than the invoice settings' — *The order is in another currency than invoices are made
-   in, so it cannot be invoiced here.*
+   before invoicing it.*, *The order is on hold.*, or — for an order in a currency that
+   is neither NOK nor turned on in the invoice settings — *The order is in a currency not
+   turned on in the settings.*
 2. **Lines.** Each chosen order's lines, with **Left to invoice**, **To invoice**,
    **Remaining after**, the unit price and the **Amount**. **To invoice** starts at all
    that is left. Lower it to invoice part of a line — **part invoicing**: what remains
@@ -841,30 +845,40 @@ names a project.
 
 ### A billing run of orders
 
-A billing run can invoice **orders** instead of consumption: every order line left to
-invoice of every customer — or of the customers you name — in one go.
+A billing run can invoice **orders and subscriptions** instead of consumption: every order
+line left to invoice and every subscription period due, of every customer — or of the
+customers you name — in one go. It can also take only the one or the other: subscriptions
+on the first of the month, say, and orders every Friday.
 
 1. **Billing runs** → **New billing run**, and under **What to invoice** choose
    **Orders**.
-2. **Orders delivered on or before** — today unless you change it. *Every order line left
-   to invoice of an order delivered by this day, or with no delivery date, is invoiced in
-   full.*
-3. **Combine a customer's orders (combined invoice)** — ticked, a customer's orders share
+2. **Orders, subscriptions or both** — **Orders and subscriptions** unless you choose
+   **Orders only** or **Subscriptions only**. What the run does not take is left as it is:
+   it is still offered in **Invoice from orders**, and a later run can take it. An order
+   with no delivery date is always due, so choose **Subscriptions only** when open orders
+   should wait.
+3. **Orders delivered and periods due on or before** — today unless you change it. Every
+   order line left to invoice of an order delivered by this day, or with no delivery date,
+   and every subscription period due by this day, is invoiced in full. The field is named
+   after what you chose.
+4. **Combine a customer's orders and subscriptions (combined invoice)** — ticked, they share
    one invoice where they agree on currency, your reference, project, payment terms and
-   delivery address; unticked, each order gets its own.
-4. **Issue the invoices** and **Customer ids** as for consumption, then **Start the run**.
+   delivery address; unticked, each order and each subscription gets its own.
+5. **Issue the invoices** and **Customer ids** as for consumption, then **Start the run**.
 
-A customer's active subscriptions are invoiced in the same run: every period due through
-the run's day — its first day on or before it when billed in advance, its last when in
-arrears — and none starting more than twelve months ahead.
+A subscription is invoiced for every period due through the run's day — its first day on or before it when billed in advance, its last when in
+arrears — and none starting more than twelve months ahead. The list of **Billing runs** and
+the run's page say what each run invoices.
 
-An order on hold or still a draft is left out. So is an order in another currency than
-the invoice settings': the customer's row names it — *Orders 2212 (EUR) are in another
-currency …* — and is **Skipped** with *The customer's orders due are in another currency
-than invoices are made in, so they were left out.* when nothing else was due. The run is
-refused when the Orders module is off, or when *No customer has order lines left to
-invoice through that day.* A customer's row is **Skipped** with the reason in words when
-nothing of theirs is left — *What the customer's orders have left to invoice is on draft
+An order on hold or still a draft is left out. So is an order in a currency that is neither
+NOK nor turned on in the invoice settings: the customer's row names it — *Orders 2212 (EUR) are in a
+currency not turned on in the settings …* — and is **Skipped** with *The currency is not
+turned on in the settings.* when nothing else was due. An order in a currency that is turned
+on is invoiced in it, on an invoice of its own. The run is
+refused when the Orders module is off, or when nothing of what you chose is due — *No
+customer has subscription periods left to invoice through that day.* A customer's row is
+**Skipped** with the reason in words when
+nothing of theirs is left — *What the customer has left to invoice is on draft
 invoices already. Issue or delete those drafts.* when drafts hold it — or an order or a
 line cannot be invoiced. A customer the run retries after an interruption is invoiced
 in full: what the interrupted attempt had taken is given back first.
@@ -882,7 +896,7 @@ order and line when it is about one — *Order 2210, line 3: …*:
 - *That is more than is left to invoice of the line. Lower the quantity.* — someone
   invoiced part of it meanwhile.
 - *The line can no longer be invoiced: it is invoiced already, or its order changed.*
-- an order is not in NOK (choose only the orders the wizard offers), the line's VAT code is no longer offered, an invoice would have
+- an order is in a currency not turned on in the settings (choose only the orders the wizard offers), the line's VAT code is no longer offered, an invoice would have
   more than 500 lines (choose fewer lines, or one invoice per order), or the customer
   cannot be invoiced, as for **New invoice**.
 

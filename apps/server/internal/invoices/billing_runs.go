@@ -54,6 +54,14 @@ const (
 	runSourceOrders      = "orders"
 )
 
+// What a run of orders takes (scheduled billing design SB6): every document
+// Orders has due, only its orders, or only its subscriptions.
+const (
+	runDocumentsAll           = "all"
+	runDocumentsOrders        = "orders"
+	runDocumentsSubscriptions = "subscriptions"
+)
+
 // An item's statuses (plan reading 1).
 const (
 	itemQueued    = "queued"
@@ -93,6 +101,13 @@ func parseBillingRun(body gen.InvoicesBillingRunRequest) map[string][]string {
 	if source != runSourceOrders && body.Combine != nil && *body.Combine {
 		errs = withFieldError(errs, "combine", "Only a billing run of orders combines invoices")
 	}
+	switch {
+	case body.Documents == nil:
+	case source != runSourceOrders:
+		errs = withFieldError(errs, "documents", "Only a billing run of orders chooses between orders and subscriptions")
+	case !body.Documents.Valid():
+		errs = withFieldError(errs, "documents", "A billing run of orders takes all, orders or subscriptions")
+	}
 	if body.CustomerIds == nil {
 		return errs
 	}
@@ -120,10 +135,55 @@ func parseBillingRun(body gen.InvoicesBillingRunRequest) map[string][]string {
 
 // runSource is the body's source, consumption when it names none.
 func runSource(body gen.InvoicesBillingRunRequest) string {
-	if body.Source != nil && *body.Source == gen.Orders {
+	if body.Source != nil && *body.Source == gen.InvoicesBillingRunRequestSourceOrders {
 		return runSourceOrders
 	}
 	return runSourceConsumption
+}
+
+// requestedDocuments is which of Orders' documents the body asks a run of
+// orders to take, all when it names none; nil for a run of consumption.
+func requestedDocuments(body gen.InvoicesBillingRunRequest) *string {
+	switch {
+	case runSource(body) != runSourceOrders:
+		return nil
+	case body.Documents == nil:
+		return ptr(runDocumentsAll)
+	}
+	return ptr(string(*body.Documents))
+}
+
+// runDocuments is which of Orders' documents a run of orders takes, nil for
+// a run of consumption. A run of orders without any was made by a process of
+// the release before the column (00224), and takes all.
+func runDocuments(run store.InvoicesBillingRun) *string {
+	if run.Source == runSourceOrders && run.Documents == nil {
+		return ptr(runDocumentsAll)
+	}
+	return run.Documents
+}
+
+// runTakes is whether a run of orders taking documents takes o.
+func runTakes(documents string, o contracts.DueOrder) bool {
+	switch documents {
+	case runDocumentsOrders:
+		return keyOf(o).kind == contracts.DueKindOrder
+	case runDocumentsSubscriptions:
+		return keyOf(o).kind == contracts.DueKindSubscription
+	}
+	return true
+}
+
+// dueDocumentWords names what a run taking documents finds due, as a
+// refusal's detail says it.
+func dueDocumentWords(documents string) string {
+	switch documents {
+	case runDocumentsOrders:
+		return "order lines"
+	case runDocumentsSubscriptions:
+		return "subscription periods"
+	}
+	return "order lines or subscription periods"
 }
 
 // PostInvoicesBillingRuns Make a billing run
@@ -151,6 +211,7 @@ func (s *server) PostInvoicesBillingRuns(ctx context.Context, req gen.PostInvoic
 	}
 	source := runSource(body)
 	combine := source == runSourceOrders && body.Combine != nil && *body.Combine
+	documents := requestedDocuments(body)
 	switch {
 	case source == runSourceConsumption && s.deps.Consumption == nil:
 		return gen.PostInvoicesBillingRuns409ApplicationProblemPlusJSONResponse(consumptionUnavailable()), nil
@@ -192,7 +253,9 @@ func (s *server) PostInvoicesBillingRuns(ctx context.Context, req gen.PostInvoic
 	} else if source == runSourceOrders {
 		// Every customer with an order line due through the date (orders
 		// design O40): an order's delivery date on or before it, or none. A
-		// blocked order's customer is left out — nothing of it is invoiced.
+		// blocked order's customer is left out — nothing of it is invoiced —
+		// and so is one with nothing due of what the run takes (scheduled
+		// billing design SB6).
 		page, err := s.dueOrders(ctx, contracts.DueOrdersRequest{Every: true, Until: through})
 		if err != nil {
 			return nil, fmt.Errorf("invoices: read every customer's due orders: %w", err)
@@ -202,7 +265,7 @@ func (s *server) PostInvoicesBillingRuns(ctx context.Context, req gen.PostInvoic
 				fmt.Sprintf("More than %d order lines are due; name the customers to bill.", contracts.MaxBillableRows))), nil
 		}
 		for _, o := range page.Orders {
-			if o.Blocked == "" {
+			if o.Blocked == "" && runTakes(*documents, o) {
 				customers = append(customers, o.CustomerID)
 			}
 		}
@@ -210,7 +273,7 @@ func (s *server) PostInvoicesBillingRuns(ctx context.Context, req gen.PostInvoic
 		customers = slices.Compact(customers)
 		if len(customers) == 0 {
 			return gen.PostInvoicesBillingRuns409ApplicationProblemPlusJSONResponse(conflict(codeNoOrdersDue, cannotRunBillingTitle,
-				fmt.Sprintf("No customer has order lines due through %s.", through.Format("2006-01-02")))), nil
+				fmt.Sprintf("No customer has %s due through %s.", dueDocumentWords(*documents), through.Format("2006-01-02")))), nil
 		}
 	} else {
 		page, err := s.dueSupplies(ctx, contracts.DueSuppliesRequest{Every: true, Through: throughInstant(through)})
@@ -237,7 +300,7 @@ func (s *server) PostInvoicesBillingRuns(ctx context.Context, req gen.PostInvoic
 		now := s.deps.Clock()
 		var err error
 		run, err = txq.InsertBillingRun(ctx, store.InsertBillingRunParams{
-			Through: pgDate(through), Issue: body.Issue, Source: source, Combine: combine, Customers: int32(len(customers)),
+			Through: pgDate(through), Issue: body.Issue, Source: source, Documents: documents, Combine: combine, Customers: int32(len(customers)),
 			CreatedByUserID: callerID(ctx), CreatedAt: now,
 		})
 		var pgErr *pgconn.PgError
@@ -323,7 +386,7 @@ func (s *server) billingRunsWire(ctx context.Context, q *store.Queries, runs []s
 	out := make([]gen.InvoicesBillingRun, 0, len(runs))
 	for _, r := range runs {
 		w := gen.InvoicesBillingRun{
-			Id: r.ID, Through: wireDate(r.Through.Time), Issue: r.Issue, Source: r.Source, Combine: r.Combine, Status: r.Status, Customers: r.Customers,
+			Id: r.ID, Through: wireDate(r.Through.Time), Issue: r.Issue, Source: r.Source, Documents: runDocuments(r), Combine: r.Combine, Status: r.Status, Customers: r.Customers,
 			CreatedByUserId: r.CreatedByUserID, CreatedAt: r.CreatedAt, StartedAt: r.StartedAt, FinishedAt: r.FinishedAt,
 		}
 		if c := counts[r.ID]; c != nil {

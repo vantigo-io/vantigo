@@ -20,7 +20,15 @@ import { BillingRunCountBadges } from "../components/billing-run-counts";
 import { DocumentLink, RouteLink } from "../components/document-link";
 import { SendAllButton } from "../components/send-all-button";
 import "../i18n";
-import { itemCodeWords, itemStatusColour, itemStatusWords, runStatusColour, runStatusWords } from "../lib/billing-runs";
+import {
+  itemCodeWords,
+  itemStatusColour,
+  itemStatusWords,
+  runStatusColour,
+  runStatusWords,
+  runTakesWords,
+  runThroughWords,
+} from "../lib/billing-runs";
 import { refusalMessage } from "../lib/errors";
 import { useInvoiceFormat } from "../lib/format";
 import { BILLING_RUNS_ROUTE_PATH, sendBatchHref, sendBatchLinkOptions } from "../lib/routes";
@@ -33,7 +41,7 @@ const ALL = "all";
 
 /**
  * One billing run (energy consumption billing design D10, plan reading 11):
- * its through date, issue or draft only, status and times, its items counted
+ * what it invoices, its through date, issue or draft only, status and times, its items counted
  * by status, **Cancel** while it is queued or running, and its items — one per
  * customer — filtered by status a page at a time, each with its outcome, the
  * documents it made and why it was skipped or failed. The page updates by
@@ -122,7 +130,8 @@ export const BillingRunPage = ({ runId }: BillingRunPageProps) => {
                   {runStatusWords(run.status, t)}
                 </Badge>
               </Group>
-              <Text size="sm">{t("billingRun.throughLine", { date: date(run.through) })}</Text>
+              <Text size="sm">{t("billingRun.takesLine", { what: runTakesWords(run, t) })}</Text>
+              <Text size="sm">{runThroughWords(run, date(run.through), t)}</Text>
               <Text size="sm">{run.issue ? t("billingRun.modeLine.issue") : t("billingRun.modeLine.draft")}</Text>
               <Text size="sm">{t("billingRun.createdLine", { at: dateTime(run.createdAt) })}</Text>
               <Text size="sm">

@@ -709,7 +709,8 @@ og `invoices:issue` for å utstede fakturaene. Bare én kjøring går om gangen.
 
 1. Åpne **Fakturakjøringer** i sidemenyen og klikk **Ny fakturakjøring**.
    Med Ordre-modulen slått på velger du under **Hva som faktureres**: **Forbruk**, slik det
-   er beskrevet her, eller **Ordre** ([En fakturakjøring av ordre](#en-fakturakjøring-av-ordre)).
+   er beskrevet her, eller **Ordre**, som også tar abonnement
+   ([En fakturakjøring av ordre](#en-fakturakjøring-av-ordre)).
 2. **Avregningsperioder som slutter på eller før** — i dag med mindre du endrer det.
 3. Kryss av for **Utsted fakturaene** for å få hver faktura utstedt så snart den er
    laget, eller la være for å få bare utkast, som du ser over og utsteder selv. Valget
@@ -726,14 +727,17 @@ Kjøringen avvises, og ingenting lages, når Energi-modulen er slått av, når e
 kjøring ikke er ferdig, når ingenting skal faktureres til og med dagen, eller når mer
 enn 5 000 leveranser skal faktureres — nevn da kundene, i flere kjøringer.
 
-**Kjøringens side** viser dagen, om den utsteder, statusen — **I kø**, **Kjører**,
+**Kjøringens side** viser hva den fakturerer, dagen, om den utsteder, statusen — **I kø**, **Kjører**,
 **Ferdig** eller **Avbrutt** — og hvor mange kunder som endte på hver måte, og så én rad per kunde,
 som du kan filtrere på utfall:
 
 - **Utkast laget** eller **Utstedt** — fakturaen den laget, som lenke. En kunde med for
   mange linjer til én faktura får flere, delt etter målepunkt.
 - **Hoppet over** — kunden kunne ikke faktureres, og raden sier hvorfor med ord, slik
-  veiviseren ville gjort: ingenting skulle faktureres, eller et målepunkt er ikke klart
+  veiviseren ville gjort: ingenting skulle faktureres; eller *Det som er igjen å fakturere
+  til og med kjøringens dag, ligger allerede på fakturautkast. Utsted eller slett de
+  utkastene.* — en tidligere kjøring eller noen andre laget utkast som ingen har utstedt, og
+  ingen kjøring tar det forbruket før de er utstedt eller slettet; eller et målepunkt er ikke klart
   ennå — raden nevner målepunktet, for eksempel når faktureringsperioden fortsatt er
   åpen, avlesninger eller spotpriser mangler, eller det er årlig fakturering av en
   person — eller ett målepunkt alene blir mer enn 500 linjer, eller det er mer enn 5 000
@@ -776,8 +780,8 @@ siden av **Ny faktura** øverst i fakturalisten, som vises når Ordre-modulen er
    nummer, **Deres ref.** og **Levering**-dato, avkrysset. Fjern krysset for dem som skal
    vente. En ordre som ikke kan faktureres nå, er grået ut og sier hvorfor: *Ordren er et
    utkast: bekreft den før den faktureres.*, *Ordren er satt på vent.* eller — for en ordre
-   i en annen valuta enn fakturainnstillingenes — *Ordren er i en annen valuta enn
-   fakturaene lages i, så den kan ikke faktureres her.*
+   i en valuta som verken er NOK eller slått på i fakturainnstillingene — *Ordren er i en
+   valuta som ikke er slått på i innstillingene.*
 2. **Linjer.** Linjene til hver valgte ordre, med **Gjenstår å fakturere**, **Faktureres
    nå**, **Gjenstår etter**, enhetsprisen og **Beløp**. **Faktureres nå** starter med alt
    som gjenstår. Sett det ned for å fakturere deler av en linje — **delfakturering**: det
@@ -848,30 +852,41 @@ et prosjekt.
 
 ### En fakturakjøring av ordre
 
-En fakturakjøring kan fakturere **ordre** i stedet for forbruk: hver ordrelinje som
-gjenstår å fakturere, for alle kunder — eller kundene du nevner — i én omgang.
+En fakturakjøring kan fakturere **ordre og abonnement** i stedet for forbruk: hver
+ordrelinje som gjenstår å fakturere, og hver abonnementsperiode til fakturering, for alle
+kunder — eller kundene du nevner — i én omgang. Den kan også ta bare det ene eller det
+andre: for eksempel abonnement den første i måneden og ordre hver fredag.
 
 1. **Fakturakjøringer** → **Ny fakturakjøring**, og velg **Ordre** under **Hva som
    faktureres**.
-2. **Ordre levert på eller før** — i dag med mindre du endrer det. *Hver ordrelinje som
-   gjenstår å fakturere på en ordre levert innen denne dagen, eller uten leveringsdato,
-   faktureres i sin helhet.*
-3. **Samle kundens ordre (samlefaktura)** — med kryss samles en kundes ordre på én faktura
+2. **Ordre, abonnement eller begge deler** — **Ordre og abonnement** med mindre du velger
+   **Bare ordre** eller **Bare abonnement**. Det kjøringen ikke tar, blir stående som det
+   er: det tilbys fortsatt i **Fakturer fra ordre**, og en senere kjøring kan ta det. En
+   ordre uten leveringsdato er alltid til fakturering, så velg **Bare abonnement** når åpne
+   ordre skal vente.
+3. **Ordre levert og perioder til fakturering på eller før** — i dag med mindre du endrer
+   det. Hver ordrelinje som gjenstår å fakturere på en ordre levert innen denne dagen, eller
+   uten leveringsdato, og hver abonnementsperiode som skal faktureres innen denne dagen,
+   faktureres i sin helhet. Feltet heter det du valgte.
+4. **Samle kundens ordre og abonnement (samlefaktura)** — med kryss samles de på én faktura
    der de har samme valuta, deres referanse, prosjekt, betalingsbetingelser og
-   leveringsadresse; uten kryss får hver ordre sin egen.
-4. **Utsted fakturaene** og **Kunde-ID-er** som for forbruk, og så **Start kjøringen**.
+   leveringsadresse; uten kryss får hver ordre og hvert abonnement sin egen.
+5. **Utsted fakturaene** og **Kunde-ID-er** som for forbruk, og så **Start kjøringen**.
 
-En kundes aktive abonnement faktureres i samme kjøring: hver periode som skal faktureres
+Et abonnement faktureres for hver periode som skal faktureres
 til og med kjøringens dag — første dag på eller før den ved forskuddsfakturering, siste
-dag ved etterskuddsfakturering — og ingen som starter mer enn tolv måneder fram.
+dag ved etterskuddsfakturering — og ingen som starter mer enn tolv måneder fram. Listen
+over **Fakturakjøringer** og kjøringens side sier hva hver kjøring fakturerer.
 
 En ordre på vent eller som fortsatt er et utkast, tas ikke med. Det gjør heller ikke en
-ordre i en annen valuta enn fakturainnstillingenes: kundens rad nevner den — *Orders 2212
-(EUR) are in another currency …* — og blir **Hoppet over** med *Kundens ordre som skal
-faktureres, er i en annen valuta enn fakturaene lages i, og ble utelatt.* når ingenting
-annet skulle faktureres. Kjøringen avvises når Ordre-modulen er slått av, eller når *Ingen
-kunde har ordrelinjer som gjenstår å fakturere til og med den dagen.* En kundes rad blir
-**Hoppet over**, med grunnen i ord, når ingenting gjenstår for kunden — *Det kundens ordre
+ordre i en valuta som verken er NOK eller slått på i fakturainnstillingene: kundens rad nevner den —
+*Orders 2212 (EUR) are in a currency not turned on in the settings …* — og blir **Hoppet
+over** med *Valutaen er ikke slått på i innstillingene.* når ingenting annet skulle
+faktureres. En ordre i en valuta som er slått på, faktureres i den, på en egen faktura.
+Kjøringen avvises når Ordre-modulen er slått av, eller når ingenting av det du valgte, skal
+faktureres — *Ingen kunde har abonnementsperioder som gjenstår å fakturere til og med den
+dagen.* En kundes rad blir
+**Hoppet over**, med grunnen i ord, når ingenting gjenstår for kunden — *Det kunden
 har igjen å fakturere, ligger allerede på fakturautkast. Utsted eller slett de
 utkastene.* når utkast holder det — eller en ordre eller en linje ikke kan faktureres. En
 kunde som kjøringen prøver på nytt etter et avbrudd, faktureres fullt ut: det det
@@ -890,7 +905,7 @@ linjen når det gjelder én — *Ordre 2210, linje 3: …*:
 - *Det er mer enn det som gjenstår å fakturere på linjen. Sett ned antallet.* — noen har
   fakturert deler av den i mellomtiden.
 - *Linjen kan ikke lenger faktureres: den er allerede fakturert, eller ordren er endret.*
-- en ordre er ikke i NOK (velg bare ordrene veiviseren tilbyr), mva-koden på linjen tilbys ikke lenger, en faktura ville fått mer
+- en ordre er i en valuta som ikke er slått på i innstillingene (velg bare ordrene veiviseren tilbyr), mva-koden på linjen tilbys ikke lenger, en faktura ville fått mer
   enn 500 linjer (velg færre linjer, eller én faktura per ordre), eller kunden kan ikke
   faktureres, som for **Ny faktura**.
 

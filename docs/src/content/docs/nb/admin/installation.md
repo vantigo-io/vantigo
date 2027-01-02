@@ -409,7 +409,7 @@ Betalingsjobben ser etter arbeid hvert sekund og behandler alle Vipps-betalinger
 klare, i hver syklus
 ([Betalingsjobben](/nb/admin/payments/#betalingsjobben)).
 Faktureringsjobben har ingen innstillinger: den utfører fakturakjøringene folk lager
-under **Fakturaer → Fakturakjøringer** — av forbruk, eller av ordre når Ordre er slått
+under **Fakturaer → Fakturakjøringer** — av forbruk, eller av ordre, abonnement eller begge deler når Ordre er slått
 på —, ser etter arbeid hvert 5. sekund og lager — og,
 når kjøringen ber om det, utsteder — én kundes fakturaer om gangen, høyst fem kunder
 per syklus, hver under en lås på 10 minutter; den sender ingenting
@@ -1574,6 +1574,14 @@ skjema-`POST` som token-endepunktet, og sjekker en klients beskrivelse igjen nå
 tilkoblingene fornyes etter at den mellomlagrede kopien er utløpt, så serveren trenger fortsatt
 utgående HTTPS til klientvertene. Ingenting må endres i `vantigo.env` eller proxyen
 ([API-tilgang › Koble til Cursor, VS Code eller en annen app](/nb/admin/api-access/#koble-til-cursor-vs-code-eller-en-annen-app)).
+
+**Utgivelsen der en fakturakjøring tar ordre, abonnement eller begge deler.** Den har
+`00224_invoices_billing_run_documents.sql`, én kolonne på fakturakjøringene; hver kjøring av
+ordre laget før den, står som å ha tatt begge deler. Ingenting må stilles inn. Med flere
+replikaer skal ingen starte en kjøring av **Bare ordre** eller **Bare abonnement** før den
+siste replikaen av forrige utgivelse har stoppet: den utgivelsen kjenner ikke valget, så en
+replika som tar imot forespørselen eller utfører kjøringen, fakturerer begge deler — og
+utsteder dem, når kjøringen utsteder.
 
 For en komplett driftsbok for sikkerhetskopi, én migrator, token-rotasjon og
 Owner-nødtilgang, se [SSO- og SCIM-drift](/nb/admin/sso-scim/).

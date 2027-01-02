@@ -681,7 +681,9 @@ Abonnementets side viser **Perioder**, hver med beløp og status:
 
 **Fakturert til og med** er siste dag i periodene som er fakturert uten opphold fra
 starten. Periodene faktureres i Fakturaer, med **Fakturer fra ordre** eller en
-faktureringskjøring av ordre ([Fakturer ordre](/nb/user/invoices/#fakturere-ordre)), og
+fakturakjøring av ordre ([Fakturer ordre](/nb/user/invoices/#fakturere-ordre)) — som kan ta
+**Bare abonnement**, så periodene faktureres uten de åpne ordrene
+([En fakturakjøring av ordre](/nb/user/invoices/#en-fakturakjøring-av-ordre)) — og
 aldri mer enn tolv måneder fram. Når en kreditnota gir en fakturert periode tilbake i sin
 helhet, er den perioden til fakturering igjen — og bare den.
 

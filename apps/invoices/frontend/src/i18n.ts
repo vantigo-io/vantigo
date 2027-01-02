@@ -1089,6 +1089,7 @@ export const invoicesCatalog = {
     "billingRun.noRuns": "No billing runs yet",
     "billingRun.name": "Billing run {{id}}",
     "billingRun.col.run": "Run",
+    "billingRun.col.takes": "What",
     "billingRun.col.through": "Through",
     "billingRun.col.mode": "Invoices",
     "billingRun.col.status": "Status",
@@ -1113,7 +1114,7 @@ export const invoicesCatalog = {
     "billingRun.issueHint": "Each invoice is issued as soon as it is made. Unchecked, the run makes drafts only.",
     "billingRun.customerIds": "Customer ids",
     "billingRun.customerIdsHint":
-      "Separated by commas or spaces. Left empty, every customer with consumption due is billed.",
+      "Separated by commas or spaces. Left empty, every customer with something due is billed.",
     "billingRun.customerIdsInvalid": "Write the customer ids as whole numbers, separated by commas or spaces.",
     "billingRun.start": "Start the run",
     "billingRun.started": "The billing run is started",
@@ -1130,20 +1131,39 @@ export const invoicesCatalog = {
     "billingRun.source": "What to invoice",
     "billingRun.source.consumption": "Consumption",
     "billingRun.source.orders": "Orders",
-    "billingRun.ordersThrough": "Orders delivered on or before",
-    "billingRun.ordersThroughHint":
-      "Every order line left to invoice of an order delivered by this day, or with no delivery date, is invoiced in full.",
-    "billingRun.combine": "Combine a customer's orders (combined invoice)",
-    "billingRun.combineHint":
-      "A customer's orders share one invoice when they agree on currency, your reference, project and payment terms. Unchecked, each order gets its own invoice.",
+    "billingRun.documents": "Orders, subscriptions or both",
+    "billingRun.documents.all": "Orders and subscriptions",
+    "billingRun.documents.orders": "Orders only",
+    "billingRun.documents.subscriptions": "Subscriptions only",
+    "billingRun.ordersThrough.all": "Orders delivered and periods due on or before",
+    "billingRun.ordersThrough.orders": "Orders delivered on or before",
+    "billingRun.ordersThrough.subscriptions": "Subscription periods due on or before",
+    "billingRun.ordersThroughHint.all":
+      "Every order line left to invoice of an order delivered by this day, or with no delivery date, and every subscription period due by this day, is invoiced in full.",
+    "billingRun.ordersThroughHint.orders":
+      "Every order line left to invoice of an order delivered by this day, or with no delivery date, is invoiced in full. Subscriptions are left alone.",
+    "billingRun.ordersThroughHint.subscriptions":
+      "Every subscription period due by this day is invoiced in full. Orders are left alone.",
+    "billingRun.combine.all": "Combine a customer's orders and subscriptions (combined invoice)",
+    "billingRun.combine.orders": "Combine a customer's orders (combined invoice)",
+    "billingRun.combine.subscriptions": "Combine a customer's subscriptions (combined invoice)",
+    "billingRun.combineHint.all":
+      "A customer's orders and subscriptions share one invoice when they agree on currency, your reference, project, payment terms and delivery address. Unchecked, each gets its own invoice.",
+    "billingRun.combineHint.orders":
+      "A customer's orders share one invoice when they agree on currency, your reference, project, payment terms and delivery address. Unchecked, each order gets its own invoice.",
+    "billingRun.combineHint.subscriptions":
+      "A customer's subscriptions share one invoice when they agree on currency, your reference, project, payment terms and delivery address. Unchecked, each subscription gets its own invoice.",
+    "billingRun.nothingDue.orders": "No customer has order lines left to invoice through that day.",
+    "billingRun.nothingDue.subscriptions": "No customer has subscription periods left to invoice through that day.",
+    "fieldInvalid.billingRun.documents": "Only a billing run of orders chooses between orders and subscriptions.",
     "fieldInvalid.billingRun.combine": "Only a billing run of orders combines invoices.",
     "refusal.orders_unavailable": "The Orders module is switched off, so no orders can be invoiced.",
     "refusal.order_blocked": "The order is a draft or on hold, and cannot be invoiced now.",
     "refusal.allocation_exceeds_open": "That is more than is left to invoice of the line. Lower the quantity.",
     "refusal.line_not_invoiceable": "The line can no longer be invoiced: it is invoiced already, or its order changed.",
-    "refusal.no_orders_due": "No customer has order lines left to invoice through that day.",
+    "refusal.no_orders_due": "No order line or subscription period is left to invoice through that day.",
     "refusal.orders_held_by_drafts":
-      "What the customer's orders have left to invoice is on draft invoices already. Issue or delete those drafts.",
+      "What the customer has left to invoice is on draft invoices already. Issue or delete those drafts.",
     "refusal.currency_not_supported":
       "The customer's orders due are in another currency than invoices are made in, so they were left out.",
     "refusal.line_holds_order_allocation":
@@ -1212,7 +1232,15 @@ export const invoicesCatalog = {
     "fromOrders.refusedLine": "Order {{number}}, line {{position}}: {{description}}",
     "billingRun.backToRuns": "Back to Billing runs",
     "billingRun.failedToLoad": "Could not load the billing run",
-    "billingRun.throughLine": "Billing periods ending on or before {{date}}.",
+    "billingRun.takes.consumption": "Consumption",
+    "billingRun.takes.all": "Orders and subscriptions",
+    "billingRun.takes.orders": "Orders",
+    "billingRun.takes.subscriptions": "Subscriptions",
+    "billingRun.takesLine": "What to invoice: {{what}}.",
+    "billingRun.throughLine.consumption": "Billing periods ending on or before {{date}}.",
+    "billingRun.throughLine.all": "Orders delivered and periods due on or before {{date}}.",
+    "billingRun.throughLine.orders": "Orders delivered on or before {{date}}.",
+    "billingRun.throughLine.subscriptions": "Subscription periods due on or before {{date}}.",
     "billingRun.modeLine.issue": "Issues the invoices it makes.",
     "billingRun.modeLine.draft": "Makes drafts only.",
     "billingRun.createdLine": "Created {{at}}.",
@@ -1237,6 +1265,9 @@ export const invoicesCatalog = {
     "billingRun.documentDraft": "Draft",
     "billingRun.code.consumption_unavailable": "The Energy module is switched off.",
     "billingRun.code.no_consumption_due": "Nothing is left to invoice through the run's day.",
+    "refusal.consumption_held_by_drafts":
+      "What is left to invoice through the run's day is on draft invoices already. Issue or delete those drafts.",
+    "billingRun.code.no_orders_due": "Nothing the run invoices is left for the customer through its day.",
     "billingRun.code.settlement_blocked": "A settlement cannot be billed yet.",
     "billingRun.code.cadence_not_allowed": "A yearly supply to a person, who is billed at least quarterly.",
     "billingRun.code.too_many_lines": "The consumption of one metering point makes more than 500 lines.",
@@ -3741,6 +3772,7 @@ export const invoicesCatalog = {
     "billingRun.noRuns": "Ingen fakturakjøringer ennå",
     "billingRun.name": "Fakturakjøring {{id}}",
     "billingRun.col.run": "Kjøring",
+    "billingRun.col.takes": "Hva",
     "billingRun.col.through": "Til og med",
     "billingRun.col.mode": "Fakturaer",
     "billingRun.col.status": "Status",
@@ -3766,7 +3798,7 @@ export const invoicesCatalog = {
     "billingRun.issueHint": "Hver faktura utstedes så snart den er laget. Uten avkrysning lager kjøringen bare utkast.",
     "billingRun.customerIds": "Kunde-ID-er",
     "billingRun.customerIdsHint":
-      "Skilt med komma eller mellomrom. Står feltet tomt, faktureres alle kunder med forbruk til fakturering.",
+      "Skilt med komma eller mellomrom. Tomt felt fakturerer alle kunder som har noe som skal faktureres.",
     "billingRun.customerIdsInvalid": "Skriv kunde-ID-ene som hele tall, skilt med komma eller mellomrom.",
     "billingRun.start": "Start kjøringen",
     "billingRun.started": "Fakturakjøringen er startet",
@@ -3784,21 +3816,41 @@ export const invoicesCatalog = {
     "billingRun.source": "Hva som faktureres",
     "billingRun.source.consumption": "Forbruk",
     "billingRun.source.orders": "Ordre",
-    "billingRun.ordersThrough": "Ordre levert på eller før",
-    "billingRun.ordersThroughHint":
-      "Hver ordrelinje som gjenstår å fakturere på en ordre levert innen denne dagen, eller uten leveringsdato, faktureres i sin helhet.",
-    "billingRun.combine": "Samle kundens ordre (samlefaktura)",
-    "billingRun.combineHint":
-      "En kundes ordre samles på én faktura når de har samme valuta, deres referanse, prosjekt og betalingsbetingelser. Uten avkrysning får hver ordre sin egen faktura.",
+    "billingRun.documents": "Ordre, abonnement eller begge deler",
+    "billingRun.documents.all": "Ordre og abonnement",
+    "billingRun.documents.orders": "Bare ordre",
+    "billingRun.documents.subscriptions": "Bare abonnement",
+    "billingRun.ordersThrough.all": "Ordre levert og perioder til fakturering på eller før",
+    "billingRun.ordersThrough.orders": "Ordre levert på eller før",
+    "billingRun.ordersThrough.subscriptions": "Abonnementsperioder til fakturering på eller før",
+    "billingRun.ordersThroughHint.all":
+      "Hver ordrelinje som gjenstår å fakturere på en ordre levert innen denne dagen, eller uten leveringsdato, og hver abonnementsperiode som skal faktureres innen denne dagen, faktureres i sin helhet.",
+    "billingRun.ordersThroughHint.orders":
+      "Hver ordrelinje som gjenstår å fakturere på en ordre levert innen denne dagen, eller uten leveringsdato, faktureres i sin helhet. Abonnement røres ikke.",
+    "billingRun.ordersThroughHint.subscriptions":
+      "Hver abonnementsperiode som skal faktureres innen denne dagen, faktureres i sin helhet. Ordre røres ikke.",
+    "billingRun.combine.all": "Samle kundens ordre og abonnement (samlefaktura)",
+    "billingRun.combine.orders": "Samle kundens ordre (samlefaktura)",
+    "billingRun.combine.subscriptions": "Samle kundens abonnement (samlefaktura)",
+    "billingRun.combineHint.all":
+      "En kundes ordre og abonnement samles på én faktura når de har samme valuta, deres referanse, prosjekt, betalingsbetingelser og leveringsadresse. Uten avkrysning får hver sin egen faktura.",
+    "billingRun.combineHint.orders":
+      "En kundes ordre samles på én faktura når de har samme valuta, deres referanse, prosjekt, betalingsbetingelser og leveringsadresse. Uten avkrysning får hver ordre sin egen faktura.",
+    "billingRun.combineHint.subscriptions":
+      "En kundes abonnement samles på én faktura når de har samme valuta, deres referanse, prosjekt, betalingsbetingelser og leveringsadresse. Uten avkrysning får hvert abonnement sin egen faktura.",
+    "billingRun.nothingDue.orders": "Ingen kunde har ordrelinjer som gjenstår å fakturere til og med den dagen.",
+    "billingRun.nothingDue.subscriptions":
+      "Ingen kunde har abonnementsperioder som gjenstår å fakturere til og med den dagen.",
+    "fieldInvalid.billingRun.documents": "Bare en kjøring av ordre velger mellom ordre og abonnement.",
     "fieldInvalid.billingRun.combine": "Bare en kjøring av ordre lager samlefakturaer.",
     "refusal.orders_unavailable": "Ordre-modulen er slått av, så ingen ordre kan faktureres.",
     "refusal.order_blocked": "Ordren er et utkast eller satt på vent, og kan ikke faktureres nå.",
     "refusal.allocation_exceeds_open": "Det er mer enn det som gjenstår å fakturere på linjen. Sett ned antallet.",
     "refusal.line_not_invoiceable":
       "Linjen kan ikke lenger faktureres: den er allerede fakturert, eller ordren er endret.",
-    "refusal.no_orders_due": "Ingen kunde har ordrelinjer som gjenstår å fakturere til og med den dagen.",
+    "refusal.no_orders_due": "Ingen ordrelinje eller abonnementsperiode gjenstår å fakturere til og med den dagen.",
     "refusal.orders_held_by_drafts":
-      "Det kundens ordre har igjen å fakturere, ligger allerede på fakturautkast. Utsted eller slett de utkastene.",
+      "Det kunden har igjen å fakturere, ligger allerede på fakturautkast. Utsted eller slett de utkastene.",
     "refusal.currency_not_supported":
       "Kundens ordre som skal faktureres, er i en annen valuta enn fakturaene lages i, og ble utelatt.",
     "refusal.line_holds_order_allocation":
@@ -3867,7 +3919,15 @@ export const invoicesCatalog = {
     "fromOrders.refusedLine": "Ordre {{number}}, linje {{position}}: {{description}}",
     "billingRun.backToRuns": "Tilbake til Fakturakjøringer",
     "billingRun.failedToLoad": "Kunne ikke laste fakturakjøringen",
-    "billingRun.throughLine": "Avregningsperioder som slutter på eller før {{date}}.",
+    "billingRun.takes.consumption": "Forbruk",
+    "billingRun.takes.all": "Ordre og abonnement",
+    "billingRun.takes.orders": "Ordre",
+    "billingRun.takes.subscriptions": "Abonnement",
+    "billingRun.takesLine": "Hva som faktureres: {{what}}.",
+    "billingRun.throughLine.consumption": "Avregningsperioder som slutter på eller før {{date}}.",
+    "billingRun.throughLine.all": "Ordre levert og perioder til fakturering på eller før {{date}}.",
+    "billingRun.throughLine.orders": "Ordre levert på eller før {{date}}.",
+    "billingRun.throughLine.subscriptions": "Abonnementsperioder til fakturering på eller før {{date}}.",
     "billingRun.modeLine.issue": "Utsteder fakturaene den lager.",
     "billingRun.modeLine.draft": "Lager bare utkast.",
     "billingRun.createdLine": "Opprettet {{at}}.",
@@ -3892,6 +3952,10 @@ export const invoicesCatalog = {
     "billingRun.documentDraft": "Utkast",
     "billingRun.code.consumption_unavailable": "Energi-modulen er slått av.",
     "billingRun.code.no_consumption_due": "Ingenting er igjen å fakturere til og med kjøringens dag.",
+    "refusal.consumption_held_by_drafts":
+      "Det som er igjen å fakturere til og med kjøringens dag, ligger allerede på fakturautkast. Utsted eller slett de utkastene.",
+    "billingRun.code.no_orders_due":
+      "Kunden har ingenting igjen av det kjøringen fakturerer, til og med kjøringens dag.",
     "billingRun.code.settlement_blocked": "En avregning kan ikke faktureres ennå.",
     "billingRun.code.cadence_not_allowed": "Årlig levering til en person, som faktureres minst kvartalsvis.",
     "billingRun.code.too_many_lines": "Forbruket til ett målepunkt blir mer enn 500 linjer.",

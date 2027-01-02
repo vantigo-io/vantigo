@@ -25,6 +25,7 @@ sources:
   - apps/server/internal/db/migrations/00205_invoices_send_jobs.sql
   - apps/server/internal/consumerinvoice
   - apps/server/internal/db/migrations/00208_invoices_buyer_vat_registered.sql
+  - apps/server/internal/db/migrations/00224_invoices_billing_run_documents.sql
   - apps/server/internal/docmath
 ---
 The Invoices module issues the sales document of Norwegian bookkeeping: a draft
@@ -1553,8 +1554,8 @@ Orders is off. It answers Orders' `DueOrders` as `{orders[], warnings[]}`: each 
 `kind` (`order` or `subscription`), `id`, `number`, `customerId` and `customerName` (from the customer directory, absent when
 it does not know the customer), `currency`, `projectId`, `yourReference`, `deliveryDate`,
 `deliveryName` and `deliveryAddress`, `paymentTermsDays`, and `blocked` when it cannot be
-invoiced now — `draft` or `on_hold`, as Orders answers it, or **`currency_not_supported`**,
-set here for an order in another currency than the settings' `defaultCurrency`, which the
+invoiced now — `draft` or `on_hold`, as Orders answers it, or **`currency_not_enabled`**,
+set here for an order in a currency neither NOK nor turned on in the settings, which the
 wizard shows greyed with its reason; each line its `lineId`, `position`,
 `description`, `unit`, `toInvoice` (ordered − cancelled − invoiced − draft-allocated for
 a line invoiced on order; delivered − invoiced − draft-allocated for one invoiced on
@@ -1591,8 +1592,8 @@ serves the handler and the billing run. **In order**, every read before any writ
    one's date — apart from the orders', whose `Until` bounds a delivery date — each with a
    period due (**`no_orders_due`** otherwise).
 4. **The settings, each customer's billing profile and the customer gates**
-   ([Drafts](#drafts)); an order in another currency than the settings' —
-   **`currency_not_nok`**, the whole request refused: the due list offers no such order,
+   ([Drafts](#drafts)); an order in a currency neither NOK nor turned on in the settings —
+   **`currency_not_enabled`**, the whole request refused: the due list offers no such order,
    so only a body naming one explicitly meets it; a line's VAT code not active today — **`vat_code_inactive`**
    with `orderLineId`; a draft that would hold more than 500 lines, the section lines
    counted — **`too_many_lines`**; the orders' projects' codes, when Projects is on.
@@ -1735,6 +1736,14 @@ per order or, with **`combine`**, combined per customer as the wizard combines. 
 cannot read Orders' settings, so the run carries `combine` itself; Orders' own
 `combineByDefault` is not read. What differs for orders is said in each step below.
 
+A run of orders also says **which of Orders' documents** it takes, in **`documents`**
+(scheduled billing [design](https://github.com/vantigo-io/vantigo/blob/main/docs/superpowers/specs/2027-01-01-invoices-scheduled-billing-design.md)
+SB6): `all`, the orders and the subscriptions; `orders`, without the subscriptions; or
+`subscriptions` alone. What it does not take it passes over without a word, and it stays
+due: From orders offers it, and the next run may take it. Orders is asked the same question
+whichever it is — the run tells the two apart by each due document's `kind` — so the limit
+of 5 000 due lines counts both.
+
 ### The two tables
 
 Migration `00079_invoices_billing_runs.sql`, naming no other schema:
@@ -1742,12 +1751,17 @@ Migration `00079_invoices_billing_runs.sql`, naming no other schema:
 - **`invoices.billing_runs`** — `id` (from 1001), `through` (the last day a billing
   period may end on, or for orders the last delivery date an order may have), `issue`,
   `source` — `consumption` or `orders` (`ck_billing_runs_source`, migration `00122`,
-  `consumption` for every run made before it) —, `combine` — true only for `orders`
-  (`ck_billing_runs_combine`) —, `status` — `queued`, `running`, `done` or `cancelled`
+  `consumption` for every run made before it) —, `documents` — `all`, `orders` or
+  `subscriptions` for a run of orders, NULL for one of consumption
+  (`ck_billing_runs_documents`, migration `00224`, which set `all` on every run of orders
+  made before it) —, `combine` — true only for `orders` (`ck_billing_runs_combine`) —, `status` — `queued`, `running`, `done` or `cancelled`
   (`ck_billing_runs_status`) —, `customers` (how many items it was made with, ≥ 0),
   `created_by_user_id`, `created_at`, and `started_at` and `finished_at`;
   `ck_billing_runs_finished` holds `finished_at` set exactly when the run is `done` or
-  `cancelled`. **`ux_billing_runs_active`**, a unique index on a constant over the rows
+  `cancelled`. The database lets a run of orders leave `documents` NULL, because a process
+  of the release before the column writes none while an upgrade rolls out
+  ([Schema changes](/en/contributing/schema-changes/)); every read takes that as `all`.
+  **`ux_billing_runs_active`**, a unique index on a constant over the rows
   `queued` or `running`, lets **one run at a time** be unfinished: two creates racing end
   in one run and a 409.
 - **`invoices.billing_run_items`** — one per customer of a run (`ux_billing_run_items_customer`
@@ -1768,11 +1782,13 @@ made with.
 ### Making a run
 
 `POST /billing-runs` (`permission:invoices:access+invoices:create`, and
-`invoices:issue` when `issue`) takes `{source?, through?, customerIds?, issue, combine?}`.
+`invoices:issue` when `issue`) takes `{source?, documents?, through?, customerIds?, issue, combine?}`.
 **In order**, nothing written before the last step:
 
 1. **The body** (400 on the field): `source` `consumption` (the default) or `orders`;
-   `combine` true only with `orders` (a 400 on `combine`); `through` a date — today in
+   `combine` true only with `orders` (a 400 on `combine`); `documents` — `all` (the
+   default), `orders` or `subscriptions` — only with `orders`, and `all` too is a 400 on
+   `documents` with consumption; `through` a date — today in
    the business time zone when absent ([The business day](#the-business-day));
    `customerIds`, when given, 1 to 5 000, each positive and none twice (`customerIds`,
    `customerIds[i]`).
@@ -1790,14 +1806,18 @@ made with.
    (more than 5 000 supplies due) is **409 `too_many_customers`** — name the customers
    instead —, and none at all **409 `no_consumption_due`**. For orders, Orders'
    `DueOrders` with `Every` until `through`: the distinct customers of the orders not
-   blocked, in id order — more than 5 000 lines due is `too_many_customers`, none
-   **409 `no_orders_due`**.
+   blocked and of the kind `documents` takes, in id order, so a customer with only the
+   other kind due is not in the run — more than 5 000 lines due, of both kinds together, is
+   `too_many_customers`, none of the kind taken **409 `no_orders_due`**.
 6. **One transaction**: the run, `queued`, and one item per customer, `queued` and due
    at once. `ux_billing_runs_active` refusing (SQLSTATE 23505) is `billing_run_active`
    too.
 
 201 with the run. A **named** customer with nothing due still gets an item, which the
-worker skips `no_consumption_due`: the run says so rather than leaving the customer out.
+worker skips — `no_consumption_due`, `consumption_held_by_drafts`, `no_orders_due` or
+`orders_held_by_drafts` ([An item, in order](#an-item-in-order)): the run says so rather
+than leaving the customer out. The run answers its `source` and, for orders, its
+`documents`.
 
 ### The billing worker
 
@@ -1822,7 +1842,8 @@ write — becomes `done`, so it never refuses new runs for good; and a `queued` 
 an attempt. **A shutdown** while an item is carried puts it back due at once, its lease
 cleared and no attempt counted. A crash in the instant between the wizard's commit and
 the write that lists the new draft on the item (`invoice_ids`) leaves a draft the item
-does not list; its settlements are then held, and the next attempt leaves them out.
+does not list; its settlements are then held, and the next attempt leaves them out, ending
+`consumption_held_by_drafts` when nothing else is due.
 
 **The actor** (design reading on the record 10). The item's context carries **the run's
 creator** as its principal (`contracts.WithPrincipal` with the creator's id and nothing
@@ -1840,13 +1861,16 @@ ended between `Allocate` and its drafts — are released and marked so, a failur
 error, retried; then `DueOrders` for the customer until `through` — a draft
 allocation's quantity is not offered again, so the documents an earlier attempt made are
 not drafted twice but carried on (when the run issues, their drafts are issued first);
-more than 5 000 lines is `skipped` `too_many_sources`. An order in another currency than
-the settings' is left out and named in the item's `detail` — *Orders 2212 (EUR) are in
-another currency than NOK and were left out (currency_not_supported).* — on a `drafted` or
-`issued` item too. Nothing left and nothing made before is `skipped`:
-**`currency_not_supported`** when only such orders were due;
-**`orders_held_by_drafts`** when a draft of the customer holds an order allocation —
-what is left is on drafts already; else `no_orders_due`. Every line of every other order
+more than 5 000 lines is `skipped` `too_many_sources`. What the run's `documents` does not
+take is passed over and stays due. An order or a subscription in a currency neither NOK nor
+turned on in the settings is left out and named in the item's `detail` — *Orders 2212 (EUR)
+are in a currency not turned on in the settings and were left out (currency_not_enabled).* —
+on a `drafted` or `issued` item too; one in a currency turned on is invoiced in it, a draft
+per currency. Nothing left and nothing made before is `skipped`:
+**`currency_not_enabled`** when only such orders were due;
+**`orders_held_by_drafts`** when a draft of the customer holds an allocation of a kind the
+run takes (`order_line`, `subscription_period`) — what is left is on drafts already; else
+`no_orders_due`. Every line of every other order
 not blocked is invoiced in full — and every subscription's periods due through
 `through` — by `fromOrders` with the run's `combine` — its
 allocations recorded in the ledger under the item —, each draft recorded on the item at
@@ -1861,7 +1885,9 @@ lines is `too_many_lines`. A run of **consumption**:
    what is not being invoiced yet — and the documents an earlier attempt of this item
    made are among those. An answer with `More` (more than 5 000 settlements) —
    `skipped` `too_many_sources`. Nothing left and no document of an earlier attempt
-   still there — `skipped` `no_consumption_due`. When the run issues, the drafts an
+   still there — `skipped`: **`consumption_held_by_drafts`** when a draft holds any of
+   what is due, which waits for a person to issue or delete that draft, else
+   `no_consumption_due`. When the run issues, the drafts an
    earlier attempt made are issued first; a refusal there fails the item.
 3. **The split** ([below](#the-split)) into one or more documents.
 4. **Per document**, in turn: `fromConsumption` with the customer, `through` and the
@@ -7173,9 +7199,9 @@ All under `/api/v1/invoices`, every one behind `invoices:access` but the pay pag
 | `GET /consumption` | `invoices:create` | 400 no `customerId`, a `through` that is no date; 409 `consumption_unavailable` |
 | `GET /consumption/settlements` | `invoices:create` | 400 no `customerId`, a `through` that is no date; 409 `consumption_unavailable` |
 | `POST /from-consumption` | `invoices:create` | 400 on the field (`customerId`, `settlementIds`, `settlementIds[i]`, `invoiceId`, `revision`, `note`, `vatCodes.energy`, `vatCodes.energyExempt`, `lines` — the document total too large); 404 the target; 409 `invoice_issued`, `too_many_sources`, `consumption_unavailable`, the customer gates, `source_not_for_customer`, `source_not_invoiceable`, `settlement_blocked`, `cadence_not_allowed`, `currency_not_nok`, `no_consumption_due`, `too_many_lines`, a stale revision, `source_held_elsewhere` (with `heldBy`) |
-| `GET /from-orders/due` | `invoices:create` | 400 none or more than one of `customerId`, `orderId` and `every`, more than 100 customers or 5 000 orders, one named twice; 409 `orders_unavailable`; an order in another currency than the settings' is answered `blocked` `currency_not_supported` |
-| `POST /from-orders` | `invoices:create` | 400 on the field (`lines` — none or more than 5 000, a document total too large —, `lines[i].orderId`, `lines[i].lineId` — not positive or named twice —, `lines[i].quantity`); 409 `orders_unavailable`, `too_many_sources`, `order_blocked`, `line_not_invoiceable`, `allocation_exceeds_open`, `vat_code_inactive` (each with `orderLineId`), the customer gates, `currency_not_nok`, `too_many_lines`, `source_held_elsewhere` — nothing written and nothing left allocated |
-| `POST /billing-runs` | `invoices:create`, and `invoices:issue` when `issue` | 400 on the field (`source`, `combine` — with consumption —, `through`, `customerIds` — none or more than 5 000 —, `customerIds[i]` — not positive, twice, or unknown to the customer directory); 403 `issue` without `invoices:issue`; 409 `consumption_unavailable`, `orders_unavailable`, `billing_run_active` (with `runId`), `too_many_customers`, `no_consumption_due`, `no_orders_due` |
+| `GET /from-orders/due` | `invoices:create` | 400 none or more than one of `customerId`, `orderId` and `every`, more than 100 customers or 5 000 orders, one named twice; 409 `orders_unavailable`; an order in a currency neither NOK nor turned on in the settings is answered `blocked` `currency_not_enabled` |
+| `POST /from-orders` | `invoices:create` | 400 on the field (`lines` — none or more than 5 000, a document total too large —, `lines[i].orderId`, `lines[i].lineId` — not positive or named twice —, `lines[i].quantity`); 409 `orders_unavailable`, `too_many_sources`, `order_blocked`, `line_not_invoiceable`, `allocation_exceeds_open`, `vat_code_inactive` (each with `orderLineId`), the customer gates, `currency_not_enabled`, `too_many_lines`, `source_held_elsewhere` — nothing written and nothing left allocated |
+| `POST /billing-runs` | `invoices:create`, and `invoices:issue` when `issue` | 400 on the field (`source`, `documents` and `combine` — with consumption —, `through`, `customerIds` — none or more than 5 000 —, `customerIds[i]` — not positive, twice, or unknown to the customer directory); 403 `issue` without `invoices:issue`; 409 `consumption_unavailable`, `orders_unavailable`, `billing_run_active` (with `runId`), `too_many_customers`, `no_consumption_due`, `no_orders_due` |
 | `GET /billing-runs` | | 400 paging |
 | `GET /billing-runs/{id}` | | 400 paging, an unknown `status`; 404 |
 | `POST /billing-runs/{id}/cancel` | `invoices:create` | 404; 409 `billing_run_finished` |

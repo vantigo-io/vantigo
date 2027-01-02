@@ -227,7 +227,7 @@ A product warning outlives a deleted product: the list marks it **Product delete
 | **Invoice** is missing on a confirmed order | The person lacks Use Invoices or Create invoices, or Invoices is off | Grant both in Invoices |
 | "Part of the order is on a draft invoice" when cancelling | A draft invoice holds part of the order | Issue or delete the draft in Invoices, or choose **Release draft allocations** on the order |
 | An invoice's issue is refused: "Work on line … can no longer be invoiced" | The order's draft allocations were released on the order, or the order was put on hold | Delete the draft and invoice the order again |
-| An order is greyed out in **Invoice from orders**: "in another currency than invoices are made in" | The order's currency is not the invoice settings' default currency (NOK) | Invoice it outside Vantigo, or change the order's currency while it is still a draft |
+| An order is greyed out in **Invoice from orders**: "in a currency not turned on in the settings" | The order's currency is neither NOK nor turned on in the invoice settings | Turn the currency on in the invoice settings, or change the order's currency while it is still a draft |
 | "A warning blocks this", and no **Override the warning** | A block warning applies, and the person lacks Manage Orders settings | Ask a settings holder to override it, or change the warning |
 | No **Site** on orders, no **Default site** in the settings | Inventory is off | Turn Inventory on, or deliver by hand |
 | "The site is archived or does not fulfil orders" when saving the default site | The site is a store, archived, or **Fulfils orders** is off | Set **Fulfils orders** on the site in Inventory, or choose another |

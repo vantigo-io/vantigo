@@ -214,3 +214,67 @@ func TestSubscriptionsInvoicing_AProratedFinalPeriod(t *testing.T) {
 		t.Errorf("the draft's delivery ends %v; want 15 August", draft.DeliveryTo)
 	}
 }
+
+// A billing run of subscriptions alone (scheduled billing design SB6) bills
+// a customer's due periods and leaves the order the customer also has due to
+// From orders; a run of orders alone then takes the order.
+func TestSubscriptionsInvoicing_ARunOfSubscriptionsLeavesTheOrder(t *testing.T) {
+	o := newOrdersInstallation(t)
+	standard := taxCategory(t, o.c, "Tjenester", 0.25, 1)
+	support := pricedVariantOf(t, o.c, "Service", standard, "Support", "SUP-1", 310)
+	sub := o.activeSubscription(t, support, time.Date(2026, time.August, 1, 0, 0, 0, 0, time.UTC))
+	order := o.confirmedOrder(t, "PO-1", orderLine(support, 2, 0))
+
+	run := func(documents string) []int64 {
+		t.Helper()
+		before := modtestInvoiceIDs(t, o)
+		res := o.c.Do(http.MethodPost, invoicesBase+"/billing-runs", map[string]any{"issue": false, "source": "orders", "documents": documents, "through": "2026-08-31"})
+		if res.Status != http.StatusCreated {
+			t.Fatalf("POST billing-runs %s = %d %s", documents, res.Status, res.Body)
+		}
+		for _, w := range o.h.Workers(o.h.Deps()) {
+			if b, ok := w.(*invoices.BillingWorker); ok {
+				if err := b.RunCycle(t.Context()); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		return modtestInvoiceIDs(t, o)[len(before):]
+	}
+	dueOrders := func() []int64 {
+		t.Helper()
+		var due invgen.InvoicesDueOrdersResponse
+		okJSON(t, o.c, http.MethodGet, fmt.Sprintf("%s/due?customerId=%d", fromOrdersPath, o.customer), nil, &due)
+		var out []int64
+		for _, d := range due.Orders {
+			if d.Kind == invgen.InvoicesDueOrderKindOrder {
+				out = append(out, d.Id)
+			}
+		}
+		return out
+	}
+
+	made := run("subscriptions")
+	if len(made) != 1 {
+		t.Fatalf("the run of subscriptions made %d drafts, want one", len(made))
+	}
+	if d := o.doc(t, made[0]); len(d.Lines) != 1 || !strings.HasSuffix(d.Lines[0].Description, "august 2026") {
+		t.Errorf("its lines = %+v, want August alone", d.Lines)
+	}
+	if got := dueOrders(); !slices.Equal(got, []int64{order.Id}) {
+		t.Errorf("orders still offered = %v, want %d", got, order.Id)
+	}
+	if got := o.duePeriods(t, sub.Id); !slices.Equal(got, []string{"2026-09-01"}) {
+		t.Errorf("periods still offered = %v, want September", got)
+	}
+
+	if made = run("orders"); len(made) != 1 {
+		t.Fatalf("the run of orders made %d drafts, want one", len(made))
+	}
+	if d := o.doc(t, made[0]); len(d.Lines) != 1 || d.Lines[0].Quantity != 2 {
+		t.Errorf("its lines = %+v, want the order's two", d.Lines)
+	}
+	if got := dueOrders(); len(got) != 0 {
+		t.Errorf("orders still offered = %v, want none", got)
+	}
+}

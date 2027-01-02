@@ -688,7 +688,9 @@ The subscription's page lists its **Periods**, each with its amount and its stat
 
 **Billed through** is the last day of the periods invoiced without a gap from the start.
 Periods are invoiced in Invoices, by **Invoice from orders** or a billing run of orders
-([Invoicing orders](/en/user/invoices/#invoicing-orders)), and never more than twelve
+([Invoicing orders](/en/user/invoices/#invoicing-orders)) — which can take **Subscriptions
+only**, so the periods are invoiced without the open orders
+([A billing run of orders](/en/user/invoices/#a-billing-run-of-orders)) — and never more than twelve
 months ahead. When a credit note gives an invoiced period back in full, that period is due
 again — and only that one.
 

@@ -37,6 +37,9 @@ const (
 	codeSettlementBlocked      = "settlement_blocked"
 	codeCadenceNotAllowed      = "cadence_not_allowed"
 	codeNoConsumptionDue       = "no_consumption_due"
+	// codeConsumptionHeldByDrafts is a billing run item's alone: what is due
+	// is on drafts already (scheduled billing design SB20).
+	codeConsumptionHeldByDrafts = "consumption_held_by_drafts"
 
 	cannotInvoiceConsumptionTitle = "The consumption cannot be invoiced"
 	invalidConsumptionTitle       = "Invalid consumption selection"
