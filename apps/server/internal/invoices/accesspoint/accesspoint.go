@@ -24,10 +24,10 @@ type AccessPoint interface {
 	// and the worker decides (D9).
 	Submit(ctx context.Context, s Submission) (SubmissionRef, error)
 	// NextEvent reads one event from the provider's queue; ok is false on an
-	// empty queue.
+	// empty queue. ErrUnreadableEvent is an event that blocks the queue.
 	NextEvent(ctx context.Context) (e Event, ok bool, err error)
 	// AckEvent removes an event from the queue, for good, once it is applied
-	// or, when it is not about a submission, stored.
+	// or, when it is not recognised as a submission's, stored.
 	AckEvent(ctx context.Context, eventID string) error
 	// Evidence answers the provider's receipt and the delivered documents for
 	// a submission the receiving access point accepted, or
@@ -162,6 +162,10 @@ var (
 	ErrUnmappedScheme = errors.New("accesspoint: the receiver's participant scheme is not mapped for this provider")
 	// ErrNotYetAvailable is evidence asked for before the provider has it.
 	ErrNotYetAvailable = errors.New("accesspoint: the evidence is not available yet")
+	// ErrUnreadableEvent is an event at the head of the queue that NextEvent
+	// cannot read, or cannot name to acknowledge: every read meets it again
+	// until the provider removes it. What wraps it says why, never what it held.
+	ErrUnreadableEvent = errors.New("accesspoint: the event at the head of the queue cannot be read")
 )
 
 // Any other error from an AccessPoint — a transport failure, a timeout, a

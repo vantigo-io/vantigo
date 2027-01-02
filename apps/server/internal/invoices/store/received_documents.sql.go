@@ -14,7 +14,7 @@ const countReceivedDocuments = `-- name: CountReceivedDocuments :one
 SELECT count(*) FROM invoices.received_documents
 `
 
-// CountReceivedDocuments is how many such events are kept, for GET /meta.
+// CountReceivedDocuments is how many events are kept, not how many documents they name, for GET /meta.
 func (q *Queries) CountReceivedDocuments(ctx context.Context) (int64, error) {
 	row := q.db.QueryRow(ctx, countReceivedDocuments)
 	var count int64
@@ -25,7 +25,7 @@ func (q *Queries) CountReceivedDocuments(ctx context.Context) (int64, error) {
 const keepReceivedDocument = `-- name: KeepReceivedDocument :execrows
 INSERT INTO invoices.received_documents (provider, event_id, kind, provider_ref, legal_entity_id, received_at, raw_notice)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
-ON CONFLICT DO NOTHING
+ON CONFLICT (provider, event_id) DO NOTHING
 `
 
 type KeepReceivedDocumentParams struct {
@@ -38,8 +38,9 @@ type KeepReceivedDocumentParams struct {
 	RawNotice     []byte
 }
 
-// KeepReceivedDocument stores one event that is not about a submission. A
-// repeat, by the event's id or by the document it names, adds nothing.
+// KeepReceivedDocument stores one event of the access point's queue. The same
+// entry read again adds nothing; another entry naming the same document is a
+// row of its own.
 func (q *Queries) KeepReceivedDocument(ctx context.Context, arg KeepReceivedDocumentParams) (int64, error) {
 	result, err := q.db.Exec(ctx, keepReceivedDocument,
 		arg.Provider,

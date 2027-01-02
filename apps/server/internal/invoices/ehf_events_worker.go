@@ -27,7 +27,7 @@ import (
 // never learned the reference — idempotently and without a row lease: the
 // UPDATE only moves a row that is still queued, submitted or unconfirmed, so
 // an event for a row the probe already delivered, a duplicate, or an event
-// for no row of ours changes nothing. An event that is not about a submission
+// for no row of ours changes nothing. An event not recognised as a submission's
 // — the notice of a received document, or one the adapter does not recognise
 // — is stored before it is acknowledged (incoming EHF design E1). Every event
 // read is acknowledged once dealt with, which
@@ -128,7 +128,7 @@ func (w *EhfEventsWorker) RunCycle(ctx context.Context) (bool, error) {
 		defer func() {
 			if kept > 0 {
 				// The count and nothing else: a notice may hold personal data.
-				w.logger().WarnContext(ctx, "invoices: the access point's queue held events that are not about a document sent from here; they are kept in invoices.received_documents, and Vantigo does not process them",
+				w.logger().WarnContext(ctx, "invoices: the access point's queue held events Vantigo does not process: notices of received documents, or events it could not recognise; they are kept in invoices.received_documents",
 					"worker", ehfEventsWorkerName, "count", kept)
 			}
 		}()
@@ -145,6 +145,11 @@ func (w *EhfEventsWorker) RunCycle(ctx context.Context) (bool, error) {
 						"worker", ehfEventsWorkerName)
 					w.flagRejected(ctx, conn)
 					return nil
+				}
+				if errors.Is(err, accesspoint.ErrUnreadableEvent) {
+					// It can be neither stored nor acknowledged, and is never
+					// skipped unseen: a person has to take it up with the provider.
+					return fmt.Errorf("invoices: the access point's queue is blocked, and nothing behind the event at its head is read until the provider removes it: %w", err)
 				}
 				return fmt.Errorf("invoices: read the access point's next event: %w", err)
 			}
@@ -185,7 +190,7 @@ func (w *EhfEventsWorker) RunCycle(ctx context.Context) (bool, error) {
 	})
 }
 
-// keep stores an event that is not about a submission, answering how many rows
+// keep stores an event not recognised as a submission's, answering how many rows
 // that added: none for a repeat. The insert commits before keep returns.
 func (w *EhfEventsWorker) keep(ctx context.Context, conn *pgxpool.Conn, e accesspoint.Event, legalEntityID int64) (int64, error) {
 	var ref *string
@@ -197,7 +202,7 @@ func (w *EhfEventsWorker) keep(ctx context.Context, conn *pgxpool.Conn, e access
 		LegalEntityID: legalEntityID, ReceivedAt: w.now(), RawNotice: e.Raw,
 	})
 	if err != nil {
-		return 0, fmt.Errorf("invoices: keep an access point event that is not about a submission: %w", err)
+		return 0, fmt.Errorf("invoices: keep an access point event not recognised as a submission's: %w", err)
 	}
 	return n, nil
 }

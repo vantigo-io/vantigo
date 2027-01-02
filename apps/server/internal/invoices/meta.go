@@ -59,8 +59,8 @@ func (s *server) GetInvoicesMeta(ctx context.Context, _ gen.GetInvoicesMetaReque
 	if err != nil {
 		return nil, err
 	}
-	// Events of the access point's queue kept because they are not about a
-	// document sent from here (incoming EHF design E1).
+	// Events of the access point's queue kept because the worker does
+	// not process them (incoming EHF design E1).
 	keptNotices, err := q.CountReceivedDocuments(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("invoices: count the received-document notices: %w", err)

@@ -21,6 +21,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -249,6 +250,14 @@ func (s *Server) Instance(guid string) []byte {
 		}
 	}
 	return nil
+}
+
+// Remove takes an event off the queue as Storecove itself would, without an
+// acknowledgement.
+func (s *Server) Remove(guid string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.queue = slices.DeleteFunc(s.queue, func(q queued) bool { return q.guid == guid })
 }
 
 // OnAck has f called with the guid of every acknowledgement that arrives,

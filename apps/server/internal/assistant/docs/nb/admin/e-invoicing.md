@@ -137,21 +137,37 @@ hentes hos Storecove. Versjoner før denne fjernet slike hendelser uten å lagre
 dem, så bare Storecove kan si hva som har kommet tidligere.
 
 Du ser at noe er tatt vare på, på to måter: Loggen har en advarsel med antallet, *the
-access point's queue held events that are not about a document sent from here*, og
-`GET /api/v1/invoices/meta` svarer med summen som `receivedDocumentNotices`. Les dem i
-databasen:
+access point's queue held events Vantigo does not process*, og `GET /api/v1/invoices/meta`
+svarer med summen som `receivedDocumentNotices`. Den teller varsler, ikke dokumenter: Flere
+kan navngi det samme dokumentet. List dem i databasen:
 
 ```sql
-SELECT id, kind, provider_ref, received_at, convert_from(raw_notice, 'UTF8')
+SELECT id, kind, provider_ref, received_at, encode(raw_notice, 'escape') AS raw_notice
 FROM invoices.received_documents ORDER BY id;
 ```
 
+Listen viser æ, ø og å som koder, for eksempel `\303\246`, slik at ikke noe varsel kan få den
+til å feile. Vil du lese ett som vanlig tekst, setter du inn `id`-en her. Denne feiler hvis
+varselet ikke er gyldig UTF-8, og da er listen det som finnes:
+
+```sql
+SELECT convert_from(raw_notice, 'UTF8') FROM invoices.received_documents WHERE id = 1;
+```
+
 `kind` er `received` for varselet om et mottatt dokument, med dokumentets ID hos Storecove i
-`provider_ref` når varselet oppgir den, og `other` for en hendelse Vantigo ikke kjenner
-igjen. Antallet null beviser ikke at ingenting har kommet: Køen leses bare mens en faktura
+`provider_ref` når varselet oppgir den, og `other` for en hendelse Vantigo ikke kjente
+igjen. En `other` kan gjelde en faktura dere har sendt, når innholdet hadde en form Vantigo
+ikke ventet; Vantigo spør likevel etter kvitteringen for den fakturaen, som for alle
+overleverte dokumenter. Antallet null beviser ikke at ingenting har kommet: Køen leses bare mens en faktura
 dere har sendt, venter på utfallet. Et varsel kan navngi avsenderen, som kan være en
 privatperson. Det ligger i databasen og sikkerhetskopiene av den, aldri i loggen, og ingenting
 sletter det ([Retention and personal data](/en/reference/invoices/#retention-and-personal-data)).
+
+**Eldre versjoner sletter varslene.** En bakgrunnsjobb fra en versjon før denne sletter dem så
+lenge den kjører, også under en rullerende oppgradering, så beskyttelsen begynner når den siste
+gamle er stoppet. Stopp de gamle bakgrunnsjobbene før du starter de nye, og gå ikke tilbake til
+et eldre image uten å vite at slettingen følger med
+([Oppgradering](/nb/admin/installation/#oppgradering)).
 
 ## 2. Lagre påloggingsdataene
 
@@ -232,10 +248,12 @@ Storecoves hendelseskø til den er tom — høyst 500
   mottakeraksesspunktets kvittering) eller feilet (`failed`, `no_action_taken`), også et
   ubekreftet, og kvitterer for hver hendelse, som dermed fjernes fra køen. En
   leveringshendelse databasen avviser helt, logges som feil og kvitteres likevel, så den
-  ikke kan holde igjen køen bak seg. En hendelse som ikke gjelder et dokument sendt
-  herfra, lagres først ([Selskapet kan bli mottaker](#selskapet-kan-bli-mottaker)). Går
+  ikke kan holde igjen køen bak seg. Varselet om et mottatt dokument, eller en hendelse
+  Vantigo ikke kjenner igjen, lagres først ([Selskapet kan bli mottaker](#selskapet-kan-bli-mottaker)). Går
   ikke lagringen, kvitteres den ikke: Jobben logger en feil og prøver igjen hvert 30.
-  sekund, og hendelsene bak venter til databasen er i orden.
+  sekund, og hendelsene bak venter til databasen er i orden. En hendelse som ikke kan leses
+  i det hele tatt, blokkerer køen til Storecove fjerner den
+  ([Når sendingen svikter](#når-sendingen-svikter)).
 
 **Levert** betyr at mottakerens aksesspunkt har kvittert for meldingen — ikke noe
 sterkere: ikke at kundens system har godtatt fakturaen, eller at noen har lest den.
@@ -277,6 +295,15 @@ e-post.
 - **503 `ehf_unavailable`.** En av forutsetningene mangler: bryteren, oppslaget,
   påloggingsdataene eller selgerens Peppol-ID. Kortet **E-faktura** viser hvilken linje
   som ikke er klar.
+- **Hendelseskøen er blokkert.** Loggen gjentar *an EHF events cycle failed* hvert 30.
+  sekund, med *the access point's queue is blocked* og årsaken: Hendelsen først i køen er
+  større enn 20 MiB (`larger than 20971520 bytes`), er ikke JSON (*it is not JSON*) eller har
+  ingen brukbar `guid` (*it carries no usable guid*). Vantigo kan verken lagre eller kvittere
+  en slik hendelse, og hopper ikke over den, siden den kan være et varsel. Det går ikke over
+  av seg selv: Spør Storecove hva den første hendelsen i kontoens webhook-kø er, ta vare på en
+  kopi, og få dem til å fjerne den. Er årsaken *it is not JSON*, sjekker du først at ingen
+  proxy svarer i stedet for Storecove. I mellomtiden blir sendte dokumenter fortsatt merket
+  levert, men senere, ved at kvitteringene etterspørres; en feil bare køen melder om, venter.
 - **Dokumentene blir stående i kø.** Bakgrunnsjobbene kjører ikke: sjekk
   `WORKERS_IN_PROCESS`, eller at `worker`-containeren er oppe.
 - **Feilet med valideringsmeldinger fra Storecove.** Storecove avviste dokumentet.

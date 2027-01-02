@@ -3,7 +3,9 @@ package invoices_test
 import (
 	"bytes"
 	"context"
+	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -108,7 +110,7 @@ func TestEhfEventsWorker_KeepsANoticeBeforeAcknowledgingIt(t *testing.T) {
 		}
 	}
 	logs := h.Logs()
-	if strings.Count(logs, "events that are not about a document sent from here") != 1 || !strings.Contains(logs, `"count":3`) {
+	if strings.Count(logs, "held events Vantigo does not process") != 1 || !strings.Contains(logs, `"count":3`) {
 		t.Errorf("want one warning with the count 3")
 	}
 	if strings.Contains(logs, "Hemmelig") || strings.Contains(logs, "doc-1") {
@@ -119,10 +121,9 @@ func TestEhfEventsWorker_KeepsANoticeBeforeAcknowledgingIt(t *testing.T) {
 	}
 }
 
-// A repeat is one row: the same queue entry read again because its
-// acknowledgement was lost, and a second entry for the same document. Both
-// are acknowledged, and neither warns again.
-func TestEhfEventsWorker_ARepeatedNoticeIsOneRow(t *testing.T) {
+// The same queue entry read again, because its acknowledgement was lost, is
+// one row, acknowledged, and warns once.
+func TestEhfEventsWorker_ARepeatedEntryIsOneRow(t *testing.T) {
 	t.Parallel()
 	h, w := eventsReady(t)
 	plantWithRef(t, h, "submitted", "guid-a")
@@ -134,16 +135,110 @@ func TestEhfEventsWorker_ARepeatedNoticeIsOneRow(t *testing.T) {
 		h.storecove.Enqueue(other)
 		runEvents(t, w)
 	}
-	h.storecove.Enqueue(receivedNotice("doc-1"))
-	runEvents(t, w)
 	if kept := keptNotices(t, h); len(kept) != 2 {
-		t.Errorf("kept %d rows, want one per event", len(kept))
+		t.Errorf("kept %d rows, want one per entry", len(kept))
 	}
-	if acked, queued := len(h.storecove.Acked()), h.storecove.Queued(); acked != 5 || queued != 0 {
-		t.Errorf("acknowledged %d with %d left, want all 5 and none", acked, queued)
+	if acked, queued := len(h.storecove.Acked()), h.storecove.Queued(); acked != 4 || queued != 0 {
+		t.Errorf("acknowledged %d with %d left, want all 4 and none", acked, queued)
 	}
-	if n := strings.Count(h.Logs(), "events that are not about a document sent from here"); n != 1 {
+	if n := strings.Count(h.Logs(), "held events Vantigo does not process"); n != 1 {
 		t.Errorf("%d warnings, want one: a repeat is no news", n)
+	}
+}
+
+// Two entries naming one document are two rows, each with what it said: the
+// second is the only copy of its content as much as the first. GET /meta
+// counts both.
+func TestEhfEventsWorker_KeepsEveryNoticeOfOneDocument(t *testing.T) {
+	t.Parallel()
+	h, w := eventsReady(t)
+	plantWithRef(t, h, "submitted", "guid-a")
+	var raw [][]byte
+	for _, event := range []string{"received", "corrected"} {
+		id := h.storecove.Enqueue(storecovetest.Event{RawBody: `{"event_type":"received_document","event":"` + event + `","document_guid":"doc-1"}`})
+		raw = append(raw, h.storecove.Instance(id))
+	}
+	runEvents(t, w)
+	kept := keptNotices(t, h)
+	if len(kept) != 2 {
+		t.Fatalf("kept %d rows, want both notices", len(kept))
+	}
+	for i, got := range kept {
+		if got.ProviderRef == nil || *got.ProviderRef != "doc-1" || !bytes.Equal(got.RawNotice, raw[i]) {
+			t.Errorf("row %d = %v %s, want doc-1 and %s", i, got.ProviderRef, got.RawNotice, raw[i])
+		}
+	}
+	if meta := getMeta(t, h, "invoices:access"); meta.ReceivedNotices == nil || *meta.ReceivedNotices != 2 {
+		t.Errorf("meta = %v, want the 2 notices", meta.ReceivedNotices)
+	}
+}
+
+// An entry that cannot be read, or has no guid to acknowledge, is not
+// deleted or skipped: the cycle fails saying the queue is blocked and why,
+// without the content, and reads on once the provider has removed it.
+func TestEhfEventsWorker_SaysTheQueueIsBlocked(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct{ instance, why string }{
+		"not JSON":  {`<p>Kari Hemmelig</p>`, "it is not JSON"},
+		"no guid":   {`{"body":"Kari Hemmelig"}`, "it carries no usable guid"},
+		"odd guid":  {`{"guid":17,"body":"Kari Hemmelig"}`, "it carries no usable guid"},
+		"too large": {`{"guid":"g","body":"Kari Hemmelig` + strings.Repeat("x", 20<<20) + `"}`, "it is larger than 20971520 bytes"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			h, w := eventsReady(t)
+			behind := plantWithRef(t, h, "submitted", "guid-behind")
+			h.storecove.Enqueue(storecovetest.Event{GUID: "head", RawInstance: c.instance})
+			h.storecove.Enqueue(storecovetest.Event{Event: "succeeded", SubmissionGUID: "guid-behind"})
+			_, err := w.RunCycle(context.Background())
+			if err == nil || !strings.Contains(err.Error(), "the access point's queue is blocked") || !strings.Contains(err.Error(), c.why) {
+				t.Fatalf("RunCycle = %v, want the queue blocked because %s", err, c.why)
+			}
+			if strings.Contains(err.Error(), "Hemmelig") || strings.Contains(h.Logs(), "Hemmelig") {
+				t.Errorf("the content is shown")
+			}
+			if len(h.storecove.Acked()) != 0 || h.storecove.Queued() != 2 {
+				t.Errorf("acknowledged %v with %d queued, want none and both", h.storecove.Acked(), h.storecove.Queued())
+			}
+			h.storecove.Remove("head")
+			runEvents(t, w)
+			if row := txRow(t, h, behind); row.Status != "delivered" {
+				t.Errorf("the event behind = %s, want delivered", row.Status)
+			}
+		})
+	}
+}
+
+// The two queries of admin/e-invoicing.md: the list answers every row though
+// one is not valid UTF-8, and the single read shows a good one's letters.
+func TestReceivedDocuments_TheGuidesQueries(t *testing.T) {
+	t.Parallel()
+	h, _ := eventsReady(t)
+	for i, raw := range [][]byte{[]byte(`{"body":"Blåbær på Øya"}`), {'{', 0xff, 0, '}'}} {
+		h.Exec(t, `INSERT INTO invoices.received_documents (provider, event_id, kind, legal_entity_id, received_at, raw_notice)
+			VALUES ('storecove', $1, 'other', 1, now(), $2)`, strconv.Itoa(i), raw)
+	}
+	page, err := os.ReadFile("../../../../docs/src/content/docs/en/admin/e-invoicing.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	blocks := strings.Split(string(page), "```sql\n")
+	if len(blocks) != 3 {
+		t.Fatalf("the page has %d SQL blocks, want the list and the single read", len(blocks)-1)
+	}
+	list, _, _ := strings.Cut(blocks[1], "```")
+	one, _, _ := strings.Cut(blocks[2], "```")
+	rows, err := h.Pool().Query(context.Background(), list)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := pgx.CollectRows(rows, pgx.RowToMap)
+	if err != nil || len(got) != 2 || got[1]["raw_notice"] != `{\377\000}` {
+		t.Errorf("the list = %v, %v; want both rows, the bad bytes escaped", got, err)
+	}
+	var text string
+	if err := h.Pool().QueryRow(context.Background(), one).Scan(&text); err != nil || text != `{"body":"Blåbær på Øya"}` {
+		t.Errorf("the single read = %q, %v; want the notice as text", text, err)
 	}
 }
 

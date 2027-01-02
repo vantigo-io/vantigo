@@ -7,8 +7,10 @@
 --
 -- kind is received for a notice of a received document and other for an event
 -- the adapter does not recognise. provider_ref is the document the notice
--- names, NULL when it names none. event_id is the queue entry's own id. A
--- repeat, of the entry or of a document's notice, is the row already there.
+-- names, NULL when it names none. event_id is the queue entry's own id, and
+-- the same entry read again is the row already there. Two entries naming one
+-- document are two rows: they may say different things, and each is the only
+-- copy, so a reader looks a document up by provider_ref and may find several.
 -- legal_entity_id is the legal entity the installation was set up with when
 -- it read the event, not one the event names. raw_notice is the provider's
 -- answer byte for byte: bytea, and no length or form asked of it, because an
@@ -23,9 +25,9 @@ CREATE TABLE invoices.received_documents (
     received_at     timestamptz NOT NULL,
     raw_notice      bytea       NOT NULL,
     CONSTRAINT ck_received_documents_kind CHECK (kind IN ('received', 'other')),
-    CONSTRAINT ux_received_documents_event UNIQUE (provider, event_id),
-    CONSTRAINT ux_received_documents_ref UNIQUE (provider, provider_ref)
+    CONSTRAINT ux_received_documents_event UNIQUE (provider, event_id)
 );
+CREATE INDEX ix_received_documents_ref ON invoices.received_documents (provider, provider_ref);
 
 -- +goose Down
 DROP TABLE invoices.received_documents;

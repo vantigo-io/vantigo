@@ -1575,5 +1575,17 @@ tilkoblingene fornyes etter at den mellomlagrede kopien er utløpt, så serveren
 utgående HTTPS til klientvertene. Ingenting må endres i `vantigo.env` eller proxyen
 ([API-tilgang › Koble til Cursor, VS Code eller en annen app](/nb/admin/api-access/#koble-til-cursor-vs-code-eller-en-annen-app)).
 
+**Utgivelsen som tar vare på varsler om mottatte e-fakturaer.** Den har
+`00223_invoices_received_documents.sql`, én tom tabell. Fra denne utgivelsen lagrer
+bakgrunnsjobben `invoices-ehf-events` et varsel om et mottatt dokument før den fjerner det fra
+Storecoves kø; tidligere versjoner sletter det. **Stopp alle gamle containere som kjører
+bakgrunnsjobber — `worker`, og `api` med `WORKERS_IN_PROCESS=1` — før du starter de nye**: En
+gammel som fortsatt kjører under en rullerende oppgradering, fortsetter å slette, og
+beskyttelsen begynner når den siste er stoppet. Å gå tilbake til et eldre image bringer
+slettingen tilbake. Å rulle migreringen tilbake dropper varslene som er tatt vare på, ofte den
+eneste kopien her: Ta vare på tabellen først. Dette gjelder bare installasjoner som sender EHF
+gjennom Storecove
+([E-faktura › Selskapet kan bli mottaker](/nb/admin/e-invoicing/#selskapet-kan-bli-mottaker)).
+
 For en komplett driftsbok for sikkerhetskopi, én migrator, token-rotasjon og
 Owner-nødtilgang, se [SSO- og SCIM-drift](/nb/admin/sso-scim/).

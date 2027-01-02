@@ -2553,7 +2553,7 @@ export interface components {
             vippsCredentialsRejected: boolean;
             /**
              * Format: int64
-             * @description How many events of the access point's queue are kept because they are not about a document sent from here — notices of received documents, and events the server does not recognise. Vantigo does not process them yet. The count never falls by itself.
+             * @description How many events of the access point's queue are kept because Vantigo does not process them — notices of received documents, and events the server could not recognise, which may concern a document sent from here. It counts events, not documents, since several can name one document. The count never falls by itself.
              */
             receivedDocumentNotices: number;
             /** @description Whether reminders are offered at all — the reminder settings' enabled (invoices payments and reminders design D7). Off, every invoice's next action is blocked reminders_disabled and a run is refused. */

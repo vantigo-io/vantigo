@@ -136,21 +136,37 @@ from Storecove. Versions before this one removed these events without storing or
 them, so only Storecove can tell what arrived earlier.
 
 You see that something was kept in two ways: the log has a warning with the count, *the
-access point's queue held events that are not about a document sent from here*, and
-`GET /api/v1/invoices/meta` answers the total as `receivedDocumentNotices`. Read them in the
-database:
+access point's queue held events Vantigo does not process*, and `GET /api/v1/invoices/meta`
+answers the total as `receivedDocumentNotices`. It counts notices, not documents: several
+can name the same document. List them in the database:
 
 ```sql
-SELECT id, kind, provider_ref, received_at, convert_from(raw_notice, 'UTF8')
+SELECT id, kind, provider_ref, received_at, encode(raw_notice, 'escape') AS raw_notice
 FROM invoices.received_documents ORDER BY id;
 ```
 
+The list shows æ, ø and å as codes such as `\303\246`, so that no notice can make it fail. To
+read one as ordinary text, put its `id` here. This one fails if the notice is not valid UTF-8,
+and then the list is what there is:
+
+```sql
+SELECT convert_from(raw_notice, 'UTF8') FROM invoices.received_documents WHERE id = 1;
+```
+
 `kind` is `received` for the notice of a received document, with the document's id at
-Storecove in `provider_ref` when the notice names it, and `other` for an event Vantigo does
-not recognise. A count of zero does not prove that nothing arrived: the queue is read only
+Storecove in `provider_ref` when the notice names it, and `other` for an event Vantigo could
+not recognise. An `other` can concern an invoice you sent, when its content had a form
+Vantigo did not expect; Vantigo still asks for that invoice's receipt, as for any submitted
+document. A count of zero does not prove that nothing arrived: the queue is read only
 while an invoice you sent awaits its outcome. A notice may name the sender, who can be a
 private person. It is in the database and its backups, never in the log, and nothing deletes
 it ([Retention and personal data](/en/reference/invoices/#retention-and-personal-data)).
+
+**Older versions delete the notices.** A worker of a version before this one deletes them for
+as long as it runs, also during a rolling upgrade, so the protection begins when the last old
+worker has stopped. Stop the old workers before you start the new ones, and do not go back to
+an older image without knowing that the deletion comes back with it
+([Upgrading](/en/admin/installation/#upgrading)).
 
 ## 2. Store the credentials
 
@@ -230,10 +246,12 @@ still follow what was already handed over, but hand over nothing new.
   (`failed`, `no_action_taken`), an unconfirmed one included, and acknowledges every
   event, which removes it from the queue. A delivery event the database refuses outright
   is logged at error and acknowledged anyway, so it cannot hold up the queue behind it.
-  An event that is not about a document sent from here is first stored
+  The notice of a received document, or an event Vantigo does not recognise, is first stored
   ([Your company may become a receiver](#your-company-may-become-a-receiver)). If storing
   it fails, it is not acknowledged: the worker logs an error and tries again every 30
-  seconds, and the events behind it wait until the database is well.
+  seconds, and the events behind it wait until the database is well. An event that cannot
+  be read at all blocks the queue until Storecove removes it
+  ([When sending fails](#when-sending-fails)).
 
 **Delivered** means the receiving access point acknowledged the message — nothing
 stronger: not that the customer's system accepted the invoice or that anyone read it.
@@ -271,6 +289,15 @@ reached Storecove within 48 hours. The document can be sent again, or e-mailed.
 - **503 `ehf_unavailable`.** One of the preconditions is missing: the switch, the lookup,
   the credentials or the seller's Peppol id. The card **E-invoicing** says which line is
   not ready.
+- **The event queue is blocked.** The log repeats *an EHF events cycle failed* every 30
+  seconds, with *the access point's queue is blocked* and the reason: the event at the head
+  of the queue is larger than 20 MiB (`larger than 20971520 bytes`), is not JSON (*it is not
+  JSON*), or has no usable `guid` (*it carries no usable guid*). Vantigo can neither store nor acknowledge such an event, and does not
+  skip it, since it may be a notice. It does not pass by itself: ask Storecove what the first
+  event in the account's webhook queue is, keep a copy of it, and have them remove it. If the
+  reason is *it is not JSON*, check first that no proxy answers in Storecove's place. Meanwhile
+  sent documents are still marked delivered, more slowly, by asking for their receipts; a
+  failure only the queue reports waits.
 - **Documents stay queued.** The workers are not running: check `WORKERS_IN_PROCESS`, or
   that the `worker` container is up.
 - **Failed with Storecove's validation messages.** Storecove refused the document. The
