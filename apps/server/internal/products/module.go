@@ -18,8 +18,8 @@ import (
 // (AZ/ProductsPermissionCatalog.cs, products inventory §5). The .NET
 // contributor omits both Delegable and Sensitive on every descriptor, so
 // every key takes PermissionDescriptor's defaults: Delegable=true,
-// Sensitive=false — all ten permissions here are non-sensitive and
-// delegable.
+// Sensitive=false — every permission here is non-sensitive and
+// delegable. The two price list keys are not .NET's and take the same.
 var permissions = []contracts.Permission{
 	{Key: "products:products-view", Display: "View products", Description: "View products and their details.", Category: "Products", Sensitive: false, Delegable: true},
 	{Key: "products:products-manage", Display: "Manage products", Description: "Create, update, and archive products.", Category: "Products", Sensitive: false, Delegable: true},
@@ -27,6 +27,10 @@ var permissions = []contracts.Permission{
 	{Key: "products:variants-manage", Display: "Manage variants", Description: "Create, update, and delete product variants.", Category: "Variants", Sensitive: false, Delegable: true},
 	{Key: "products:pricing-view", Display: "View pricing", Description: "View product variant prices.", Category: "Pricing", Sensitive: false, Delegable: true},
 	{Key: "products:pricing-manage", Display: "Manage pricing", Description: "Create, update, and delete product variant prices.", Category: "Pricing", Sensitive: false, Delegable: true},
+	// What a customer has agreed to pay is more private than the list price, so
+	// pricing-view does not open the price lists (pricing and units design PU32).
+	{Key: "products:price-lists-view", Display: "View price lists", Description: "View price lists, whom they are for and their prices, and check what a customer pays.", Category: "Pricing", Sensitive: false, Delegable: true},
+	{Key: "products:price-lists-manage", Display: "Manage price lists", Description: "Create, update, archive, and delete price lists and their prices, and choose whom they are for.", Category: "Pricing", Sensitive: false, Delegable: true},
 	{Key: "products:categories-view", Display: "View categories", Description: "View product categories.", Category: "Categories", Sensitive: false, Delegable: true},
 	{Key: "products:categories-manage", Display: "Manage categories", Description: "Create, update, and delete product categories.", Category: "Categories", Sensitive: false, Delegable: true},
 	{Key: "products:tax-categories-view", Display: "View tax categories", Description: "View product tax categories.", Category: "Tax categories", Sensitive: false, Delegable: true},
@@ -63,15 +67,20 @@ var bodyLimits = map[string]int64{
 }
 
 // Module is products as a platform module: its contract mounted under
-// /api/v1/products/ and its ten permissions in the composed catalog. Unlike
+// /api/v1/products/ and its permissions in the composed catalog. Unlike
 // customers, products publishes no contracts.CustomerDirectory — Directory
-// is left nil. It does publish a contracts.ProductCatalog (see catalog.go).
+// is left nil. It does publish a contracts.ProductCatalog (see catalog.go). Its
+// price lists name customers, so it holds customer references and, for a
+// private person, personal data.
 func Module() module.Module {
 	return module.Module{
 		Name:        "products",
 		Permissions: permissions,
 		Mount:       mount,
 		Products:    newCatalog,
+
+		CustomerReferences:   newCustomerReferenceHolder,
+		CustomerPersonalData: newCustomerPersonalData,
 	}
 }
 

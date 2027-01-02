@@ -134,6 +134,23 @@ func groupEntry(id *uuid.UUID, name *string) *contracts.CustomerGroupEntry {
 	return &contracts.CustomerGroupEntry{ID: *id, Name: deref(name)}
 }
 
+// Groups looks up customer groups by id in one round trip, by name then id; a
+// deleted group is absent.
+func (d *directory) Groups(ctx context.Context, ids []uuid.UUID) ([]contracts.CustomerGroupEntry, error) {
+	entries := make([]contracts.CustomerGroupEntry, 0, len(ids))
+	if len(ids) == 0 {
+		return entries, nil
+	}
+	rows, err := d.q.DirectoryGroups(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("customers: directory groups: %w", err)
+	}
+	for _, row := range rows {
+		entries = append(entries, contracts.CustomerGroupEntry{ID: row.ID, Name: row.Name})
+	}
+	return entries, nil
+}
+
 // Contact looks up a contact by id.
 func (d *directory) Contact(ctx context.Context, id int32) (*contracts.ContactEntry, error) {
 	row, err := d.q.DirectoryContact(ctx, id)

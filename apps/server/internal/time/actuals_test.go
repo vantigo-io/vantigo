@@ -1010,6 +1010,11 @@ func (f *forbiddenCatalog) ProductImages(context.Context, int32, string) ([]cont
 	return nil, nil
 }
 
+func (f *forbiddenCatalog) ResolvePrices(context.Context, contracts.PriceRequest) ([]contracts.ResolvedPrice, error) {
+	f.deny("ResolvePrices")
+	return nil, nil
+}
+
 func (f *forbiddenCatalog) OpenProductImage(context.Context, int32) (io.ReadCloser, contracts.ProductImage, error) {
 	f.deny("OpenProductImage")
 	return nil, contracts.ProductImage{}, nil

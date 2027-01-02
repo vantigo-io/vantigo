@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/google/uuid"
+
 	"github.com/vantigo-io/vantigo/server/internal/contracts"
 	"github.com/vantigo-io/vantigo/server/internal/energy"
 	"github.com/vantigo-io/vantigo/server/internal/modtest"
@@ -71,6 +73,11 @@ func (fakeDirectory) Contact(context.Context, int32) (*contracts.ContactEntry, e
 
 func (fakeDirectory) ContactsByEmail(context.Context, string) ([]contracts.ContactMatch, error) {
 	return nil, nil
+}
+
+// Groups answers no group: nothing under test here reads a price list's.
+func (fakeDirectory) Groups(context.Context, []uuid.UUID) ([]contracts.CustomerGroupEntry, error) {
+	return []contracts.CustomerGroupEntry{}, nil
 }
 
 func (fakeDirectory) ContactsForCustomer(context.Context, int32) ([]contracts.ContactEntry, error) {

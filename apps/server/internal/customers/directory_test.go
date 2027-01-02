@@ -8,6 +8,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/google/uuid"
+
 	"github.com/vantigo-io/vantigo/server/internal/contracts"
 	"github.com/vantigo-io/vantigo/server/internal/customers"
 	"github.com/vantigo-io/vantigo/server/internal/modtest"
@@ -38,6 +40,25 @@ func TestDirectory_ResolvesACustomer(t *testing.T) {
 	}
 	if got == nil || *got != (contracts.CustomerEntry{ID: id, Name: "Nordvest Kraft AS", Archived: false}) {
 		t.Errorf("Customer = %+v, want {%d Nordvest Kraft AS false}", got, id)
+	}
+}
+
+// TestDirectory_GroupsAnswersTheOnesThatExist is the lookup Products names and
+// validates a price list's groups through (pricing and units design PU16).
+func TestDirectory_GroupsAnswersTheOnesThatExist(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	schools, resellers, deleted := uuid.New(), uuid.New(), uuid.New()
+	for id, name := range map[uuid.UUID]string{schools: "Schools", resellers: "Resellers", uuid.New(): "Unasked"} {
+		h.Exec(t, `INSERT INTO customers.customer_groups (id, name, created_at, updated_at) VALUES ($1, $2, now(), now())`, id, name)
+	}
+	d := newDirectory(t, h)
+	got, err := d.Groups(context.Background(), []uuid.UUID{schools, deleted, resellers, schools})
+	if want := []contracts.CustomerGroupEntry{{ID: resellers, Name: "Resellers"}, {ID: schools, Name: "Schools"}}; err != nil || !slices.Equal(got, want) {
+		t.Errorf("Groups = %v, %v; want %v", got, err, want)
+	}
+	if got, err := d.Groups(context.Background(), nil); err != nil || got == nil || len(got) != 0 {
+		t.Errorf("Groups(nil) = %v, %v; want empty, not nil", got, err)
 	}
 }
 

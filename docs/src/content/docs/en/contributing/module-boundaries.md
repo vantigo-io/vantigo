@@ -141,7 +141,10 @@ lag, never what must refuse — go through the platform's domain-events outbox,
    name, and its option values, so Orders prices, groups and builds the variant grid without a
    second read; `ProductImages(productID, use)` and `OpenProductImage(imageID)` read a
    product's images — a `ProductImage` names a picture and never where it is kept — and,
-   like the rest of the catalog, check no user permission: the caller's own picker does),
+   like the rest of the catalog, check no user permission: the caller's own picker does;
+   `ResolvePrices` prices a document's lines from the
+   [price lists](/en/reference/products/#price-lists), the caller passing the customer and its
+   group, and who may see what a customer pays is the caller's to decide),
    `Projects` (`contracts.ProjectDirectory`, projects, incl. the
    consumer-gated `ProjectsByStatus`), `Actuals`
    (`contracts.ProjectActuals`, time), `Timesheets` (`contracts.Timesheets`, time — the
@@ -495,7 +498,7 @@ lag, never what must refuse — go through the platform's domain-events outbox,
    happens under a lock anywhere in this codebase but the variant's, rules 20 and
    21), and tolerates a reference
    that already points at the surviving customer. Today's holders are projects,
-   energy, communications and invoices ([Merging duplicates](/en/reference/customers/#merging-duplicates)).
+   energy, communications, invoices, orders and products ([Merging duplicates](/en/reference/customers/#merging-duplicates)).
    Another write direction needs a design of its own, not a second holder-shaped
    interface — rule 9 is that design for the second, rule 10 for the third,
    rule 11 for the fourth, rule 13 for the fifth, rule 14 for the sixth, rule 15 for
@@ -515,7 +518,8 @@ lag, never what must refuse — go through the platform's domain-events outbox,
    merge holder because it is not the same promise: a merge moves references and
    keeps everything, an anonymisation keeps the references and takes the person
    out of them. Today's implementations are communications (the correspondence,
-   handed over and deleted), energy and projects (handed over, and kept:
+   handed over and deleted), products (the price lists that name the person, handed
+   over, and the person taken off them), energy and projects (handed over, and kept:
    a supply period is the metering point's history, invoiced work stays) and
    invoices (handed over; drafts deleted, issued documents and their payments kept
    as bookkeeping material with the payments' notes blanked, the deliveries kept
@@ -2372,6 +2376,15 @@ the caller's own confirmed bookings, the kind `planning.allocation`, when `calen
 composed — its builder answers nil otherwise, since Planning does not require the
 calendar and nothing would read the source. It has no background worker. With `planning` off
 nothing else changes. See [Planning](/en/reference/planning/#contracts-consumed).
+
+**Products depends on no business module, and optionally on Customers and Invoices.** It reads
+`contracts.CustomerDirectory` (`Customers`, `Customer` and `Groups`) to name and validate whom a
+[price list](/en/reference/products/#price-lists) is for, and `contracts.SalesTax` for the VAT
+rate of its price check, each on the pool before a transaction opens. With `customers` off a list
+for selected customers still reads, with ids for names, and changing whom it is for answers 503
+`dependency_unavailable`; with `invoices` off the price check knows no VAT rate. Resolving a price
+reads neither. It fills `CustomerReferences` (rule 8) and `CustomerPersonalData` (rule 9) for the
+customers its price lists name.
 
 **Inventory depends on Products.** It consumes `contracts.ProductCatalog` (products,
 **required**): `Variants`, `VariantsOfProduct`, `LookupCode`, `LookupSKUs` and `SearchVariants` on

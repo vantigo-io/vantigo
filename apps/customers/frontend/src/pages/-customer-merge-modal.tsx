@@ -22,6 +22,7 @@ const moveKeys: Record<string, string> = {
   "customers.timelineEntries": "mergeMovedTimelineEntries",
   "customers.tags": "mergeMovedTags",
   "projects.projects": "mergeMovedProjects",
+  "products.priceLists": "mergeMovedPriceLists",
   "energy.supplyPeriods": "mergeMovedSupplyPeriods",
   "communications.conversations": "mergeMovedConversations",
   "communications.conversationSuggestions": "mergeMovedConversationSuggestions",

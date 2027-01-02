@@ -312,7 +312,8 @@ or moved under another parent; the bin asks to confirm **Delete category**.
 
 Vantigo refuses two categories with the same name under the same parent, refuses to
 move a category under one of its own descendants, and refuses to delete a category that
-still has subcategories or products. Move or reassign them first.
+still has subcategories or products, or that a price list has a percentage for. Move or
+reassign them, or have the price list's row removed, first; the list may be an archived one.
 
 ## Tax categories
 

@@ -11,8 +11,9 @@ import (
 // {code, message} bodies: .NET's Products endpoints used TypedResults.Problem
 // and TypedResults.ValidationProblem throughout and have no machine-readable
 // code vocabulary at all, so callers key off the status and the problem's
-// title and detail (products inventory §1). Nothing here may grow an error
-// code.
+// title and detail (products inventory §1). Nothing of theirs may grow an error
+// code. What came after .NET carries one: the images (images_normalise.go) and
+// the price lists (price_lists.go).
 //
 // apicommon.ForbiddenBody is the one exception, and it is not a new code: it
 // is the platform access layer's own {code,message} AuthErrorResponse shape

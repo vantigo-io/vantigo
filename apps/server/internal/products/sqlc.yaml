@@ -10,6 +10,7 @@ sql:
       - ../db/migrations/00109_products_packagings.sql
       - ../db/migrations/00131_products_images.sql
       - ../db/migrations/00162_products_variant_tracking.sql
+      - ../db/migrations/00225_products_price_lists.sql
     queries: queries
     gen:
       go:

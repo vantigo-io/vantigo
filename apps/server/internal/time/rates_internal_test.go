@@ -101,6 +101,11 @@ func (c *customerRates) ContactsByEmail(context.Context, string) ([]contracts.Co
 	return []contracts.ContactMatch{}, nil
 }
 
+// Groups answers no group: nothing under test here reads a price list's.
+func (*customerRates) Groups(context.Context, []uuid.UUID) ([]contracts.CustomerGroupEntry, error) {
+	return []contracts.CustomerGroupEntry{}, nil
+}
+
 func (c *customerRates) ContactsForCustomer(context.Context, int32) ([]contracts.ContactEntry, error) {
 	return []contracts.ContactEntry{}, nil
 }
@@ -487,6 +492,11 @@ func TestResolveRates_DiscountLine_HalfCentRoundsUp(t *testing.T) {
 // ProductImages and OpenProductImage are the catalog's image calls (messenger
 // design N15), which this test never asks.
 func (*priceList) ProductImages(context.Context, int32, string) ([]contracts.ProductImage, error) {
+	return nil, nil
+}
+
+// ResolvePrices answers nothing: no module under test here prices from lists.
+func (*priceList) ResolvePrices(context.Context, contracts.PriceRequest) ([]contracts.ResolvedPrice, error) {
 	return nil, nil
 }
 

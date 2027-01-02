@@ -318,6 +318,11 @@ func (d *fakeDirectory) ContactsByEmail(ctx context.Context, _ string) ([]contra
 	return nil, nil
 }
 
+// Groups answers no group: nothing under test here reads a price list's.
+func (*fakeDirectory) Groups(context.Context, []uuid.UUID) ([]contracts.CustomerGroupEntry, error) {
+	return []contracts.CustomerGroupEntry{}, nil
+}
+
 func (d *fakeDirectory) ContactsForCustomer(ctx context.Context, _ int32) ([]contracts.ContactEntry, error) {
 	lockedContractCalls.note(ctx, "fake Directory.ContactsForCustomer")
 	return []contracts.ContactEntry{}, nil
@@ -411,6 +416,11 @@ func (s *fakeObjectStore) keys() []string {
 // ProductImages and OpenProductImage are the catalog's image calls (messenger
 // design N15), which this test never asks.
 func (c *fakeCatalog) ProductImages(context.Context, int32, string) ([]contracts.ProductImage, error) {
+	return nil, nil
+}
+
+// ResolvePrices answers nothing: no module under test here prices from lists.
+func (*fakeCatalog) ResolvePrices(context.Context, contracts.PriceRequest) ([]contracts.ResolvedPrice, error) {
 	return nil, nil
 }
 

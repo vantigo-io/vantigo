@@ -52,10 +52,9 @@ type CustomerEntry struct {
 
 // CustomerGroupEntry is the group a customer belongs to, as another module may
 // reference it: an id and a name, which is what it takes to show the group and
-// to look a group-specific decision up by. Products phase 4 (customer-group
-// prices) is the intended reader; the id is stable and this module's own, so a
-// consumer that resolves a price by group must never read a billing profile for
-// it.
+// to look a group-specific decision up by. Products keeps the id on the price
+// lists for a group and prices by it; it is stable and this module's own, so a
+// consumer that resolves a price by group never reads a billing profile for it.
 type CustomerGroupEntry struct {
 	ID   uuid.UUID
 	Name string
@@ -278,6 +277,13 @@ type CustomerDirectory interface {
 	// so the caller decides what a holder it cannot write to means. Each
 	// id's customers are ordered by ascending id.
 	CustomersByLegalID(ctx context.Context, country string, ids []string) (map[string][]CustomerEntry, error)
+	// Groups looks up customer groups by ID, in one round trip (pricing and
+	// units design PU16): Products validates and names the groups on a price
+	// list through it. As with Customers, a nil or empty ids is an empty,
+	// non-nil result with no query made, an id that does not exist — a deleted
+	// group's — is absent, a duplicate id is tolerated, and the result is
+	// ordered by name, then id.
+	Groups(ctx context.Context, ids []uuid.UUID) ([]CustomerGroupEntry, error)
 	// Contact looks up a contact by ID. It returns (nil, nil) if id does not
 	// exist.
 	Contact(ctx context.Context, id int32) (*ContactEntry, error)

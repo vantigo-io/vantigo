@@ -316,7 +316,8 @@ bekrefte **Slett kategori**.
 
 Vantigo nekter to kategorier med samme navn under samme overordnede, nekter å flytte en
 kategori under en av sine egne etterkommere, og nekter å slette en kategori som fortsatt
-har underkategorier eller produkter. Flytt eller omplasser dem først.
+har underkategorier eller produkter, eller som en prisliste har en prosentsats for. Flytt
+eller omplasser dem, eller få raden fjernet fra prislisten, først; listen kan være arkivert.
 
 ## Mva-kategorier
 

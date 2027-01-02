@@ -208,6 +208,40 @@ func (q *Queries) DeleteCustomerGroup(ctx context.Context, id uuid.UUID) (int64,
 	return result.RowsAffected(), nil
 }
 
+const directoryGroups = `-- name: DirectoryGroups :many
+SELECT id, name
+FROM customers.customer_groups
+WHERE id = ANY($1::uuid[])
+ORDER BY name, id
+`
+
+type DirectoryGroupsRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+// DirectoryGroups is contracts.CustomerDirectory.Groups: the groups among ids
+// that exist, by name then id.
+func (q *Queries) DirectoryGroups(ctx context.Context, ids []uuid.UUID) ([]DirectoryGroupsRow, error) {
+	rows, err := q.db.Query(ctx, directoryGroups, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []DirectoryGroupsRow
+	for rows.Next() {
+		var i DirectoryGroupsRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getCustomerGroup = `-- name: GetCustomerGroup :one
 SELECT id, name, default_payment_terms_days, brand_id FROM customers.customer_groups WHERE id = $1
 `
