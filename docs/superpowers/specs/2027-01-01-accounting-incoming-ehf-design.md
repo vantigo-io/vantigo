@@ -123,10 +123,15 @@ gain today); Invoices storing the supplier's invoices itself (purchases are Acco
 
 ## 5. Receiving
 
-- **E4 — Notices.** Table `invoices.received_documents`: `id`, `provider`, `provider_ref`,
-  `legal_entity_id`, `received_at`, `raw_notice` (at most 64 KB, kept when the notice names
-  no document). Unique on `(provider, provider_ref)`. The worker **inserts first and
-  acknowledges after the commit**. A repeat is a no-op. A failed insert is not
+- **E4 — Notices** (amended 2027-01-02, after the review of PR 1). Table
+  `invoices.received_documents`: `id`, `provider`, `event_id`, `kind`, `provider_ref` (empty
+  when the notice names no document), `legal_entity_id`, `received_at`, `raw_notice`. Unique
+  on `(provider, event_id)` only, with a plain index on the reference: two different notices
+  may name one document, and a unique reference would lose the second. The raw event is always
+  kept, and whole; only the adapter's read limit of 20 MiB bounds it. `legal_entity_id` is the
+  entity configured here when the notice was read, and no evidence of whom the document was
+  for (E10). The worker **inserts first and acknowledges after the commit**. A repeat of an
+  event is a no-op. A failed insert is not
   acknowledged, and is read again.
 - **E5 — Poll, not push.** Storecove is the only provider in the code, and both modes
   exist there. Polling needs no public address (many installations have none), no webhook
@@ -174,7 +179,8 @@ gain today); Invoices storing the supplier's invoices itself (purchases are Acco
 - Peppol vouches for the **access points**. It does not vouch that an invoice is owed, nor
   that the account in it is the supplier's. **Every field of an EHF is an unchecked claim
   by a stranger**, and the screens treat it so.
-- **E10 — The recipient must be us.** The notice's legal entity must be the stored one,
+- **E10 — The recipient must be us.** The legal entity must be the configured one, read from
+  the raw notice and not from the row's `legal_entity_id`, which only says what was configured;
   and the buyer's organisation number (BT-47, or the endpoint BT-49) the seller record's.
   Otherwise the state is *Needs you* with `wrong_recipient`, and no draft is made.
 
@@ -182,7 +188,7 @@ gain today); Invoices storing the supplier's invoices itself (purchases are Acco
 
 Three levels, none of which discards anything silently:
 
-1. the same provider reference: one row (E4);
+1. the same provider reference: one received invoice, however many notices name it (E4);
 2. the same bytes, by SHA-256: `duplicate_file`, linked to the first;
 3. the same supplier, kind and number on an invoice not reversed: `duplicate_invoice`,
    linked to it. Typically somebody typed it in from a PDF. The person either discards the
@@ -391,7 +397,7 @@ the previous release keeps working on the schema.
 | `invoices.received_documents` | the notices (E4) |
 | `invoices.access_point_credentials` | `+ receive_enabled boolean DEFAULT false` |
 | `accounting.received_cursor` | one row: the last notice copied |
-| `accounting.received_invoices` | `id`; `source` (`peppol`, `upload`); `notice_id` unique; `provider_ref`; `state`; `reasons text[]`; `object_key`, `sha256`, `size_bytes`; the parsed header (kind, number, dates, currency, totals, seller, buyer, order and buyer reference, payment reference, payee account, BIC and name, credited number); `supplier_id`, `supplier_invoice_id`; attempts, next attempt, lease, last error; received, fetched and discarded (by, at, why); `revision` |
+| `accounting.received_invoices` | `id`; `source` (`peppol`, `upload`); `notice_id`, the first that named it; `provider_ref`, unique per provider where there is one; `state`; `reasons text[]`; `object_key`, `sha256`, `size_bytes`; the parsed header (kind, number, dates, currency, totals, seller, buyer, order and buyer reference, payment reference, payee account, BIC and name, credited number); `supplier_id`, `supplier_invoice_id`; attempts, next attempt, lease, last error; received, fetched and discarded (by, at, why); `revision` |
 | `accounting.received_invoice_lines` | position, text, quantity, unit, price, net, VAT category and rate, item numbers, order line reference; also allowances and charges |
 | `accounting.received_invoice_files` | the embedded documents: key, name, type, size, hash |
 | `accounting.supplier_identifiers` | scheme and identifier → supplier, by whom, when |

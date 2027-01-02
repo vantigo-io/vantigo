@@ -149,6 +149,10 @@ access-point card in `apps/invoices/frontend`.
 - [ ] Each row of spec E8's table; two replicas; a pool of one; worker-mode `Deps`.
 - [ ] The switch, and the registration shown through `srv/peppol`.
 - [ ] Notices stored since PR 1 are picked up.
+- [ ] Several notices may name one document: what is fetched is deduplicated by the
+      provider's reference, never by `notice_id`. A test has two notices, one document and
+      one received invoice.
+- [ ] The recipient (E10) is read from the raw notice, not from `legal_entity_id`.
 
 **Docs:** `admin/e-invoicing.md` (en, nb): receiving, registering, moving from another
 provider, what the worker does, what goes wrong; remove receiving from *Not supported*.
