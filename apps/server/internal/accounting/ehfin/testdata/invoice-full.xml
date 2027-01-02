@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by hand for these tests. The parties, numbers and accounts are invented. -->
+<u:Invoice xmlns:u="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:a="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2" xmlns:x="urn:example:other">
+  <CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</CustomizationID>
+  <ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</ProfileID>
+  <ID>F-2026/881</ID>
+  <IssueDate>2026-12-15</IssueDate>
+  <DueDate>2027-01-14</DueDate>
+  <InvoiceTypeCode>380</InvoiceTypeCode>
+  <Note>Takk for handelen.
+  Ring oss gjerne.</Note>
+  <TaxPointDate>2026-12-14</TaxPointDate>
+  <DocumentCurrencyCode>EUR</DocumentCurrencyCode>
+  <TaxCurrencyCode>NOK</TaxCurrencyCode>
+  <AccountingCost>4300:AVD2</AccountingCost>
+  <BuyerReference>Ref. Prøve Person</BuyerReference>
+  <a:InvoicePeriod><StartDate>2026-12-01</StartDate><EndDate>2026-12-14</EndDate></a:InvoicePeriod>
+  <a:OrderReference><ID>PO-4471</ID><SalesOrderID>SO-9</SalesOrderID></a:OrderReference>
+  <a:BillingReference><a:InvoiceDocumentReference><ID>F-2026/700</ID><IssueDate>2026-11-01</IssueDate></a:InvoiceDocumentReference></a:BillingReference>
+  <a:BillingReference><a:InvoiceDocumentReference><ID>F-2026/701</ID></a:InvoiceDocumentReference></a:BillingReference>
+  <a:DespatchDocumentReference><ID>PS-1</ID></a:DespatchDocumentReference>
+  <a:ReceiptDocumentReference><ID>VM-2</ID></a:ReceiptDocumentReference>
+  <a:OriginatorDocumentReference><ID>AN-3</ID></a:OriginatorDocumentReference>
+  <a:ContractDocumentReference><ID>K-4</ID></a:ContractDocumentReference>
+  <a:AdditionalDocumentReference><ID schemeID="AWV">OBJ-5</ID><DocumentTypeCode>130</DocumentTypeCode></a:AdditionalDocumentReference>
+  <a:AdditionalDocumentReference>
+    <ID>Faktura</ID>
+    <DocumentDescription>Visning</DocumentDescription>
+    <a:Attachment><EmbeddedDocumentBinaryObject mimeCode="application/pdf" filename="faktura 881.pdf">JVBERi0xLjQKJSVFT0YK</EmbeddedDocumentBinaryObject></a:Attachment>
+  </a:AdditionalDocumentReference>
+  <a:AdditionalDocumentReference>
+    <ID>Timer</ID>
+    <a:Attachment><EmbeddedDocumentBinaryObject mimeCode="text/csv" filename="timer.csv">
+      ZGF0bzt0aW1lcgoy
+      MDI2LTEyLTAxOzQK
+    </EmbeddedDocumentBinaryObject></a:Attachment>
+  </a:AdditionalDocumentReference>
+  <a:AdditionalDocumentReference>
+    <ID>Vilkår</ID>
+    <a:Attachment><a:ExternalReference><URI>https://leverandor.example/vilkar?a=1&amp;b=2</URI></a:ExternalReference></a:Attachment>
+  </a:AdditionalDocumentReference>
+  <a:ProjectReference><ID>P-6</ID></a:ProjectReference>
+  <a:AccountingSupplierParty>
+    <a:Party>
+      <EndpointID schemeID="0192">923456783</EndpointID>
+      <a:PartyIdentification><ID schemeID="0088">7080000000012</ID></a:PartyIdentification>
+      <a:PartyIdentification><ID>L-77</ID></a:PartyIdentification>
+      <a:PartyName><Name>Prøveverksted</Name></a:PartyName>
+      <a:PostalAddress>
+        <StreetName>Oppdiktet vei 1</StreetName><AdditionalStreetName>Bakgården</AdditionalStreetName>
+        <CityName>Oslo</CityName><PostalZone>0155</PostalZone><CountrySubentity>Oslo fylke</CountrySubentity>
+        <a:AddressLine><Line>Port 3</Line></a:AddressLine>
+        <a:Country><IdentificationCode>NO</IdentificationCode></a:Country>
+      </a:PostalAddress>
+      <a:PartyTaxScheme><CompanyID>NO923456783MVA</CompanyID><a:TaxScheme><ID>VAT</ID></a:TaxScheme></a:PartyTaxScheme>
+      <a:PartyTaxScheme><CompanyID>Foretaksregisteret</CompanyID><a:TaxScheme><ID>TAX</ID></a:TaxScheme></a:PartyTaxScheme>
+      <a:PartyLegalEntity><RegistrationName>Prøveverksted &amp; Sønn AS</RegistrationName><CompanyID schemeID="0192">923456783</CompanyID><CompanyLegalForm>AS</CompanyLegalForm></a:PartyLegalEntity>
+      <a:Contact><Name>Test Selger</Name><Telephone>+47 00 00 00 00</Telephone><ElectronicMail>faktura@leverandor.example</ElectronicMail></a:Contact>
+    </a:Party>
+  </a:AccountingSupplierParty>
+  <a:AccountingCustomerParty>
+    <a:Party>
+      <EndpointID schemeID="0192">987654325</EndpointID>
+      <a:PostalAddress><CityName>Heimdal</CityName><a:Country><IdentificationCode>NO</IdentificationCode></a:Country></a:PostalAddress>
+      <a:PartyLegalEntity><RegistrationName>Prøvekunde AS</RegistrationName><CompanyID schemeID="0192">987654325</CompanyID></a:PartyLegalEntity>
+    </a:Party>
+  </a:AccountingCustomerParty>
+  <a:PayeeParty>
+    <a:PartyName><Name>Oppdiktet Factoring AS</Name></a:PartyName>
+    <a:PartyLegalEntity><CompanyID schemeID="0192">876543214</CompanyID></a:PartyLegalEntity>
+  </a:PayeeParty>
+  <a:TaxRepresentativeParty>
+    <a:PartyName><Name>Oppdiktet Representant AS</Name></a:PartyName>
+    <a:PartyTaxScheme><CompanyID>NO876543214MVA</CompanyID><a:TaxScheme><ID>VAT</ID></a:TaxScheme></a:PartyTaxScheme>
+  </a:TaxRepresentativeParty>
+  <a:Delivery>
+    <ActualDeliveryDate>2026-12-13</ActualDeliveryDate>
+    <a:DeliveryLocation><ID schemeID="0088">7080000000029</ID><a:Address><StreetName>Lagerveien 2</StreetName><a:Country><IdentificationCode>NO</IdentificationCode></a:Country></a:Address></a:DeliveryLocation>
+    <a:DeliveryParty><a:PartyName><Name>Lageret</Name></a:PartyName></a:DeliveryParty>
+  </a:Delivery>
+  <a:PaymentMeans>
+    <PaymentMeansCode name="Credit transfer">30</PaymentMeansCode>
+    <PaymentID>1234567897</PaymentID>
+    <a:PayeeFinancialAccount><ID>NO9386011117947</ID><Name>Driftskonto</Name><a:FinancialInstitutionBranch><ID>DNBANOKKXXX</ID></a:FinancialInstitutionBranch></a:PayeeFinancialAccount>
+  </a:PaymentMeans>
+  <a:PaymentMeans>
+    <PaymentMeansCode>48</PaymentMeansCode>
+    <a:CardAccount><PrimaryAccountNumberID>1234</PrimaryAccountNumberID><NetworkID>NA</NetworkID><HolderName>Test Kjøper</HolderName></a:CardAccount>
+  </a:PaymentMeans>
+  <a:PaymentMeans>
+    <PaymentMeansCode>59</PaymentMeansCode>
+    <a:PaymentMandate><ID>M-1</ID><a:PayerFinancialAccount><ID>12345678903</ID></a:PayerFinancialAccount></a:PaymentMandate>
+  </a:PaymentMeans>
+  <a:PaymentTerms><Note>30 dager netto</Note></a:PaymentTerms>
+  <a:AllowanceCharge>
+    <ChargeIndicator>false</ChargeIndicator>
+    <AllowanceChargeReasonCode>95</AllowanceChargeReasonCode>
+    <AllowanceChargeReason>Rabatt</AllowanceChargeReason>
+    <MultiplierFactorNumeric>10</MultiplierFactorNumeric>
+    <Amount currencyID="EUR">30.00</Amount>
+    <BaseAmount currencyID="EUR">300.00</BaseAmount>
+    <a:TaxCategory><ID>S</ID><Percent>25</Percent><a:TaxScheme><ID>VAT</ID></a:TaxScheme></a:TaxCategory>
+  </a:AllowanceCharge>
+  <a:AllowanceCharge>
+    <ChargeIndicator>true</ChargeIndicator>
+    <AllowanceChargeReason>Frakt</AllowanceChargeReason>
+    <Amount currencyID="EUR">10.00</Amount>
+    <a:TaxCategory><ID>S</ID><Percent>25</Percent><a:TaxScheme><ID>VAT</ID></a:TaxScheme></a:TaxCategory>
+  </a:AllowanceCharge>
+  <a:TaxTotal>
+    <TaxAmount currencyID="EUR">70.01</TaxAmount>
+    <a:TaxSubtotal>
+      <TaxableAmount currencyID="EUR">280.05</TaxableAmount><TaxAmount currencyID="EUR">70.01</TaxAmount>
+      <a:TaxCategory><ID>S</ID><Percent>25.00</Percent><a:TaxScheme><ID>VAT</ID></a:TaxScheme></a:TaxCategory>
+    </a:TaxSubtotal>
+    <a:TaxSubtotal>
+      <TaxableAmount currencyID="EUR">50.00</TaxableAmount><TaxAmount currencyID="EUR">0</TaxAmount>
+      <a:TaxCategory><ID>E</ID><Percent>0</Percent><TaxExemptionReasonCode>VATEX-EU-132</TaxExemptionReasonCode><TaxExemptionReason>Unntatt</TaxExemptionReason><a:TaxScheme><ID>VAT</ID></a:TaxScheme></a:TaxCategory>
+    </a:TaxSubtotal>
+  </a:TaxTotal>
+  <a:TaxTotal><TaxAmount currencyID="NOK">820.52</TaxAmount></a:TaxTotal>
+  <a:LegalMonetaryTotal>
+    <LineExtensionAmount currencyID="EUR">350.05</LineExtensionAmount>
+    <TaxExclusiveAmount currencyID="EUR">330.05</TaxExclusiveAmount>
+    <TaxInclusiveAmount currencyID="EUR">400.06</TaxInclusiveAmount>
+    <AllowanceTotalAmount currencyID="EUR">30.00</AllowanceTotalAmount>
+    <ChargeTotalAmount currencyID="EUR">10.00</ChargeTotalAmount>
+    <PrepaidAmount currencyID="EUR">100.00</PrepaidAmount>
+    <PayableRoundingAmount currencyID="EUR">-0.06</PayableRoundingAmount>
+    <PayableAmount currencyID="EUR">300.00</PayableAmount>
+  </a:LegalMonetaryTotal>
+  <a:InvoiceLine>
+    <ID>1</ID>
+    <Note>Hastelevering</Note>
+    <InvoicedQuantity unitCode="KGM">12.345</InvoicedQuantity>
+    <LineExtensionAmount currencyID="EUR">300.05</LineExtensionAmount>
+    <AccountingCost>4300</AccountingCost>
+    <a:InvoicePeriod><StartDate>2026-12-02</StartDate><EndDate>2026-12-03</EndDate></a:InvoicePeriod>
+    <a:OrderLineReference><LineID>7</LineID></a:OrderLineReference>
+    <a:DocumentReference><ID schemeID="AWV">MÅL-1</ID><DocumentTypeCode>130</DocumentTypeCode></a:DocumentReference>
+    <a:AllowanceCharge><ChargeIndicator>false</ChargeIndicator><AllowanceChargeReason>Kvantum</AllowanceChargeReason><Amount currencyID="EUR">4.69</Amount></a:AllowanceCharge>
+    <a:Item>
+      <Description>Galvaniserte</Description>
+      <Name>Spiker</Name>
+      <a:BuyersItemIdentification><ID>VÅR-1</ID></a:BuyersItemIdentification>
+      <a:SellersItemIdentification><ID>DERES-1</ID></a:SellersItemIdentification>
+      <a:StandardItemIdentification><ID schemeID="0160">07080000000012</ID></a:StandardItemIdentification>
+      <a:OriginCountry><IdentificationCode>SE</IdentificationCode></a:OriginCountry>
+      <a:CommodityClassification><ItemClassificationCode listID="STI">31162000</ItemClassificationCode></a:CommodityClassification>
+      <a:ClassifiedTaxCategory><ID>S</ID><Percent>25</Percent><a:TaxScheme><ID>VAT</ID></a:TaxScheme></a:ClassifiedTaxCategory>
+      <a:AdditionalItemProperty><Name>Farge</Name><Value>Sølv</Value></a:AdditionalItemProperty>
+    </a:Item>
+    <a:Price><PriceAmount currencyID="EUR">2468.5297691373025</PriceAmount><BaseQuantity unitCode="KGM">100</BaseQuantity></a:Price>
+    <x:Extra><x:ID>not read</x:ID></x:Extra>
+  </a:InvoiceLine>
+  <a:InvoiceLine>
+    <ID>2</ID>
+    <InvoicedQuantity unitCode="HUR">0.5</InvoicedQuantity>
+    <LineExtensionAmount currencyID="EUR">50</LineExtensionAmount>
+    <a:Item><Name>Kurs</Name><a:ClassifiedTaxCategory><ID>E</ID><Percent>0</Percent><a:TaxScheme><ID>VAT</ID></a:TaxScheme></a:ClassifiedTaxCategory></a:Item>
+    <a:Price><PriceAmount currencyID="EUR">100</PriceAmount></a:Price>
+  </a:InvoiceLine>
+</u:Invoice>

@@ -13,6 +13,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/vantigo-io/vantigo/server/internal/accounting/ehfin"
 	"github.com/vantigo-io/vantigo/server/internal/invoices"
 	"github.com/vantigo-io/vantigo/server/internal/invoices/accesspoint/storecovetest"
 	"github.com/vantigo-io/vantigo/server/internal/invoices/kid"
@@ -228,6 +229,15 @@ func TestEhf_ARealCustomerIsInvoicedAsEhfEndToEnd(t *testing.T) {
 	if hex.EncodeToString(sum[:]) != queued.UblSha256 || submitted.ProviderRef == nil || *submitted.ProviderRef != subs[0].GUID {
 		t.Errorf("the submission = UBL sha256 %x guid %s, the transmission's ublSha256 %s providerRef %v; want the stored UBL under the provider's reference",
 			sum, subs[0].GUID, queued.UblSha256, submitted.ProviderRef)
+	}
+	// A receiver that runs Vantigo reads it as what was issued.
+	received, err := ehfin.Read(ctx, subs[0].UBL)
+	if err != nil {
+		t.Fatalf("Accounting's reader on the submitted UBL: %v", err)
+	}
+	if received.Kind != ehfin.KindInvoice || received.Buyer.Endpoint.Scheme+":"+received.Buyer.Endpoint.Value != ehfBuyerPeppolID ||
+		len(received.Mismatches()) != 0 || len(received.Attachments) != 1 || received.Attachments[0].Skipped != "" {
+		t.Errorf("read back as %+v, mismatches %+v; want the invoice to %s with its PDF, adding up", received, received.Mismatches(), ehfBuyerPeppolID)
 	}
 
 	// Delivered: the provider's event, drained once.
