@@ -31,8 +31,10 @@ type fileType struct {
 	signature  string
 }
 
+const pdfSignature = "%PDF-"
+
 var fileTypes = map[string]fileType{
-	"application/pdf": {[]string{".pdf"}, "%PDF-"},
+	"application/pdf": {[]string{".pdf"}, pdfSignature},
 	"image/png":       {[]string{".png"}, "\x89PNG\r\n\x1a\n"},
 	"image/jpeg":      {[]string{".jpg", ".jpeg"}, "\xff\xd8\xff"},
 	"text/csv":        {[]string{".csv"}, ""},
@@ -72,13 +74,29 @@ func (a *Attachment) extract(n *node, taken *extracted, lim limits) {
 		a.Skipped = SkipEncoding
 	case size > left:
 		a.Skipped = SkipTooLarge
-	case !bytes.HasPrefix(content, []byte(kind.signature)):
+	case !kind.begins(content):
 		a.Skipped = SkipContent
 	default:
 		a.Content = content
 		taken.files++
 		taken.bytes += size
 	}
+}
+
+// maxLeadIn is how far into a file readers look for a PDF's first bytes.
+const maxLeadIn = 1024
+
+// begins says whether content has the type's first bytes. Before a PDF's,
+// some systems leave an empty line or a byte order mark, which readers skip.
+// Only white space and that mark may stand there, though readers skip anything
+// else too: markup before the PDF would make a file that is both, and white
+// space is nothing else however it is opened.
+func (f fileType) begins(content []byte) bool {
+	if f.signature == pdfSignature {
+		lead := bytes.Index(content[:min(len(content), maxLeadIn+len(pdfSignature))], []byte(pdfSignature))
+		return lead >= 0 && len(bytes.Trim(bytes.TrimPrefix(content[:lead], []byte("\xef\xbb\xbf")), " \t\r\n\f")) == 0
+	}
+	return bytes.HasPrefix(content, []byte(f.signature))
 }
 
 // extracted counts what is taken out of one document.

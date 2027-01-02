@@ -93,6 +93,7 @@ func TestRead_Refuses(t *testing.T) {
 		"Latin-1 bytes":              {with(t, "Skruer", "M\xf8bler"), Unreadable, RuleEncoding},
 		"UTF-16":                     {utf16(minimal), Unreadable, RuleEncoding},
 		"undeclared prefix":          {with(t, number, "<cbd:ID>1001</cbd:ID>"), Unreadable, RuleNamespace},
+		"prefix out of scope":        {with(t, "<cbc:ID>1001", `<e:X xmlns:e="myerp"/><e:Y/><cbc:ID>1001`), Unreadable, RuleNamespace},
 		"undeclared attribute":       {with(t, number, `<cbc:ID q:a="1">1001</cbc:ID>`), Unreadable, RuleNamespace},
 		"another document":           {`<Order xmlns="urn:oasis:names:specification:ubl:schema:xsd:Order-2"/>`, Unsupported, RuleRoot},
 		"no namespace":               {`<Invoice/>`, Unsupported, RuleRoot},
@@ -237,16 +238,18 @@ func TestRead_AcceptsUnusualXML(t *testing.T) {
 	t.Parallel()
 	want := mustRead(t, fixture(t, "invoice-minimal.xml"))
 	for name, doc := range map[string]string{
-		"byte order mark":     "\xef\xbb\xbf" + fixture(t, "invoice-minimal.xml"),
-		"no declaration":      with(t, `<?xml version="1.0" encoding="UTF-8"?>`, ""),
-		"CDATA":               with(t, ">1001<", "><![CDATA[1001]]><"),
-		"comment in a value":  with(t, ">1001<", ">10<!-- <cbc:ID> -->01<"),
-		"white space":         with(t, ">1001<", ">\n  1001\n  <"),
-		"> in an attribute":   with(t, "<cbc:ID>", "<cbc:ID schemeName='a > b'>"),
-		"processing":          with(t, "<Invoice", `<?xml-stylesheet href="a.xsl"?><Invoice`),
-		"an unknown element":  with(t, "<cbc:ID>1001", `<e:X xmlns:e="urn:example:e"><cbc:ID>9</cbc:ID></e:X><cbc:ID>1001`),
-		"prefixes swapped":    strings.NewReplacer("cac", "cbc", "cbc", "cac").Replace(fixture(t, "invoice-minimal.xml")),
-		"amounts without .00": strings.ReplaceAll(fixture(t, "invoice-minimal.xml"), ".00<", "<"),
+		"byte order mark":             "\xef\xbb\xbf" + fixture(t, "invoice-minimal.xml"),
+		"no declaration":              with(t, `<?xml version="1.0" encoding="UTF-8"?>`, ""),
+		"CDATA":                       with(t, ">1001<", "><![CDATA[1001]]><"),
+		"comment in a value":          with(t, ">1001<", ">10<!-- <cbc:ID> -->01<"),
+		"white space":                 with(t, ">1001<", ">\n  1001\n  <"),
+		"> in an attribute":           with(t, "<cbc:ID>", "<cbc:ID schemeName='a > b'>"),
+		"processing":                  with(t, "<Invoice", `<?xml-stylesheet href="a.xsl"?><Invoice`),
+		"an unknown element":          with(t, "<cbc:ID>1001", `<e:X xmlns:e="urn:example:e"><cbc:ID>9</cbc:ID></e:X><cbc:ID>1001`),
+		"a namespace without a colon": with(t, "<cbc:ID>1001", `<e:X xmlns:e="myerp" e:a="1"><e:Y/></e:X><cbc:ID>1001`),
+		"such a default namespace":    with(t, "<cbc:ID>1001", `<X xmlns="myerp"><Y/></X><cbc:ID>1001`),
+		"prefixes swapped":            strings.NewReplacer("cac", "cbc", "cbc", "cac").Replace(fixture(t, "invoice-minimal.xml")),
+		"amounts without .00":         strings.ReplaceAll(fixture(t, "invoice-minimal.xml"), ".00<", "<"),
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -269,7 +272,12 @@ func TestRead_Stops(t *testing.T) {
 	if _, err := read(expired, doc, defaultLimits); !errors.Is(err, context.DeadlineExceeded) {
 		t.Errorf("err = %v, want the deadline", err)
 	}
-	wantRefusal(t, ended(t.Context(), context.DeadlineExceeded), Unreadable, RuleTimeout)
+	// Its own time is no fault in the document, so it is no refusal.
+	err := ended(t.Context(), context.DeadlineExceeded)
+	var r *Refusal
+	if !errors.Is(err, ErrTimeout) || errors.As(err, &r) {
+		t.Errorf("err = %v, want ErrTimeout and no refusal", err)
+	}
 }
 
 // A panic is a refusal, and not the process's end.
@@ -279,32 +287,44 @@ func TestGuarded(t *testing.T) {
 	wantRefusal(t, err, Unreadable, RulePanic)
 }
 
-// The worst documents are read, or refused by a limit, with bounded memory:
-// what is allocated in all, so more than is ever held. Those that stop at a
-// limit, and the one with an honest use, are of the full 20 MiB; the rest
-// cost the same for each byte and are shorter, since the race detector makes
-// them slow. It is not parallel, for it measures the process, and reads
-// without Read's deadline, which would depend on the machine.
+// Whatever the document, Read allocates at most maxAllocated in all and holds
+// on to at most maxHeld: the worst documents the limits let through, and those
+// they stop. It is not parallel, for it measures the process, and reads
+// without Read's deadline, which would depend on the machine. The cases that
+// cost the same for each byte are shorter than they could be, since the race
+// detector makes them slow.
 func TestRead_MemoryIsBounded(t *testing.T) {
+	const mib = 1 << 20
+	// doc.go and the reference page say these.
+	const maxAllocated, maxHeld = 640 * mib, 192 * mib
 	minimal := fixture(t, "invoice-minimal.xml")
 	at := strings.Index(minimal, "  <cac:AccountingSupplierParty>")
-	const mib = 1 << 20
 	fill := func(size int, before, unit, after string) []byte {
 		n := (size - len(minimal) - len(before) - len(after)) / len(unit)
 		return []byte(minimal[:at] + before + strings.Repeat(unit, n) + after + minimal[at:])
 	}
+	// As many elements as are allowed, each as large as the bytes allow: with
+	// attributes that are kept, and with those that cost the decoder most.
+	elements := defaultLimits.elements - strings.Count(minimal, "<c") - 1
+	kept := minimal[:at] + strings.Repeat(`<cbc:URI name="" filename="" listID=""/>`, elements) + minimal[at:]
+	dropped := minimal[:at] + strings.Repeat(`<cbc:URI a="" b="" c="" d="" e="" />`, elements) + minimal[at:]
+	// As many lines as are allowed, full of what is read and kept.
+	start, end := strings.Index(minimal, "  <cac:InvoiceLine>"), strings.Index(minimal, "</Invoice>")
+	property := "<cac:AdditionalItemProperty><cbc:Name>a</cbc:Name><cbc:Value>b</cbc:Value></cac:AdditionalItemProperty>"
+	line := strings.Replace(minimal[start:end], "</cac:Item>", strings.Repeat(property, 11)+"</cac:Item>", 1)
+	lines := minimal[:start] + strings.Repeat(line, 10_000) + minimal[end:]
+
 	full := defaultLimits.bytes
 	for name, c := range map[string]struct {
 		doc  []byte
 		most uint64
 		rule Rule // empty when it is read
 	}{
+		"most elements, attributes dropped": {[]byte(dropped), maxAllocated, ""},
+		"most lines":                        {[]byte(lines), maxAllocated, ""},
 		"one attachment": {fill(full, `<cac:AdditionalDocumentReference><cbc:ID>1</cbc:ID><cac:Attachment><cbc:EmbeddedDocumentBinaryObject mimeCode="text/csv" filename="a.csv">`,
 			"QUJD", "</cbc:EmbeddedDocumentBinaryObject></cac:Attachment></cac:AdditionalDocumentReference>"), 192 * mib, ""},
-		"elements": {fill(full, "", "<cbc:ID/>", ""), 32 * mib, RuleElements},
-		// A fifth of the elements a document may have.
-		"elements read":     {fill(len(minimal)+100_000*31, "", `<cbc:ID schemeID="a">b</cbc:ID>`, ""), 80 * mib, RuleRepeated},
-		"elements not read": {fill(len(minimal)+100_000*11, "", "<cbc:None/>", ""), 48 * mib, ""},
+		"elements":          {fill(full, "", "<cbc:ID/>", ""), 32 * mib, RuleElements},
 		"attributes":        {fill(full, "<cbc:Note ", `a="" `, "/>"), 32 * mib, RuleAttributes},
 		"open tags":         {fill(2*mib, "", "<cac:Party>", ""), 32 * mib, RuleDepth},
 		"no end of a tag":   {fill(full, "<", "a", ""), 32 * mib, RuleText},
@@ -335,6 +355,28 @@ func TestRead_MemoryIsBounded(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("most elements held", func(t *testing.T) {
+		data := []byte(kept)
+		heap := func() uint64 {
+			runtime.GC()
+			var m runtime.MemStats
+			runtime.ReadMemStats(&m)
+			return m.HeapAlloc
+		}
+		before := heap()
+		root, err := parse(t.Context(), data, defaultLimits)
+		if err != nil {
+			t.Fatal(err)
+		}
+		held := int64(heap()) - int64(before) //nolint:gosec // a heap is far from 2^63 bytes
+		runtime.KeepAlive(root)
+		runtime.KeepAlive(data)
+		t.Logf("%d MiB held", held/mib)
+		if held > maxHeld || held < mib {
+			t.Errorf("%d MiB held, want at most %d, and something", held/mib, maxHeld/mib)
+		}
+	})
 }
 
 // No input makes the reader panic — read is called without Read's guard — and

@@ -747,8 +747,9 @@ func (x *extract) unit(n *node, name string) string {
 }
 
 // clean is text on one line, each run of white space one space, without what
-// a reader would not see: control characters, and the format characters that
-// turn text around, hide in an account number or carry text nobody is shown.
+// a reader would not see: control characters, and every format or other
+// default-ignorable character, which turn text around, hide in an account
+// number or carry text nobody is shown.
 func clean(s string) string {
 	return strings.Join(strings.Fields(strings.Map(visible, s)), " ")
 }
@@ -767,7 +768,7 @@ func visible(r rune) rune {
 	switch {
 	case unicode.IsSpace(r):
 		return ' '
-	case unicode.In(r, unicode.Cc, unicode.Cf):
+	case unicode.In(r, unicode.Cc, unicode.Cf, unicode.Other_Default_Ignorable_Code_Point, unicode.Variation_Selector):
 		return -1
 	}
 	return r

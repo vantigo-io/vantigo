@@ -221,16 +221,31 @@ reads a stranger's XML.
 | Size | 20 MiB of XML; the provider's JSON answer at most 28 MiB, a limit for this call alone |
 | Shape | depth 32, 500,000 elements, 64 attributes per element, 10,000 invoice lines; text outside attachments 64 KB per element |
 | Encoding | UTF-8 only; control characters are removed from text that is shown |
-| Numbers | exact decimals of bounded length, never floats; no exponents; dates strict `YYYY-MM-DD` |
+| Numbers | exact decimals, never floats; no exponents; an amount at most 2 decimals, a quantity, price or rate as many as fit in 64 characters, since BIS sets no limit there; dates strict `YYYY-MM-DD` |
 | Confusion by prefix | elements are matched by namespace, never by prefix |
-| A parser that panics or hangs | recovered and recorded as *unreadable*; a 10-second deadline; fuzz-tested |
+| A parser that panics or hangs | a panic is recovered and recorded as *unreadable*; a 10-second deadline, which is no refusal: the caller retries, since a busy machine is not a fault in the document; fuzz-tested |
+| Memory | at most 640 MiB allocated in all for one document, 192 MiB of it held |
 | Hostile text | rendered by React as text; CSV goes through the existing formula guard; logs carry ids, never content |
 
 Accepted: a UBL 2.1 `Invoice` or `CreditNote` with a BIS Billing 3.0 `CustomizationID`.
 Self-billing and other formats are kept as `unsupported_document`. The full Schematron is
 not run, since it needs Java here and the access points validate. Vantigo checks what it
 relies on: the lines, allowances and charges make the total without VAT, and with the VAT
-they make the total with it. If not: `totals_do_not_add_up`, and no automatic draft.
+they make the total with it. Each VAT category's taxable amount is what belongs to it: less
+than 1 apart for S, L and M, exact for the others (BR-S-08, BR-IG-08, BR-IP-08, BR-Z-08 and
+so on). Its VAT is the taxable amount at its rate, less than 1 apart (BR-CO-17, BR-S-09), and
+nothing for Z, E, AE, K, G and O. Each line's net is its quantity at its price per base
+quantity, with its charges and allowances, within 0.02 (PEPPOL-EN16931-R120). If not:
+`totals_do_not_add_up`, and no automatic draft. These are reported, never a refusal.
+
+Known limits:
+
+- Only the exact `CustomizationID` is read, so *forward billing* (grid rent on an energy
+  invoice) is `unsupported_document`. Whether to read it is the owner's decision, later.
+- The VAT category codes and the tax scheme are not checked by the reader. The mapping sends
+  an unknown code, or a scheme other than VAT, to a person (the plan's PR 5).
+- An element Vantigo does not read is held to the same limits as one it does, so a large one,
+  such as a signature above 64 KB, refuses the whole document.
 
 ## 8. From EHF to draft
 

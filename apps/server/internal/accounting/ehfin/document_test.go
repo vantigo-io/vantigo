@@ -150,6 +150,23 @@ func TestRead_NegativeInvoice(t *testing.T) {
 	}
 }
 
+// Every default-ignorable code point of Unicode (DerivedCoreProperties.txt)
+// goes: a reader sees none of them.
+func TestClean_DefaultIgnorable(t *testing.T) {
+	t.Parallel()
+	for _, r := range [][2]rune{
+		{0xad, 0xad}, {0x34f, 0x34f}, {0x61c, 0x61c}, {0x115f, 0x1160}, {0x17b4, 0x17b5}, {0x180b, 0x180f}, {0x200b, 0x200f},
+		{0x202a, 0x202e}, {0x2060, 0x206f}, {0x3164, 0x3164}, {0xfe00, 0xfe0f}, {0xfeff, 0xfeff}, {0xffa0, 0xffa0},
+		{0xfff0, 0xfff8}, {0x1bca0, 0x1bca3}, {0x1d173, 0x1d17a}, {0xe0000, 0xe0fff},
+	} {
+		for c := r[0]; c <= r[1]; c++ {
+			if got := clean("10" + string(c) + "01"); got != "1001" {
+				t.Errorf("U+%04X survives in %q", c, got)
+			}
+		}
+	}
+}
+
 func TestClean(t *testing.T) {
 	t.Parallel()
 	for in, want := range map[string]string{
@@ -158,8 +175,11 @@ func TestClean(t *testing.T) {
 		"\u202e74971111068\u202c": "74971111068",
 		"a\u0007\u009bb":          "ab",
 		"a\U000e0041b":            "ab",
-		"a\u00a0b":                "a b",
-		"Blåbærsyltetøy":          "Blåbærsyltetøy",
+		// The default-ignorable characters that are no format characters.
+		"10\u034f01": "1001", "10\u316401": "1001", "10\ufe0f01": "1001", "10\u115f\u1160\u17b4\u17b5\uffa001": "1001",
+		"10\u180b\u180f\u2065\ufff0\U000e0100\U000e0fff01": "1001",
+		"a\u00a0b":       "a b",
+		"Blåbærsyltetøy": "Blåbærsyltetøy",
 	} {
 		if got := clean(in); got != want {
 			t.Errorf("clean(%q) = %q, want %q", in, got, want)
@@ -225,7 +245,9 @@ func texts(t *testing.T, v reflect.Value) {
 	switch v.Kind() {
 	case reflect.String:
 		s := v.String()
-		if !utf8.ValidString(s) || strings.ContainsFunc(s, func(r rune) bool { return r != '\n' && unicode.In(r, unicode.Cc, unicode.Cf) }) {
+		if !utf8.ValidString(s) || strings.ContainsFunc(s, func(r rune) bool {
+			return r != '\n' && unicode.In(r, unicode.Cc, unicode.Cf, unicode.Other_Default_Ignorable_Code_Point, unicode.Variation_Selector)
+		}) {
 			t.Fatalf("the text %q", s)
 		}
 	case reflect.Struct:

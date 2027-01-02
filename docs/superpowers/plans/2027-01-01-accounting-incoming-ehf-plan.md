@@ -95,6 +95,8 @@ export and anonymisation in `suppliers.go`; `openapi/accounting.yaml`;
 `i18n.ts`, `lib/routes.ts`; `apps/host/frontend/src/{apps.ts,routes/accounting/
 received-invoices.*.tsx,catalogs/navigation.ts,routes/dashboard.tsx}`.
 
+- [ ] `ehfin.ErrTimeout` is retried, and never recorded as *unreadable*. Quantities, prices
+      and rates have any number of decimals: their columns are `numeric` without a scale.
 - [ ] Upload, list, page, original, files, discard, restore. Duplicates by hash. The inbox
       answers before the books are set up.
 - [ ] The page shows the full invoice and prints well.
@@ -121,6 +123,9 @@ changed account.
 - [ ] The mapping tables of spec §8 as table tests. A property test: the draft's lines make
       the total exactly, whatever the VAT rounding.
 - [ ] The register is unchanged after arrival, draft and post.
+- [ ] An unknown VAT category code, or a tax scheme other than VAT, always goes to a person
+      (`tax_code_unclear`). The reader passes the codes on unchecked and must first be made
+      to pass on the scheme.
 - [ ] Automatic only when no reason is left. What `checkDraft` refuses becomes a reason.
 
 **Docs:** `user/accounting.md` (en, nb): making a draft, unknown suppliers, credit notes, and

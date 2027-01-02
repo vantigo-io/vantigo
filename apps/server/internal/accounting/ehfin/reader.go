@@ -83,7 +83,8 @@ func (n *node) attr(name string) string {
 }
 
 // Read reads an incoming EHF. It answers a *Refusal for a document it does
-// not read, its own Timeout included, and ctx's error when ctx ends first.
+// not read, which no second try changes; ErrTimeout when its own Timeout runs
+// out; and ctx's error when ctx ends first.
 func Read(ctx context.Context, data []byte) (Document, error) {
 	limited, cancel := context.WithTimeout(ctx, Timeout)
 	defer cancel()
@@ -91,8 +92,7 @@ func Read(ctx context.Context, data []byte) (Document, error) {
 	return d, ended(ctx, err)
 }
 
-// ended tells the caller's ctx ending from Read's own time running out, which
-// says something about the document.
+// ended tells the caller's ctx ending from Read's own time running out.
 func ended(ctx context.Context, err error) error {
 	if !errors.Is(err, context.DeadlineExceeded) && !errors.Is(err, context.Canceled) {
 		return err
@@ -100,7 +100,7 @@ func ended(ctx context.Context, err error) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	return &Refusal{Reason: Unreadable, Rule: RuleTimeout}
+	return ErrTimeout
 }
 
 // guarded turns a panic into a refusal: one document never takes down what
@@ -192,11 +192,13 @@ func scan(data []byte, lim limits) error {
 	}
 }
 
-// frame is an open element; node is nil for one that is dropped.
+// frame is an open element; node is nil for one that is dropped, and
+// namespaces are those it declares whose names could be a prefix.
 type frame struct {
-	node *node
-	text []byte
-	size int
+	node       *node
+	namespaces []string
+	text       []byte
+	size       int
 }
 
 // parse reads the document into the elements the package reads, in order, and
@@ -221,6 +223,7 @@ func parse(ctx context.Context, data []byte, lim limits) (*node, error) {
 	}
 	var root *node
 	var stack []frame
+	scope := map[string]int{} // the open frames' namespaces
 	refuse := func(reason Reason, rule Rule) error {
 		line, _ := dec.InputPos()
 		r := &Refusal{Reason: reason, Rule: rule, Line: line}
@@ -250,7 +253,11 @@ func parse(ctx context.Context, data []byte, lim limits) (*node, error) {
 			if len(stack) >= lim.depth {
 				return nil, refuse(TooLarge, RuleDepth)
 			}
-			if rule := checkNames(t); rule != "" {
+			namespaces := declared(t)
+			for _, s := range namespaces {
+				scope[s]++
+			}
+			if rule := checkNames(t, scope); rule != "" {
 				return nil, refuse(Unreadable, rule)
 			}
 			var n *node
@@ -284,7 +291,7 @@ func parse(ctx context.Context, data []byte, lim limits) (*node, error) {
 					}
 				}
 			}
-			stack = append(stack, frame{node: n})
+			stack = append(stack, frame{node: n, namespaces: namespaces})
 		case xml.CharData:
 			blank := len(bytes.TrimLeft(t, " \t\r\n")) == 0
 			if len(stack) == 0 {
@@ -316,6 +323,9 @@ func parse(ctx context.Context, data []byte, lim limits) (*node, error) {
 				}
 				f.node.text = string(f.text)
 			}
+			for _, s := range f.namespaces {
+				scope[s]--
+			}
 			stack = stack[:len(stack)-1]
 		}
 	}
@@ -325,16 +335,34 @@ func parse(ctx context.Context, data []byte, lim limits) (*node, error) {
 	return root, nil
 }
 
+// declared are the namespaces an element declares that have no colon. They are
+// relative references, deprecated but allowed, and some systems' extensions
+// have them.
+func declared(t xml.StartElement) []string {
+	var out []string
+	for _, a := range t.Attr {
+		if (a.Name.Space == "xmlns" || a.Name.Space == "" && a.Name.Local == "xmlns") && !strings.Contains(a.Value, ":") {
+			out = append(out, a.Value)
+		}
+	}
+	return out
+}
+
 // checkNames refuses what encoding/xml lets through though it is not
 // well-formed: a prefix nobody declared, which it leaves in the namespace's
-// place, and the same attribute twice. Every namespace a document can
-// honestly use is a URI, and a prefix holds no colon.
-func checkNames(t xml.StartElement) Rule {
-	if t.Name.Space != "" && !strings.Contains(t.Name.Space, ":") {
+// place, and the same attribute twice. A prefix holds no colon, so a name
+// without one in that place is a prefix unless scope has such a namespace. A
+// prefix that is undeclared and spelled as one in scope passes, and does no
+// harm: it is none of the namespaces that are read.
+func checkNames(t xml.StartElement, scope map[string]int) Rule {
+	undeclared := func(space string) bool {
+		return space != "" && !strings.Contains(space, ":") && scope[space] == 0
+	}
+	if undeclared(t.Name.Space) {
 		return RuleNamespace
 	}
 	for i, a := range t.Attr {
-		if a.Name.Space != "" && a.Name.Space != "xmlns" && !strings.Contains(a.Name.Space, ":") {
+		if a.Name.Space != "xmlns" && undeclared(a.Name.Space) {
 			return RuleNamespace
 		}
 		for _, b := range t.Attr[:i] {

@@ -13,15 +13,24 @@
 // holds no control or invisible characters, and nothing that is allowed once
 // was there twice. It does not run the official rules (the Schematron), and
 // Document.Mismatches says whether the totals add up.
+//
+// Whatever the document, Read allocates at most 640 MiB in all, and what it
+// holds on to of that is at most 192 MiB. A caller that reads several documents
+// at once multiplies that.
 package ehfin
 
 import (
+	"errors"
 	"fmt"
 	"time"
 )
 
 // Timeout is the longest Read works on one document.
 const Timeout = 10 * time.Second
+
+// ErrTimeout is Read giving up after Timeout. It says nothing of the document,
+// which a busy machine may read on another try: retry it, and do not refuse it.
+var ErrTimeout = errors.New("ehfin: not read in time")
 
 // limits bound what is read. Only tests read with others than defaultLimits.
 type limits struct {
@@ -70,7 +79,6 @@ const (
 	RuleDeclaration Rule = "declaration" // a DOCTYPE, an entity or any other
 	RuleEncoding    Rule = "encoding"    // not UTF-8
 	RuleNamespace   Rule = "namespace"   // a prefix nobody declared
-	RuleTimeout     Rule = "timeout"
 	RulePanic       Rule = "panic"
 	// Unreadable: what it says.
 	RuleMissing  Rule = "missing"

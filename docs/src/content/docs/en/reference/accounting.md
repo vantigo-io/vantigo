@@ -846,25 +846,35 @@ and line where that is known, and never with the document's own text:
 | Reason | When |
 | --- | --- |
 | `too_large` | more than 20 MiB, 32 levels, 500,000 elements, 64 attributes on an element, 10,000 invoice lines, 1,000 of any other group in one place, or 64 KiB of text in one element or tag (an embedded document apart) |
-| `unreadable` | not well-formed XML; a `DOCTYPE` or any other declaration, so no entity is ever expanded; an encoding other than UTF-8; a prefix nobody declared; a mandatory field missing; a field twice that is allowed once; a number, date or currency that is not one; more than 10 seconds of work; a fault in the reader |
+| `unreadable` | not well-formed XML; a `DOCTYPE` or any other declaration, so no entity is ever expanded; an encoding other than UTF-8; a prefix nobody declared; a mandatory field missing; a field twice that is allowed once; a number, date or currency that is not one; a fault in the reader |
 | `unsupported_document` | another document or format, self-billing included; a credit note's type code on an `Invoice`, or the reverse |
 
-- **Numbers** are exact decimals, without exponents or separators. An amount has at most 12
-  digits before the point and 2 after, and is in the document's currency; a quantity or a
-  price has at most 20 after. A VAT rate is 0 to 100. Signs are kept as written.
+It works on a document for at most 10 seconds. Running out of time is an error of its own
+(`ErrTimeout`) and no refusal, since a busy machine is not a fault in the document: the
+caller tries again. One document allocates at most 640 MiB in all, of which at most 192 MiB
+is held.
+
+- **Numbers** are exact decimals, without exponents or separators, of at most 64 characters
+  and 12 digits before the point. An amount has at most 2 decimals, and is in the document's
+  currency; a quantity, a price or a rate has any number, as the official rules allow. A VAT rate is 0 to 100. Signs are kept as written.
 - **Dates** are `YYYY-MM-DD`, from 1900 on.
-- **Elements** are known by their namespace, never by their prefix. Those the package does
+- **Elements** are known by their namespace, whatever it looks like, and never by their
+  prefix. Those the package does
   not use are left out, and count against the limits.
-- **Text** loses its control characters and the invisible ones, such as those that turn the
-  reading direction.
+- **Text** loses its control characters and every one Unicode calls default-ignorable: those
+  that turn the reading direction, fill without being seen, or vary the character before.
 - **Embedded documents** are taken out when they are PDF, PNG, JPEG, CSV, XLSX or ODS and
-  their first bytes agree (CSV has no such bytes), at most 50 and 20 MB in all. The others
+  their first bytes agree (CSV has no such bytes; before a PDF's there may be up to 1 KiB of
+  white space or a byte order mark, and nothing else), at most 50 and 20 MB in all. The others
   are named with why they were skipped, and the invoice is read all the same. A file's name
   loses its folders and always ends as its type does. A link is text, and is never fetched.
 - **The totals** are added up: the lines, allowances and charges make the total without VAT,
   the VAT breakdown makes the VAT, and together they make the total with VAT and the amount
-  due, to the øre; what belongs to each VAT category must be within less than 1 of what the
-  breakdown says, as the official rules allow. A document that does not add up is still
+  due, to the øre. The rest has the official rules' tolerances. What belongs to a VAT
+  category makes its taxable amount: less than 1 apart for S, L and M, exact for the others.
+  Its VAT is that amount at its rate: less than 1 apart, and nothing at all for Z, E, AE, K, G
+  and O. A line's net is its quantity at its price, with its allowances and charges, within
+  0.02. A document that does not add up is still
   read, with each difference listed. The official rules (the Schematron) are not run.
 
 ## Expenses post themselves
