@@ -489,6 +489,11 @@ func (f *fakeCustomers) ContactsByEmail(context.Context, string) ([]contracts.Co
 	return []contracts.ContactMatch{}, nil
 }
 
+// Groups answers no group: nothing under test here reads a price list's.
+func (*fakeCustomers) Groups(context.Context, []uuid.UUID) ([]contracts.CustomerGroupEntry, error) {
+	return []contracts.CustomerGroupEntry{}, nil
+}
+
 func (f *fakeCustomers) ContactsForCustomer(context.Context, int32) ([]contracts.ContactEntry, error) {
 	return []contracts.ContactEntry{}, nil
 }

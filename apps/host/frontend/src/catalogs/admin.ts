@@ -195,6 +195,18 @@ export const hostPermissionTranslationKeys = {
     displayNameKey: "admin.permission.productsPricingManage",
     descriptionKey: "admin.permission.productsPricingManageDescription",
   },
+  "products:price-lists-view": {
+    moduleKey: "admin.permission.module.products",
+    categoryKey: "admin.permission.category.pricing",
+    displayNameKey: "admin.permission.productsPriceListsView",
+    descriptionKey: "admin.permission.productsPriceListsViewDescription",
+  },
+  "products:price-lists-manage": {
+    moduleKey: "admin.permission.module.products",
+    categoryKey: "admin.permission.category.pricing",
+    displayNameKey: "admin.permission.productsPriceListsManage",
+    descriptionKey: "admin.permission.productsPriceListsManageDescription",
+  },
   "products:categories-view": {
     moduleKey: "admin.permission.module.products",
     categoryKey: "admin.permission.category.categories",
@@ -1059,6 +1071,12 @@ const en = {
   "admin.permission.productsPricingViewDescription": "View product variant prices.",
   "admin.permission.productsPricingManage": "Manage pricing",
   "admin.permission.productsPricingManageDescription": "Create, update, and delete product variant prices.",
+  "admin.permission.productsPriceListsView": "View price lists",
+  "admin.permission.productsPriceListsViewDescription":
+    "View price lists, whom they are for and their prices, and check what a customer pays.",
+  "admin.permission.productsPriceListsManage": "Manage price lists",
+  "admin.permission.productsPriceListsManageDescription":
+    "Create, update, archive, and delete price lists and their prices, and choose whom they are for.",
   "admin.permission.productsCategoriesView": "View categories",
   "admin.permission.productsCategoriesViewDescription": "View product categories.",
   "admin.permission.productsCategoriesManage": "Manage categories",
@@ -1865,6 +1883,12 @@ const nb: { [Key in keyof typeof en]: string } = {
   "admin.permission.productsPricingViewDescription": "Se priser for produktvarianter.",
   "admin.permission.productsPricingManage": "Administrer priser",
   "admin.permission.productsPricingManageDescription": "Opprett, oppdater og slett priser for produktvarianter.",
+  "admin.permission.productsPriceListsView": "Se prislister",
+  "admin.permission.productsPriceListsViewDescription":
+    "Se prislister, hvem de gjelder for og prisene i dem, og sjekk hva en kunde betaler.",
+  "admin.permission.productsPriceListsManage": "Administrer prislister",
+  "admin.permission.productsPriceListsManageDescription":
+    "Opprett, oppdater, arkiver og slett prislister og prisene i dem, og velg hvem de gjelder for.",
   "admin.permission.productsCategoriesView": "Se kategorier",
   "admin.permission.productsCategoriesViewDescription": "Se produktkategorier.",
   "admin.permission.productsCategoriesManage": "Administrer kategorier",

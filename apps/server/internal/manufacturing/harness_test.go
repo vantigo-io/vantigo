@@ -279,6 +279,11 @@ func (c *fakeCatalog) ProductImages(context.Context, int32, string) ([]contracts
 	return nil, nil
 }
 
+// ResolvePrices answers nothing: no module under test here prices from lists.
+func (*fakeCatalog) ResolvePrices(context.Context, contracts.PriceRequest) ([]contracts.ResolvedPrice, error) {
+	return nil, nil
+}
+
 func (c *fakeCatalog) OpenProductImage(context.Context, int32) (io.ReadCloser, contracts.ProductImage, error) {
 	return nil, contracts.ProductImage{}, nil
 }

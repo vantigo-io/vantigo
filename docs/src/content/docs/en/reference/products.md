@@ -1,6 +1,6 @@
 ---
 title: "Products module"
-description: "The catalog of goods and services the company sells, with prices, variants and their packagings; a variant's tracking mode and lot offsets, held by stock; the catalog contract other modules read and lock; the variants that hold stock; the product images; the API, its permissions and the product list's extra columns."
+description: "The catalog of goods and services the company sells, with prices, variants and their packagings; a variant's tracking mode and lot offsets, held by stock; the catalog contract other modules read and lock; the variants that hold stock; the price lists and the one order a price is resolved in; the product images; the API, its permissions and the product list's extra columns."
 sources:
   - apps/server/internal/products
   - apps/products/frontend
@@ -8,6 +8,7 @@ sources:
   - apps/server/internal/db/migrations/00109_products_packagings.sql
   - apps/server/internal/db/migrations/00131_products_images.sql
   - apps/server/internal/db/migrations/00162_products_variant_tracking.sql
+  - apps/server/internal/db/migrations/00225_products_price_lists.sql
 ---
 The Products module is the catalog of everything the company sells: physical goods
 and performed services alike. It is a vertical-slice module inside the single Vantigo
@@ -40,7 +41,9 @@ price billing lines with it, and future Orders and Booking modules will read it 
   instead of carrying their own rate, so rate changes never touch products.
 - **ProductPrice** — a sales price for one variant in one ISO 4217 currency,
   excluding VAT, with an optional validity window. A bounded campaign row beats
-  the open-ended base row.
+  the open-ended base row. It is the **list price**, which every price list stands on.
+- **Price list** — prices for everyone, for customer groups or for customers, by quantity
+  and period. See [price lists](#price-lists).
 
 ## Contracts for other modules
 
@@ -89,6 +92,7 @@ the JSON number its response carries, which a two-place price survives exactly.
 | `Variant(id)` | One variant, nil when it does not exist. |
 | `Variants(ids)` | The variants that exist among `ids`. |
 | `ListPrice(variantID, currency, at)` | The variant's effective price in that currency at that moment, nil when it has none. |
+| `ResolvePrices(PriceRequest)` | One price per line of a document, from the price lists and the list price, and where each came from; see [resolving a document's prices](#resolving-a-documents-prices). |
 | `VariantsOfProduct(productID)` | Every variant of the product, by id; empty when the product does not exist. |
 | `LookupCode(code)` | A `CodeMatch` for every variant whose SKU equals the trimmed code, ignoring case, or whose barcode equals it exactly — the variant matches first — then one per **packaging** whose barcode equals it, with `Packaging` set to the packaging that matched. |
 | `LookupSKUs(skus)` | For each SKU, keyed exactly as the caller wrote it, every variant whose SKU equals it trimmed and ignoring case, by id — `LookupCode`'s SKU half for many codes at once, barcodes not matched. A SKU no variant has, or a blank one, is absent. One query per 1,000 distinct SKUs and one load of their packagings. |
@@ -306,6 +310,188 @@ theirs. So the two orders agree and two writes cannot both claim one barcode.
 
 A packaging is deleted with its variant (`ON DELETE CASCADE`).
 
+## Price lists
+
+A **price list** gives prices to everyone, to customer groups or to customers, by quantity and
+period (pricing and units design PU2–PU16,
+[`docs/superpowers/specs/2027-01-01-products-pricing-units-design.md`](https://github.com/vantigo-io/vantigo/blob/main/docs/superpowers/specs/2027-01-01-products-pricing-units-design.md)).
+The tables are `products.price_lists`, `price_list_groups`, `price_list_customers` and
+`price_list_rows` (`00225_products_price_lists.sql`). `product_prices` is unchanged: it is the
+**list price**, which applies where no list does and which a percentage is taken off.
+
+**What uses them today: the API and the price check, and nothing else.** There is no screen, and
+Orders, Projects and Time still price with `ListPrice`, which no price list changes.
+
+### A list
+
+- **`name`** — 1–100 characters, unique ignoring case among the lists not archived.
+- **`currency`** and **`pricesIncludeVat`** — cannot change once the list has rows.
+- **`audience`** — `everyone` or `selected`, fixed when the list is created. A price agreed with
+  one customer is a selected list with one customer.
+- **Archived** — an archived list prices nothing and keeps its rows and audience; it can still be
+  edited, and restored while no other list has its name. Only a list without rows can be deleted.
+
+There can be 500 lists, archived ones included, and 20,000 rows in each.
+
+### Whom a list is for
+
+A `selected` list is for any number of customer groups and customers; with neither, it is for
+nobody. Each set is replaced whole. Products keeps the ids and no foreign key, since both are
+Customers' rows, and asks `contracts.CustomerDirectory` for the names. What is **added** must exist,
+and a customer must be neither archived nor merged into another. What the list already has may
+stay: a group deleted since answers without a `name`, prices for nobody (a group can only be
+deleted when it is empty) and can be taken off.
+
+### A row
+
+A row is a **price** (`amount`) of a variant, or a **percentage** (`percent`) off the list price
+for a variant, a category with its subcategories, or the whole catalog (`target`: `variant`,
+`category`, `all`).
+
+| Field | Rule |
+| --- | --- |
+| `amount` | 0 or more, at most four decimals, at most 9,999,999,999.9999; on a variant only |
+| `percent` | 0–100, at most two decimals |
+| `minQuantity` | The quantity the row applies **from**, in the variant's unit: 0 or more, at most three decimals, 0 when left out |
+| `validFrom`, `validTo` | Whole days, **both inclusive**; either may be open |
+
+More decimals than these are refused, never rounded. Amounts are exact decimals in the database
+and in every computation.
+
+**Days are the business calendar's** (`contracts.BusinessCalendar`): with the business time zone
+at Europe/Oslo, a row valid from 1 March applies from midnight in Oslo, which is 23:00 UTC on
+28 February. The list price keeps its instants.
+
+Rows of one list, target and from-quantity are a **step**. A step has at most one undated row, and
+its dated rows share no day (409 `price_overlap`); a price and a percentage are in the same step.
+A dated row beats the undated one while it applies, so a price rise is entered ahead as a dated
+row.
+
+### The order a price is resolved in
+
+For each line of a document:
+
+1. **The lists that apply** are those not archived, in the document's currency. Prices are never
+   converted between currencies.
+2. **The tiers** are tried in this order, and the first with an answer wins:
+   1. lists that name the **customer** (`customer`);
+   2. lists that name the customer's **group** (`group`);
+   3. lists for **everyone** (`everyone`);
+   4. the variant's **list price** (`list`), campaign included;
+   5. otherwise the line has no price.
+3. **Within one list** the most exact kind of row that applies wins: prices of the variant; then
+   its percentages; then those of the nearest category upwards that has one; then those of the
+   whole catalog. A row applies when it is in force that day and its from-quantity is at most the
+   line's. Of several steps of that kind, the lowest net price wins.
+4. **Between the lists of one tier** the lowest net price wins; on a tie the lowest list id, then
+   the highest from-quantity, then the lowest row id.
+
+**A more specific tier wins even when it is dearer**, so an agreement stays an agreement during a
+cheaper campaign. The answer carries the lowest price of the other tiers when that is lower
+(`lower`).
+
+**A percentage** is taken off the list price at that moment, campaign included, and rounded half
+away from zero to four decimals. Without a list price in the currency it gives nothing, and the
+next tier is tried.
+
+**A list including VAT** is turned into net with the line's VAT rate, at eight decimals: 100.00 at
+15 % is 86.95652174, and 1,000 of them come to 100,000.00 with VAT. Where the rate is unknown, such a
+list is left out and the answer says so.
+
+**The quantity is one line's**: two lines of one variant are not added together.
+
+#### Examples
+
+Coffee has the list price 100.00 NOK. Three lists in NOK, excluding VAT: **Vår** for everyone, 80.00
+from 1 to 31 March; **Forhandler** for the group Resellers, 90.00, and 85.00 from 10; **Nordlys** for
+the customer Nordlys AS, a reseller, 88.00.
+
+| | Customer, day, quantity | Price | Why |
+| --- | --- | --- | --- |
+| 1 | no group, 15 February, 5 | 100.00 | The list price |
+| 2 | no group, 10 March, 5 | 80.00 | *Vår*, everyone |
+| 3 | a reseller, 15 February, 5 | 90.00 | *Forhandler*, group |
+| 4 | a reseller, 15 February, 10 | 85.00 | *Forhandler*, from 10 |
+| 5 | a reseller, 10 March, 5 | 90.00 | The group's tier wins; *Vår* is lower: 80.00 |
+| 6 | Nordlys AS, 15 February, 10 | 88.00 | The customer's tier wins; *Forhandler* is lower: 85.00 |
+| 7 | a reseller, in EUR | The EUR list price, or none | No list in EUR |
+| 8 | 15 % on the category, list price 101.10 | 85.935 | Four decimals |
+| 9 | everyone, 249.00 including VAT at 25 % | 199.20 | Net |
+
+### Resolving a document's prices
+
+`ProductCatalog.ResolvePrices(PriceRequest{CustomerID, GroupID, Currency, At, Lines})` prices up to
+a whole document at once. The caller, which has already read the customer, passes both ids:
+resolving never reads Customers. A `PriceLine` is the variant, its quantity in the variant's unit as
+decimal text, and the line's VAT rate, nil when unknown (`PackagingID` and `PackagingCount` change
+nothing yet: no list prices a packaging). It answers one `ResolvedPrice` per line, in order: `Net` as
+exact text with two to eight decimals, nil without a price; `Per`, the quantity it is for, always
+`"1"`; `Tier`, `ListID`, `ListName`, `MinQuantity` and `Percent`; `Lower`; and `Skipped`,
+`vat_rate_unknown` when a list including VAT would have priced the line but was left out.
+
+It runs on the pool, before the caller opens a transaction, in a fixed number of queries whatever
+the number of lines. An unknown variant is a line without a price; a quantity or a rate that is not a
+decimal of 0 or more is an error. Like the rest of the catalog it checks no permission: who may see
+what a customer pays is the caller's to decide.
+
+### The price check
+
+`GET /price-check?variantId=&currency=&quantity=&customerId=&day=` answers the same resolution for
+one variant: `price`, `lower`, and `steps`, what every applicable list and the list price answer, in
+the order they are tried. `quantity` is 1 when left out. `day` is a business calendar day: left out
+or today it is judged now, any other day with the list price at noon. The VAT rate is Invoices' for
+the product's tax category (`contracts.SalesTax`); with Invoices off, or the category mapped to no
+code, lists including VAT are named in `skippedPriceLists`.
+
+### Who may read and write price lists
+
+| Operation | Permission |
+| --- | --- |
+| Every read of a list and its rows | `price-lists-view` |
+| The price check | `price-lists-view` + `pricing-view` |
+| Every write | `price-lists-manage` + `price-lists-view` |
+
+An agreed price is more private than a list price, so `pricing-view` alone opens none of it.
+**Which customers** a list is for is customer data and takes `customers:view` too: without it a
+list answers `customerCount` and no `customers`, and replacing the customers, or checking the price
+of a named customer, is 403. That key is checked by the handler, since it is not in the catalog while
+Customers is off. A variant row carries `listPrice`, the list price now, for a caller with
+`pricing-view`.
+
+### Refusals of price lists
+
+Field errors are a 400 keyed by field. The others carry a `code`:
+
+| Status | Code | When |
+| --- | --- | --- |
+| 409 | `revision_conflict` | The `expectedRevision` sent has moved on. A list's revision advances with the list and its audience; a row has its own, so two people can edit two rows. |
+| 409 | `price_list_name_taken` | Another list not archived has the name, on a create, a rename or a restore. |
+| 409 | `price_list_has_rows` | The currency or VAT mode of a list with rows, or its delete. |
+| 409 | `price_list_for_everyone` | Groups or customers for a list whose audience is `everyone`. |
+| 409 | `price_overlap` | Another row of the same step applies in the same period. |
+| 409 | `too_many_price_lists`, `too_many_price_list_rows` | The limits above. |
+| 503 | `dependency_unavailable` | A change of the audience, or a check for a named customer, with Customers off. |
+
+Deleting a category that a row names is 409 *Category has price list rows*. Deleting a variant takes
+its rows with it.
+
+### Locks, merges and personal data
+
+Every write of a list, its audience and its rows first takes the list's row `FOR UPDATE`, so two
+writers cannot both find a step free. The directory is read before the transaction opens.
+
+When two customers are **merged**, the survivor is put on every list the other was on, once on a
+list both were on, and the lists' revisions advance (`products.priceLists`). It then has both
+agreements, and the lowest price applies. A customer put on a list while it is being merged away can
+stay there under its old id, as [any reference written during a merge](/en/reference/customers/#one-transaction-every-module)
+can; the list shows it as archived.
+
+A private person's **export** names the lists that name them, and an **anonymisation** takes the
+person off them. The lists and their names stay, so do not name a list after a private person.
+
+**With Customers off**, lists for everyone work, and a selected list is kept and read with ids for
+names.
+
 ## Images
 
 A product has images, which a person shows a customer in a message (Messenger design
@@ -352,8 +538,8 @@ around the normalisation alone, never held while the store or the database is ca
 the others **wait on the request's own context** rather than failing, and a client that
 goes away stops waiting. The upload also carries the rate-limit policy
 `ProductsImageUpload`: **600 uploads an hour per client address** (staff's document
-upload's number; an office behind one address shares it), 429 with `Retry-After`. Image refusals are the one place Products' problems
-carry a `code`.
+upload's number; an office behind one address shares it), 429 with `Retry-After`. Image refusals and the [price lists'](#refusals-of-price-lists) are where
+Products' problems carry a `code`.
 
 ### The primary image and the order
 
@@ -387,7 +573,7 @@ that names an image no longer marked is refused as `product_image_unavailable`
 | `DELETE /{id}/images/{imageId}` | `products-manage` | Deletes the row and, once that has committed, both objects (a failure to remove one is logged and leaves it unreferenced); 204. |
 | `GET /{id}/images/{imageId}/content` | `products-view` | Streams the normalised file; `?size=thumb` the thumbnail. `Cache-Control: private, max-age=300`, `X-Content-Type-Options: nosniff`, no `Content-Disposition`. 404 for an image the product does not have or whose object is gone, 503 when the store cannot be read. |
 
-No new permission is added: the ten that exist cover it. The upload and the content are
+No permission of their own: `products-view` and `products-manage` cover them. The upload and the content are
 file operations, never offered to the Assistant.
 
 ### The catalog's image calls
@@ -434,11 +620,26 @@ rather than an antiforgery token — see
 | `POST /api/v1/products/{id}/variants/{variantId}/prices` | Add a price row |
 | `PUT /api/v1/products/{id}/variants/{variantId}/prices/{priceId}` | Update a price row |
 | `DELETE /api/v1/products/{id}/variants/{variantId}/prices/{priceId}` | Delete a price row |
+| `GET /api/v1/products/{id}/variants/{variantId}/price-list-rows` | List a variant's own rows across price lists |
+| `GET /api/v1/products/price-lists` | List price lists |
+| `POST /api/v1/products/price-lists` | Create a price list |
+| `GET /api/v1/products/price-lists/{id}` | Get a price list with its groups and customers |
+| `PUT /api/v1/products/price-lists/{id}` | Update a price list's name, currency and VAT mode |
+| `DELETE /api/v1/products/price-lists/{id}` | Delete a price list without rows |
+| `POST /api/v1/products/price-lists/{id}/archive` | Archive a price list |
+| `POST /api/v1/products/price-lists/{id}/restore` | Restore an archived price list |
+| `PUT /api/v1/products/price-lists/{id}/groups` | Replace the customer groups it is for |
+| `PUT /api/v1/products/price-lists/{id}/customers` | Replace the customers it is for |
+| `GET /api/v1/products/price-lists/{id}/rows` | List its rows |
+| `POST /api/v1/products/price-lists/{id}/rows` | Add a row |
+| `PUT /api/v1/products/price-lists/{id}/rows/{rowId}` | Update a row |
+| `DELETE /api/v1/products/price-lists/{id}/rows/{rowId}` | Remove a row |
+| `GET /api/v1/products/price-check` | Check what a variant costs a customer, a quantity and a day |
 | `GET /api/v1/products/categories` | List categories |
 | `POST /api/v1/products/categories` | Create a category |
 | `GET /api/v1/products/categories/{id}` | Get one category |
 | `PUT /api/v1/products/categories/{id}` | Rename or re-parent a category |
-| `DELETE /api/v1/products/categories/{id}` | Delete an unused category |
+| `DELETE /api/v1/products/categories/{id}` | Delete a category with no subcategories, products or price list rows |
 | `GET /api/v1/products/tax-categories` | List tax categories |
 | `POST /api/v1/products/tax-categories` | Create a tax category |
 | `GET /api/v1/products/tax-categories/{id}` | Get one tax category |
@@ -456,9 +657,10 @@ image.
 
 ### Permissions
 
-Ten permission keys, all delegable and none sensitive: `products:products-view`,
+Twelve permission keys, all delegable and none sensitive: `products:products-view`,
 `products:products-manage`, `products:variants-view`, `products:variants-manage`,
-`products:pricing-view`, `products:pricing-manage`, `products:categories-view`,
+`products:pricing-view`, `products:pricing-manage`, `products:price-lists-view`,
+`products:price-lists-manage`, `products:categories-view`,
 `products:categories-manage`, `products:tax-categories-view` and
 `products:tax-categories-manage`.
 

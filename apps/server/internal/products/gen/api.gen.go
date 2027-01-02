@@ -20,6 +20,108 @@ import (
 	externalRef0 "github.com/vantigo-io/vantigo/server/internal/apicommon/gen"
 )
 
+// Defines values for PriceCheckStepTier.
+const (
+	PriceCheckStepTierCustomer PriceCheckStepTier = "customer"
+	PriceCheckStepTierEveryone PriceCheckStepTier = "everyone"
+	PriceCheckStepTierGroup    PriceCheckStepTier = "group"
+	PriceCheckStepTierList     PriceCheckStepTier = "list"
+)
+
+// Valid indicates whether the value is a known member of the PriceCheckStepTier enum.
+func (e PriceCheckStepTier) Valid() bool {
+	switch e {
+	case PriceCheckStepTierCustomer:
+		return true
+	case PriceCheckStepTierEveryone:
+		return true
+	case PriceCheckStepTierGroup:
+		return true
+	case PriceCheckStepTierList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PriceListCreateRequestAudience.
+const (
+	PriceListCreateRequestAudienceEveryone PriceListCreateRequestAudience = "everyone"
+	PriceListCreateRequestAudienceSelected PriceListCreateRequestAudience = "selected"
+)
+
+// Valid indicates whether the value is a known member of the PriceListCreateRequestAudience enum.
+func (e PriceListCreateRequestAudience) Valid() bool {
+	switch e {
+	case PriceListCreateRequestAudienceEveryone:
+		return true
+	case PriceListCreateRequestAudienceSelected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PriceListResponseAudience.
+const (
+	PriceListResponseAudienceEveryone PriceListResponseAudience = "everyone"
+	PriceListResponseAudienceSelected PriceListResponseAudience = "selected"
+)
+
+// Valid indicates whether the value is a known member of the PriceListResponseAudience enum.
+func (e PriceListResponseAudience) Valid() bool {
+	switch e {
+	case PriceListResponseAudienceEveryone:
+		return true
+	case PriceListResponseAudienceSelected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PriceListRowRequestTarget.
+const (
+	PriceListRowRequestTargetAll      PriceListRowRequestTarget = "all"
+	PriceListRowRequestTargetCategory PriceListRowRequestTarget = "category"
+	PriceListRowRequestTargetVariant  PriceListRowRequestTarget = "variant"
+)
+
+// Valid indicates whether the value is a known member of the PriceListRowRequestTarget enum.
+func (e PriceListRowRequestTarget) Valid() bool {
+	switch e {
+	case PriceListRowRequestTargetAll:
+		return true
+	case PriceListRowRequestTargetCategory:
+		return true
+	case PriceListRowRequestTargetVariant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PriceListRowResponseTarget.
+const (
+	PriceListRowResponseTargetAll      PriceListRowResponseTarget = "all"
+	PriceListRowResponseTargetCategory PriceListRowResponseTarget = "category"
+	PriceListRowResponseTargetVariant  PriceListRowResponseTarget = "variant"
+)
+
+// Valid indicates whether the value is a known member of the PriceListRowResponseTarget enum.
+func (e PriceListRowResponseTarget) Valid() bool {
+	switch e {
+	case PriceListRowResponseTargetAll:
+		return true
+	case PriceListRowResponseTargetCategory:
+		return true
+	case PriceListRowResponseTargetVariant:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProductImageResponseUses.
 const (
 	ProductImageResponseUsesCommunications ProductImageResponseUses = "communications"
@@ -56,6 +158,24 @@ func (e ProductImageUpdateRequestUses) Valid() bool {
 	}
 }
 
+// Defines values for VariantPriceListRowResponseAudience.
+const (
+	VariantPriceListRowResponseAudienceEveryone VariantPriceListRowResponseAudience = "everyone"
+	VariantPriceListRowResponseAudienceSelected VariantPriceListRowResponseAudience = "selected"
+)
+
+// Valid indicates whether the value is a known member of the VariantPriceListRowResponseAudience enum.
+func (e VariantPriceListRowResponseAudience) Valid() bool {
+	switch e {
+	case VariantPriceListRowResponseAudienceEveryone:
+		return true
+	case VariantPriceListRowResponseAudienceSelected:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for VariantTracking.
 const (
 	Lot    VariantTracking = "lot"
@@ -71,6 +191,66 @@ func (e VariantTracking) Valid() bool {
 	case None:
 		return true
 	case Serial:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetProductsPriceListsParamsAudience.
+const (
+	GetProductsPriceListsParamsAudienceEveryone GetProductsPriceListsParamsAudience = "everyone"
+	GetProductsPriceListsParamsAudienceSelected GetProductsPriceListsParamsAudience = "selected"
+)
+
+// Valid indicates whether the value is a known member of the GetProductsPriceListsParamsAudience enum.
+func (e GetProductsPriceListsParamsAudience) Valid() bool {
+	switch e {
+	case GetProductsPriceListsParamsAudienceEveryone:
+		return true
+	case GetProductsPriceListsParamsAudienceSelected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetProductsPriceListsParamsStatus.
+const (
+	GetProductsPriceListsParamsStatusActive   GetProductsPriceListsParamsStatus = "active"
+	GetProductsPriceListsParamsStatusAll      GetProductsPriceListsParamsStatus = "all"
+	GetProductsPriceListsParamsStatusArchived GetProductsPriceListsParamsStatus = "archived"
+)
+
+// Valid indicates whether the value is a known member of the GetProductsPriceListsParamsStatus enum.
+func (e GetProductsPriceListsParamsStatus) Valid() bool {
+	switch e {
+	case GetProductsPriceListsParamsStatusActive:
+		return true
+	case GetProductsPriceListsParamsStatusAll:
+		return true
+	case GetProductsPriceListsParamsStatusArchived:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetProductsPriceListsByIdRowsParamsTarget.
+const (
+	GetProductsPriceListsByIdRowsParamsTargetAll      GetProductsPriceListsByIdRowsParamsTarget = "all"
+	GetProductsPriceListsByIdRowsParamsTargetCategory GetProductsPriceListsByIdRowsParamsTarget = "category"
+	GetProductsPriceListsByIdRowsParamsTargetVariant  GetProductsPriceListsByIdRowsParamsTarget = "variant"
+)
+
+// Valid indicates whether the value is a known member of the GetProductsPriceListsByIdRowsParamsTarget enum.
+func (e GetProductsPriceListsByIdRowsParamsTarget) Valid() bool {
+	switch e {
+	case GetProductsPriceListsByIdRowsParamsTargetAll:
+		return true
+	case GetProductsPriceListsByIdRowsParamsTargetCategory:
+		return true
+	case GetProductsPriceListsByIdRowsParamsTargetVariant:
 		return true
 	default:
 		return false
@@ -106,10 +286,261 @@ type CategoryResponse struct {
 	ProductCount int32  `json:"productCount"`
 }
 
+// PaginatedResponseOfPriceListResponse defines model for PaginatedResponseOfPriceListResponse.
+type PaginatedResponseOfPriceListResponse struct {
+	Data       []PriceListResponse             `json:"data"`
+	Pagination externalRef0.PaginationMetadata `json:"pagination"`
+}
+
+// PaginatedResponseOfPriceListRowResponse defines model for PaginatedResponseOfPriceListRowResponse.
+type PaginatedResponseOfPriceListRowResponse struct {
+	Data       []PriceListRowResponse          `json:"data"`
+	Pagination externalRef0.PaginationMetadata `json:"pagination"`
+}
+
 // PaginatedResponseOfProductResponse defines model for PaginatedResponseOfProductResponse.
 type PaginatedResponseOfProductResponse struct {
 	Data       []ProductResponse               `json:"data"`
 	Pagination externalRef0.PaginationMetadata `json:"pagination"`
+}
+
+// PriceCheckResponse The price a variant has for a customer, a quantity and a day, and what led to it.
+type PriceCheckResponse struct {
+	Currency string `json:"currency"`
+
+	// Day The business calendar day the price was judged on.
+	Day openapi_types.Date `json:"day"`
+
+	// Lower What one price list, or the list price, answers.
+	Lower *PriceCheckStep `json:"lower,omitempty"`
+
+	// Price What one price list, or the list price, answers.
+	Price    *PriceCheckStep `json:"price,omitempty"`
+	Quantity float64         `json:"quantity"`
+
+	// SkippedPriceLists The names of the lists left out because they include VAT and no rate is known.
+	SkippedPriceLists []string `json:"skippedPriceLists"`
+
+	// Steps What every applicable list answers, and the list price, in the order they are tried. The first is the price that applies, and lower the lowest of a later tier when it is lower.
+	Steps     []PriceCheckStep `json:"steps"`
+	VariantId int32            `json:"variantId"`
+
+	// VatRatePercent The VAT rate prices including VAT were turned into net with; absent when none is known.
+	VatRatePercent *float64 `json:"vatRatePercent,omitempty"`
+}
+
+// PriceCheckStep What one price list, or the list price, answers.
+type PriceCheckStep struct {
+	// MinQuantity The from-quantity of the row that answered. Absent for the list price.
+	MinQuantity *float64 `json:"minQuantity,omitempty"`
+
+	// Net The price excluding VAT per the variant's unit, with at most eight decimals.
+	Net float64 `json:"net"`
+
+	// Percent The percentage taken off the list price, when the row is one.
+	Percent       *float64           `json:"percent,omitempty"`
+	PriceListId   *int32             `json:"priceListId,omitempty"`
+	PriceListName *string            `json:"priceListName,omitempty"`
+	Tier          PriceCheckStepTier `json:"tier"`
+}
+
+// PriceCheckStepTier defines model for PriceCheckStep.Tier.
+type PriceCheckStepTier string
+
+// PriceListCreateRequest defines model for PriceListCreateRequest.
+type PriceListCreateRequest struct {
+	// Audience everyone, or selected customer groups and customers. Fixed at creation.
+	Audience PriceListCreateRequestAudience `json:"audience"`
+
+	// Currency A three-letter ISO 4217 code.
+	Currency string `json:"currency"`
+
+	// Name 1 to 100 characters, unique among the lists that are not archived, ignoring case.
+	Name string `json:"name"`
+
+	// PricesIncludeVat False when left out.
+	PricesIncludeVat *bool `json:"pricesIncludeVat,omitempty"`
+}
+
+// PriceListCreateRequestAudience everyone, or selected customer groups and customers. Fixed at creation.
+type PriceListCreateRequestAudience string
+
+// PriceListCustomer A customer a price list is for.
+type PriceListCustomer struct {
+	Archived bool  `json:"archived"`
+	Id       int32 `json:"id"`
+
+	// Name Absent when the customer is unknown, or the customers module is off.
+	Name *string `json:"name,omitempty"`
+}
+
+// PriceListCustomersRequest defines model for PriceListCustomersRequest.
+type PriceListCustomersRequest struct {
+	// CustomerIds Every customer the list is for; one left out is taken off.
+	CustomerIds []int32 `json:"customerIds"`
+
+	// ExpectedRevision The revision that was read. One that has moved on is a 409 revision_conflict.
+	ExpectedRevision int32 `json:"expectedRevision"`
+}
+
+// PriceListGroup A customer group a price list is for.
+type PriceListGroup struct {
+	Id openapi_types.UUID `json:"id"`
+
+	// Name Absent when the group was deleted, or the customers module is off.
+	Name *string `json:"name,omitempty"`
+}
+
+// PriceListGroupsRequest defines model for PriceListGroupsRequest.
+type PriceListGroupsRequest struct {
+	// ExpectedRevision The revision that was read. One that has moved on is a 409 revision_conflict.
+	ExpectedRevision int32 `json:"expectedRevision"`
+
+	// GroupIds Every group the list is for; one left out is taken off.
+	GroupIds []openapi_types.UUID `json:"groupIds"`
+}
+
+// PriceListProblem An RFC 9457 problem with the price lists' refusal code: revision_conflict (409: the revision sent has moved on), price_list_name_taken (409: another list that is not archived has the name), price_list_has_rows (409: the currency or the VAT mode of a list with rows, or the delete of one), price_list_for_everyone (409: groups or customers for a list whose audience is everyone), price_overlap (409: another row of the same target and from-quantity applies in the same period), too_many_price_lists (409: 500 lists), too_many_price_list_rows (409: 20000 rows in one list) and dependency_unavailable (503: the customers module is off).
+type PriceListProblem struct {
+	Code     *string `json:"code,omitempty"`
+	Detail   *string `json:"detail,omitempty"`
+	Instance *string `json:"instance,omitempty"`
+	Status   *int32  `json:"status,omitempty"`
+	Title    *string `json:"title,omitempty"`
+	Type     *string `json:"type,omitempty"`
+}
+
+// PriceListResponse A price list: prices for everyone, or for selected customer groups and customers.
+type PriceListResponse struct {
+	Archived      bool                      `json:"archived"`
+	Audience      PriceListResponseAudience `json:"audience"`
+	CreatedAt     time.Time                 `json:"createdAt"`
+	Currency      string                    `json:"currency"`
+	CustomerCount int32                     `json:"customerCount"`
+
+	// Customers The customers the list is for, by name. Only on the answer of one list, and only for a caller who may see customers (customers:view); customerCount always says how many there are.
+	Customers  *[]PriceListCustomer `json:"customers,omitempty"`
+	GroupCount int32                `json:"groupCount"`
+
+	// Groups The groups the list is for, by name. Only on the answer of one list.
+	Groups *[]PriceListGroup `json:"groups,omitempty"`
+	Id     int32             `json:"id"`
+	Name   string            `json:"name"`
+
+	// PricesIncludeVat Whether the list's amounts include VAT.
+	PricesIncludeVat bool      `json:"pricesIncludeVat"`
+	Revision         int32     `json:"revision"`
+	RowCount         int32     `json:"rowCount"`
+	UpdatedAt        time.Time `json:"updatedAt"`
+}
+
+// PriceListResponseAudience defines model for PriceListResponse.Audience.
+type PriceListResponseAudience string
+
+// PriceListRevisionRequest defines model for PriceListRevisionRequest.
+type PriceListRevisionRequest struct {
+	// ExpectedRevision The revision that was read. One that has moved on is a 409 revision_conflict.
+	ExpectedRevision int32 `json:"expectedRevision"`
+}
+
+// PriceListRowRequest A price for a variant, or a percentage off the list price for a variant, a category with its subcategories or the whole catalog.
+type PriceListRowRequest struct {
+	// Amount A price in the list's currency per the variant's unit, 0 or more with at most four decimals. Only on a variant; exactly one of amount and percent.
+	Amount *float64 `json:"amount,omitempty"`
+
+	// CategoryId With target category only.
+	CategoryId *int32 `json:"categoryId,omitempty"`
+
+	// MinQuantity The quantity the row applies from, in the variant's unit, 0 or more with at most three decimals. 0 when left out.
+	MinQuantity *float64 `json:"minQuantity,omitempty"`
+
+	// Percent A percentage off the list price, 0 to 100 with at most two decimals. Exactly one of amount and percent.
+	Percent *float64                  `json:"percent,omitempty"`
+	Target  PriceListRowRequestTarget `json:"target"`
+
+	// ValidFrom The first business calendar day the row applies, inclusive.
+	ValidFrom *openapi_types.Date `json:"validFrom,omitempty"`
+
+	// ValidTo The last business calendar day the row applies, inclusive.
+	ValidTo *openapi_types.Date `json:"validTo,omitempty"`
+
+	// VariantId With target variant only.
+	VariantId *int32 `json:"variantId,omitempty"`
+}
+
+// PriceListRowRequestTarget defines model for PriceListRowRequest.Target.
+type PriceListRowRequestTarget string
+
+// PriceListRowResponse defines model for PriceListRowResponse.
+type PriceListRowResponse struct {
+	// Amount A price in the list's currency per the variant's unit, 0 or more with at most four decimals. Only on a variant; exactly one of amount and percent.
+	Amount       *float64 `json:"amount,omitempty"`
+	CategoryId   *int32   `json:"categoryId,omitempty"`
+	CategoryName *string  `json:"categoryName,omitempty"`
+	Id           int32    `json:"id"`
+
+	// ListPrice The variant's list price now in the list's currency, excluding VAT. Only for a caller with products:pricing-view.
+	ListPrice *float64 `json:"listPrice,omitempty"`
+
+	// MinQuantity The quantity the row applies from, in the variant's unit, 0 or more with at most three decimals.
+	MinQuantity float64 `json:"minQuantity"`
+
+	// Percent A percentage off the list price, 0 to 100 with at most two decimals. Exactly one of amount and percent.
+	Percent     *float64 `json:"percent,omitempty"`
+	PriceListId int32    `json:"priceListId"`
+	ProductId   *int32   `json:"productId,omitempty"`
+	ProductName *string  `json:"productName,omitempty"`
+
+	// Revision The row's own revision.
+	Revision  int32                      `json:"revision"`
+	Sku       *string                    `json:"sku,omitempty"`
+	Target    PriceListRowResponseTarget `json:"target"`
+	Unit      *string                    `json:"unit,omitempty"`
+	UpdatedAt time.Time                  `json:"updatedAt"`
+
+	// ValidFrom The first business calendar day the row applies, inclusive.
+	ValidFrom *openapi_types.Date `json:"validFrom,omitempty"`
+
+	// ValidTo The last business calendar day the row applies, inclusive.
+	ValidTo   *openapi_types.Date `json:"validTo,omitempty"`
+	VariantId *int32              `json:"variantId,omitempty"`
+}
+
+// PriceListRowResponseTarget defines model for PriceListRowResponse.Target.
+type PriceListRowResponseTarget string
+
+// PriceListRowUpdateRequest Replaces everything of a row but its target. A field left out is cleared.
+type PriceListRowUpdateRequest struct {
+	// Amount A price in the list's currency per the variant's unit, 0 or more with at most four decimals. Only on a variant; exactly one of amount and percent.
+	Amount *float64 `json:"amount,omitempty"`
+
+	// ExpectedRevision The revision that was read. One that has moved on is a 409 revision_conflict.
+	ExpectedRevision int32 `json:"expectedRevision"`
+
+	// MinQuantity The quantity the row applies from, in the variant's unit, 0 or more with at most three decimals. 0 when left out.
+	MinQuantity *float64 `json:"minQuantity,omitempty"`
+
+	// Percent A percentage off the list price, 0 to 100 with at most two decimals. Exactly one of amount and percent.
+	Percent *float64 `json:"percent,omitempty"`
+
+	// ValidFrom The first business calendar day the row applies, inclusive.
+	ValidFrom *openapi_types.Date `json:"validFrom,omitempty"`
+
+	// ValidTo The last business calendar day the row applies, inclusive.
+	ValidTo *openapi_types.Date `json:"validTo,omitempty"`
+}
+
+// PriceListUpdateRequest defines model for PriceListUpdateRequest.
+type PriceListUpdateRequest struct {
+	// Currency Cannot change once the list has rows.
+	Currency string `json:"currency"`
+
+	// ExpectedRevision The revision that was read. One that has moved on is a 409 revision_conflict.
+	ExpectedRevision int32  `json:"expectedRevision"`
+	Name             string `json:"name"`
+
+	// PricesIncludeVat Cannot change once the list has rows.
+	PricesIncludeVat bool `json:"pricesIncludeVat"`
 }
 
 // ProductCategoryResponse defines model for ProductCategoryResponse.
@@ -356,6 +787,19 @@ type TaxCategoryResponse struct {
 	Rate float64 `json:"rate"`
 }
 
+// VariantPriceListRowResponse A variant's own row in a price list that is not archived.
+type VariantPriceListRowResponse struct {
+	Audience         VariantPriceListRowResponseAudience `json:"audience"`
+	Currency         string                              `json:"currency"`
+	PriceListId      int32                               `json:"priceListId"`
+	PriceListName    string                              `json:"priceListName"`
+	PricesIncludeVat bool                                `json:"pricesIncludeVat"`
+	Row              PriceListRowResponse                `json:"row"`
+}
+
+// VariantPriceListRowResponseAudience defines model for VariantPriceListRowResponse.Audience.
+type VariantPriceListRowResponseAudience string
+
 // VariantRequest defines model for VariantRequest.
 type VariantRequest struct {
 	Barcode *string `json:"barcode,omitempty"`
@@ -394,6 +838,60 @@ type GetProductsParams struct {
 	Uncategorized *bool   `form:"uncategorized,omitempty" json:"uncategorized,omitempty"`
 }
 
+// GetProductsPriceCheckParams defines parameters for GetProductsPriceCheck.
+type GetProductsPriceCheckParams struct {
+	VariantId int32 `form:"variantId" json:"variantId"`
+
+	// Currency A three-letter ISO 4217 code.
+	Currency string `form:"currency" json:"currency"`
+
+	// Quantity In the variant's unit, 0 or more with at most three decimals. 1 when left out.
+	Quantity *float64 `form:"quantity,omitempty" json:"quantity,omitempty"`
+
+	// CustomerId The customer that buys. Needs customers:view too.
+	CustomerId *int32 `form:"customerId,omitempty" json:"customerId,omitempty"`
+
+	// Day A business calendar day. The moment now when left out or today; any other day is judged at noon.
+	Day *openapi_types.Date `form:"day,omitempty" json:"day,omitempty"`
+}
+
+// GetProductsPriceListsParams defines parameters for GetProductsPriceLists.
+type GetProductsPriceListsParams struct {
+	Page *int32 `form:"page,omitempty" json:"page,omitempty"`
+
+	// PageSize 1 to 100, 25 when left out.
+	PageSize *int32 `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+
+	// Search Matches the list's name.
+	Search   *string                              `form:"search,omitempty" json:"search,omitempty"`
+	Currency *string                              `form:"currency,omitempty" json:"currency,omitempty"`
+	Audience *GetProductsPriceListsParamsAudience `form:"audience,omitempty" json:"audience,omitempty"`
+
+	// Status active when left out.
+	Status *GetProductsPriceListsParamsStatus `form:"status,omitempty" json:"status,omitempty"`
+}
+
+// GetProductsPriceListsParamsAudience defines parameters for GetProductsPriceLists.
+type GetProductsPriceListsParamsAudience string
+
+// GetProductsPriceListsParamsStatus defines parameters for GetProductsPriceLists.
+type GetProductsPriceListsParamsStatus string
+
+// GetProductsPriceListsByIdRowsParams defines parameters for GetProductsPriceListsByIdRows.
+type GetProductsPriceListsByIdRowsParams struct {
+	Page *int32 `form:"page,omitempty" json:"page,omitempty"`
+
+	// PageSize 1 to 100, 25 when left out.
+	PageSize *int32 `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+
+	// Search Matches the product's name, the SKU, the barcode or the category's name.
+	Search *string                                    `form:"search,omitempty" json:"search,omitempty"`
+	Target *GetProductsPriceListsByIdRowsParamsTarget `form:"target,omitempty" json:"target,omitempty"`
+}
+
+// GetProductsPriceListsByIdRowsParamsTarget defines parameters for GetProductsPriceListsByIdRows.
+type GetProductsPriceListsByIdRowsParamsTarget string
+
 // GetProductsStatsSummaryParams defines parameters for GetProductsStatsSummary.
 type GetProductsStatsSummaryParams struct {
 	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
@@ -429,6 +927,30 @@ type PostProductsCategoriesJSONRequestBody = CategoryRequest
 
 // PutProductsCategoriesByIdJSONRequestBody defines body for PutProductsCategoriesById for application/json ContentType.
 type PutProductsCategoriesByIdJSONRequestBody = CategoryRequest
+
+// PostProductsPriceListsJSONRequestBody defines body for PostProductsPriceLists for application/json ContentType.
+type PostProductsPriceListsJSONRequestBody = PriceListCreateRequest
+
+// PutProductsPriceListsByIdJSONRequestBody defines body for PutProductsPriceListsById for application/json ContentType.
+type PutProductsPriceListsByIdJSONRequestBody = PriceListUpdateRequest
+
+// PostProductsPriceListsByIdArchiveJSONRequestBody defines body for PostProductsPriceListsByIdArchive for application/json ContentType.
+type PostProductsPriceListsByIdArchiveJSONRequestBody = PriceListRevisionRequest
+
+// PutProductsPriceListsByIdCustomersJSONRequestBody defines body for PutProductsPriceListsByIdCustomers for application/json ContentType.
+type PutProductsPriceListsByIdCustomersJSONRequestBody = PriceListCustomersRequest
+
+// PutProductsPriceListsByIdGroupsJSONRequestBody defines body for PutProductsPriceListsByIdGroups for application/json ContentType.
+type PutProductsPriceListsByIdGroupsJSONRequestBody = PriceListGroupsRequest
+
+// PostProductsPriceListsByIdRestoreJSONRequestBody defines body for PostProductsPriceListsByIdRestore for application/json ContentType.
+type PostProductsPriceListsByIdRestoreJSONRequestBody = PriceListRevisionRequest
+
+// PostProductsPriceListsByIdRowsJSONRequestBody defines body for PostProductsPriceListsByIdRows for application/json ContentType.
+type PostProductsPriceListsByIdRowsJSONRequestBody = PriceListRowRequest
+
+// PutProductsPriceListsByIdRowsByRowIdJSONRequestBody defines body for PutProductsPriceListsByIdRowsByRowId for application/json ContentType.
+type PutProductsPriceListsByIdRowsByRowIdJSONRequestBody = PriceListRowUpdateRequest
 
 // PostProductsTaxCategoriesJSONRequestBody defines body for PostProductsTaxCategories for application/json ContentType.
 type PostProductsTaxCategoriesJSONRequestBody = TaxCategoryRequest
@@ -486,6 +1008,48 @@ type ServerInterface interface {
 	// PutProductsCategoriesById Update a category
 	// (PUT /api/v1/products/categories/{id})
 	PutProductsCategoriesById(w http.ResponseWriter, r *http.Request, id int32)
+	// GetProductsPriceCheck Check what a variant costs a customer, a quantity and a day
+	// (GET /api/v1/products/price-check)
+	GetProductsPriceCheck(w http.ResponseWriter, r *http.Request, params GetProductsPriceCheckParams)
+	// GetProductsPriceLists List price lists
+	// (GET /api/v1/products/price-lists)
+	GetProductsPriceLists(w http.ResponseWriter, r *http.Request, params GetProductsPriceListsParams)
+	// PostProductsPriceLists Create a price list
+	// (POST /api/v1/products/price-lists)
+	PostProductsPriceLists(w http.ResponseWriter, r *http.Request)
+	// DeleteProductsPriceListsById Delete a price list without rows
+	// (DELETE /api/v1/products/price-lists/{id})
+	DeleteProductsPriceListsById(w http.ResponseWriter, r *http.Request, id int32)
+	// GetProductsPriceListsById Get a price list with its groups and customers
+	// (GET /api/v1/products/price-lists/{id})
+	GetProductsPriceListsById(w http.ResponseWriter, r *http.Request, id int32)
+	// PutProductsPriceListsById Update a price list
+	// (PUT /api/v1/products/price-lists/{id})
+	PutProductsPriceListsById(w http.ResponseWriter, r *http.Request, id int32)
+	// PostProductsPriceListsByIdArchive Archive a price list
+	// (POST /api/v1/products/price-lists/{id}/archive)
+	PostProductsPriceListsByIdArchive(w http.ResponseWriter, r *http.Request, id int32)
+	// PutProductsPriceListsByIdCustomers Replace the customers a price list is for
+	// (PUT /api/v1/products/price-lists/{id}/customers)
+	PutProductsPriceListsByIdCustomers(w http.ResponseWriter, r *http.Request, id int32)
+	// PutProductsPriceListsByIdGroups Replace the customer groups a price list is for
+	// (PUT /api/v1/products/price-lists/{id}/groups)
+	PutProductsPriceListsByIdGroups(w http.ResponseWriter, r *http.Request, id int32)
+	// PostProductsPriceListsByIdRestore Restore an archived price list
+	// (POST /api/v1/products/price-lists/{id}/restore)
+	PostProductsPriceListsByIdRestore(w http.ResponseWriter, r *http.Request, id int32)
+	// GetProductsPriceListsByIdRows List a price list's rows
+	// (GET /api/v1/products/price-lists/{id}/rows)
+	GetProductsPriceListsByIdRows(w http.ResponseWriter, r *http.Request, id int32, params GetProductsPriceListsByIdRowsParams)
+	// PostProductsPriceListsByIdRows Add a row to a price list
+	// (POST /api/v1/products/price-lists/{id}/rows)
+	PostProductsPriceListsByIdRows(w http.ResponseWriter, r *http.Request, id int32)
+	// DeleteProductsPriceListsByIdRowsByRowId Remove a row from a price list
+	// (DELETE /api/v1/products/price-lists/{id}/rows/{rowId})
+	DeleteProductsPriceListsByIdRowsByRowId(w http.ResponseWriter, r *http.Request, id int32, rowId int32)
+	// PutProductsPriceListsByIdRowsByRowId Update a row of a price list
+	// (PUT /api/v1/products/price-lists/{id}/rows/{rowId})
+	PutProductsPriceListsByIdRowsByRowId(w http.ResponseWriter, r *http.Request, id int32, rowId int32)
 	// GetProductsStatsAttention Get products dashboard attention items
 	// (GET /api/v1/products/stats/attention)
 	GetProductsStatsAttention(w http.ResponseWriter, r *http.Request)
@@ -558,6 +1122,9 @@ type ServerInterface interface {
 	// PutProductsByIdVariantsByVariantIdPackagingsByPackagingId Change a packaging
 	// (PUT /api/v1/products/{id}/variants/{variantId}/packagings/{packagingId})
 	PutProductsByIdVariantsByVariantIdPackagingsByPackagingId(w http.ResponseWriter, r *http.Request, id int32, variantId int32, packagingId int32)
+	// GetProductsByIdVariantsByVariantIdPriceListRows List a variant's own rows across price lists
+	// (GET /api/v1/products/{id}/variants/{variantId}/price-list-rows)
+	GetProductsByIdVariantsByVariantIdPriceListRows(w http.ResponseWriter, r *http.Request, id int32, variantId int32)
 	// GetProductsByIdVariantsByVariantIdPrices List prices of a variant
 	// (GET /api/v1/products/{id}/variants/{variantId}/prices)
 	GetProductsByIdVariantsByVariantIdPrices(w http.ResponseWriter, r *http.Request, id int32, variantId int32)
@@ -816,6 +1383,562 @@ func (siw *ServerInterfaceWrapper) PutProductsCategoriesById(w http.ResponseWrit
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PutProductsCategoriesById(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProductsPriceCheck operation middleware
+func (siw *ServerInterfaceWrapper) GetProductsPriceCheck(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetProductsPriceCheckParams
+
+	// ------------- Required query parameter "variantId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "variantId", r.URL.Query(), &params.VariantId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "variantId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "variantId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "currency" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "currency", r.URL.Query(), &params.Currency, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "currency"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "currency", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "quantity" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "quantity", r.URL.Query(), &params.Quantity, runtime.BindQueryParameterOptions{Type: "number", Format: "double"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "quantity"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "quantity", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "customerId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "customerId", r.URL.Query(), &params.CustomerId, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "customerId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "customerId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "day" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "day", r.URL.Query(), &params.Day, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "day"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "day", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProductsPriceCheck(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProductsPriceLists operation middleware
+func (siw *ServerInterfaceWrapper) GetProductsPriceLists(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetProductsPriceListsParams
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", r.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "pageSize" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "pageSize", r.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "pageSize"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "pageSize", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "search" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "search", r.URL.Query(), &params.Search, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "search"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "search", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "currency" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "currency", r.URL.Query(), &params.Currency, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "currency"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "currency", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "audience" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "audience", r.URL.Query(), &params.Audience, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "audience"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "audience", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProductsPriceLists(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PostProductsPriceLists operation middleware
+func (siw *ServerInterfaceWrapper) PostProductsPriceLists(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PostProductsPriceLists(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteProductsPriceListsById operation middleware
+func (siw *ServerInterfaceWrapper) DeleteProductsPriceListsById(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteProductsPriceListsById(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProductsPriceListsById operation middleware
+func (siw *ServerInterfaceWrapper) GetProductsPriceListsById(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProductsPriceListsById(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutProductsPriceListsById operation middleware
+func (siw *ServerInterfaceWrapper) PutProductsPriceListsById(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutProductsPriceListsById(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PostProductsPriceListsByIdArchive operation middleware
+func (siw *ServerInterfaceWrapper) PostProductsPriceListsByIdArchive(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PostProductsPriceListsByIdArchive(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutProductsPriceListsByIdCustomers operation middleware
+func (siw *ServerInterfaceWrapper) PutProductsPriceListsByIdCustomers(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutProductsPriceListsByIdCustomers(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutProductsPriceListsByIdGroups operation middleware
+func (siw *ServerInterfaceWrapper) PutProductsPriceListsByIdGroups(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutProductsPriceListsByIdGroups(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PostProductsPriceListsByIdRestore operation middleware
+func (siw *ServerInterfaceWrapper) PostProductsPriceListsByIdRestore(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PostProductsPriceListsByIdRestore(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProductsPriceListsByIdRows operation middleware
+func (siw *ServerInterfaceWrapper) GetProductsPriceListsByIdRows(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetProductsPriceListsByIdRowsParams
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", r.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "pageSize" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "pageSize", r.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "pageSize"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "pageSize", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "search" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "search", r.URL.Query(), &params.Search, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "search"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "search", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "target" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "target", r.URL.Query(), &params.Target, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "target"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "target", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProductsPriceListsByIdRows(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PostProductsPriceListsByIdRows operation middleware
+func (siw *ServerInterfaceWrapper) PostProductsPriceListsByIdRows(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PostProductsPriceListsByIdRows(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteProductsPriceListsByIdRowsByRowId operation middleware
+func (siw *ServerInterfaceWrapper) DeleteProductsPriceListsByIdRowsByRowId(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "rowId" -------------
+	var rowId int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "rowId", r.PathValue("rowId"), &rowId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "rowId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteProductsPriceListsByIdRowsByRowId(w, r, id, rowId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutProductsPriceListsByIdRowsByRowId operation middleware
+func (siw *ServerInterfaceWrapper) PutProductsPriceListsByIdRowsByRowId(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "rowId" -------------
+	var rowId int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "rowId", r.PathValue("rowId"), &rowId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "rowId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutProductsPriceListsByIdRowsByRowId(w, r, id, rowId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1581,6 +2704,41 @@ func (siw *ServerInterfaceWrapper) PutProductsByIdVariantsByVariantIdPackagingsB
 	handler.ServeHTTP(w, r)
 }
 
+// GetProductsByIdVariantsByVariantIdPriceListRows operation middleware
+func (siw *ServerInterfaceWrapper) GetProductsByIdVariantsByVariantIdPriceListRows(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "variantId" -------------
+	var variantId int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "variantId", r.PathValue("variantId"), &variantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "variantId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProductsByIdVariantsByVariantIdPriceListRows(w, r, id, variantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetProductsByIdVariantsByVariantIdPrices operation middleware
 func (siw *ServerInterfaceWrapper) GetProductsByIdVariantsByVariantIdPrices(w http.ResponseWriter, r *http.Request) {
 
@@ -1877,6 +3035,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/products/{id}/variants/{variantId}/packagings", wrapper.PostProductsByIdVariantsByVariantIdPackagings)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/products/{id}/variants/{variantId}/packagings/{packagingId}", wrapper.DeleteProductsByIdVariantsByVariantIdPackagingsByPackagingId)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/products/{id}/variants/{variantId}/packagings/{packagingId}", wrapper.PutProductsByIdVariantsByVariantIdPackagingsByPackagingId)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/products/{id}/variants/{variantId}/price-list-rows", wrapper.GetProductsByIdVariantsByVariantIdPriceListRows)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/products/{id}/variants/{variantId}/prices", wrapper.GetProductsByIdVariantsByVariantIdPrices)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/products/{id}/variants/{variantId}/prices", wrapper.PostProductsByIdVariantsByVariantIdPrices)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/products/{id}/variants/{variantId}/prices/{priceId}", wrapper.DeleteProductsByIdVariantsByVariantIdPricesByPriceId)
@@ -1886,6 +3045,20 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/products/categories/{id}", wrapper.DeleteProductsCategoriesById)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/products/categories/{id}", wrapper.GetCategory)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/products/categories/{id}", wrapper.PutProductsCategoriesById)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/products/price-check", wrapper.GetProductsPriceCheck)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/products/price-lists", wrapper.GetProductsPriceLists)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/products/price-lists", wrapper.PostProductsPriceLists)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/products/price-lists/{id}", wrapper.DeleteProductsPriceListsById)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/products/price-lists/{id}", wrapper.GetProductsPriceListsById)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/products/price-lists/{id}", wrapper.PutProductsPriceListsById)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/products/price-lists/{id}/archive", wrapper.PostProductsPriceListsByIdArchive)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/products/price-lists/{id}/restore", wrapper.PostProductsPriceListsByIdRestore)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/products/price-lists/{id}/customers", wrapper.PutProductsPriceListsByIdCustomers)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/products/price-lists/{id}/groups", wrapper.PutProductsPriceListsByIdGroups)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/products/price-lists/{id}/rows", wrapper.GetProductsPriceListsByIdRows)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/products/price-lists/{id}/rows", wrapper.PostProductsPriceListsByIdRows)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/v1/products/price-lists/{id}/rows/{rowId}", wrapper.DeleteProductsPriceListsByIdRowsByRowId)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/products/price-lists/{id}/rows/{rowId}", wrapper.PutProductsPriceListsByIdRowsByRowId)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/products/stats/attention", wrapper.GetProductsStatsAttention)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/products/stats/summary", wrapper.GetProductsStatsSummary)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/products/stats/timeseries", wrapper.GetProductsStatsTimeseries)
@@ -2399,6 +3572,1094 @@ func (response PutProductsCategoriesById404Response) VisitPutProductsCategoriesB
 type PutProductsCategoriesById409ApplicationProblemPlusJSONResponse externalRef0.ProblemDetails
 
 func (response PutProductsCategoriesById409ApplicationProblemPlusJSONResponse) VisitPutProductsCategoriesByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsPriceCheckRequestObject struct {
+	Params GetProductsPriceCheckParams
+}
+
+type GetProductsPriceCheckResponseObject interface {
+	VisitGetProductsPriceCheckResponse(w http.ResponseWriter) error
+}
+
+type GetProductsPriceCheck200JSONResponse PriceCheckResponse
+
+func (response GetProductsPriceCheck200JSONResponse) VisitGetProductsPriceCheckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsPriceCheck400ApplicationProblemPlusJSONResponse externalRef0.HttpValidationProblemDetails
+
+func (response GetProductsPriceCheck400ApplicationProblemPlusJSONResponse) VisitGetProductsPriceCheckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsPriceCheck401JSONResponse externalRef0.AuthErrorResponse
+
+func (response GetProductsPriceCheck401JSONResponse) VisitGetProductsPriceCheckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsPriceCheck403JSONResponse externalRef0.AuthErrorResponse
+
+func (response GetProductsPriceCheck403JSONResponse) VisitGetProductsPriceCheckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsPriceCheck404Response struct {
+}
+
+func (response GetProductsPriceCheck404Response) VisitGetProductsPriceCheckResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type GetProductsPriceCheck503ApplicationProblemPlusJSONResponse PriceListProblem
+
+func (response GetProductsPriceCheck503ApplicationProblemPlusJSONResponse) VisitGetProductsPriceCheckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsPriceListsRequestObject struct {
+	Params GetProductsPriceListsParams
+}
+
+type GetProductsPriceListsResponseObject interface {
+	VisitGetProductsPriceListsResponse(w http.ResponseWriter) error
+}
+
+type GetProductsPriceLists200JSONResponse PaginatedResponseOfPriceListResponse
+
+func (response GetProductsPriceLists200JSONResponse) VisitGetProductsPriceListsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsPriceLists400ApplicationProblemPlusJSONResponse externalRef0.HttpValidationProblemDetails
+
+func (response GetProductsPriceLists400ApplicationProblemPlusJSONResponse) VisitGetProductsPriceListsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsPriceLists401JSONResponse externalRef0.AuthErrorResponse
+
+func (response GetProductsPriceLists401JSONResponse) VisitGetProductsPriceListsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsPriceLists403JSONResponse externalRef0.AuthErrorResponse
+
+func (response GetProductsPriceLists403JSONResponse) VisitGetProductsPriceListsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProductsPriceListsRequestObject struct {
+	Body *PostProductsPriceListsJSONRequestBody
+}
+
+type PostProductsPriceListsResponseObject interface {
+	VisitPostProductsPriceListsResponse(w http.ResponseWriter) error
+}
+
+type PostProductsPriceLists201JSONResponse PriceListResponse
+
+func (response PostProductsPriceLists201JSONResponse) VisitPostProductsPriceListsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProductsPriceLists400ApplicationProblemPlusJSONResponse externalRef0.HttpValidationProblemDetails
+
+func (response PostProductsPriceLists400ApplicationProblemPlusJSONResponse) VisitPostProductsPriceListsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProductsPriceLists401JSONResponse externalRef0.AuthErrorResponse
+
+func (response PostProductsPriceLists401JSONResponse) VisitPostProductsPriceListsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProductsPriceLists403JSONResponse externalRef0.AuthErrorResponse
+
+func (response PostProductsPriceLists403JSONResponse) VisitPostProductsPriceListsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProductsPriceLists409ApplicationProblemPlusJSONResponse PriceListProblem
+
+func (response PostProductsPriceLists409ApplicationProblemPlusJSONResponse) VisitPostProductsPriceListsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteProductsPriceListsByIdRequestObject struct {
+	Id int32 `json:"id"`
+}
+
+type DeleteProductsPriceListsByIdResponseObject interface {
+	VisitDeleteProductsPriceListsByIdResponse(w http.ResponseWriter) error
+}
+
+type DeleteProductsPriceListsById204Response struct {
+}
+
+func (response DeleteProductsPriceListsById204Response) VisitDeleteProductsPriceListsByIdResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteProductsPriceListsById401JSONResponse externalRef0.AuthErrorResponse
+
+func (response DeleteProductsPriceListsById401JSONResponse) VisitDeleteProductsPriceListsByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteProductsPriceListsById403JSONResponse externalRef0.AuthErrorResponse
+
+func (response DeleteProductsPriceListsById403JSONResponse) VisitDeleteProductsPriceListsByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteProductsPriceListsById404Response struct {
+}
+
+func (response DeleteProductsPriceListsById404Response) VisitDeleteProductsPriceListsByIdResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type DeleteProductsPriceListsById409ApplicationProblemPlusJSONResponse PriceListProblem
+
+func (response DeleteProductsPriceListsById409ApplicationProblemPlusJSONResponse) VisitDeleteProductsPriceListsByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsPriceListsByIdRequestObject struct {
+	Id int32 `json:"id"`
+}
+
+type GetProductsPriceListsByIdResponseObject interface {
+	VisitGetProductsPriceListsByIdResponse(w http.ResponseWriter) error
+}
+
+type GetProductsPriceListsById200JSONResponse PriceListResponse
+
+func (response GetProductsPriceListsById200JSONResponse) VisitGetProductsPriceListsByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsPriceListsById401JSONResponse externalRef0.AuthErrorResponse
+
+func (response GetProductsPriceListsById401JSONResponse) VisitGetProductsPriceListsByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsPriceListsById403JSONResponse externalRef0.AuthErrorResponse
+
+func (response GetProductsPriceListsById403JSONResponse) VisitGetProductsPriceListsByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsPriceListsById404Response struct {
+}
+
+func (response GetProductsPriceListsById404Response) VisitGetProductsPriceListsByIdResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type PutProductsPriceListsByIdRequestObject struct {
+	Id   int32 `json:"id"`
+	Body *PutProductsPriceListsByIdJSONRequestBody
+}
+
+type PutProductsPriceListsByIdResponseObject interface {
+	VisitPutProductsPriceListsByIdResponse(w http.ResponseWriter) error
+}
+
+type PutProductsPriceListsById200JSONResponse PriceListResponse
+
+func (response PutProductsPriceListsById200JSONResponse) VisitPutProductsPriceListsByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProductsPriceListsById400ApplicationProblemPlusJSONResponse externalRef0.HttpValidationProblemDetails
+
+func (response PutProductsPriceListsById400ApplicationProblemPlusJSONResponse) VisitPutProductsPriceListsByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProductsPriceListsById401JSONResponse externalRef0.AuthErrorResponse
+
+func (response PutProductsPriceListsById401JSONResponse) VisitPutProductsPriceListsByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProductsPriceListsById403JSONResponse externalRef0.AuthErrorResponse
+
+func (response PutProductsPriceListsById403JSONResponse) VisitPutProductsPriceListsByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProductsPriceListsById404Response struct {
+}
+
+func (response PutProductsPriceListsById404Response) VisitPutProductsPriceListsByIdResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type PutProductsPriceListsById409ApplicationProblemPlusJSONResponse PriceListProblem
+
+func (response PutProductsPriceListsById409ApplicationProblemPlusJSONResponse) VisitPutProductsPriceListsByIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProductsPriceListsByIdArchiveRequestObject struct {
+	Id   int32 `json:"id"`
+	Body *PostProductsPriceListsByIdArchiveJSONRequestBody
+}
+
+type PostProductsPriceListsByIdArchiveResponseObject interface {
+	VisitPostProductsPriceListsByIdArchiveResponse(w http.ResponseWriter) error
+}
+
+type PostProductsPriceListsByIdArchive200JSONResponse PriceListResponse
+
+func (response PostProductsPriceListsByIdArchive200JSONResponse) VisitPostProductsPriceListsByIdArchiveResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProductsPriceListsByIdArchive401JSONResponse externalRef0.AuthErrorResponse
+
+func (response PostProductsPriceListsByIdArchive401JSONResponse) VisitPostProductsPriceListsByIdArchiveResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProductsPriceListsByIdArchive403JSONResponse externalRef0.AuthErrorResponse
+
+func (response PostProductsPriceListsByIdArchive403JSONResponse) VisitPostProductsPriceListsByIdArchiveResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProductsPriceListsByIdArchive404Response struct {
+}
+
+func (response PostProductsPriceListsByIdArchive404Response) VisitPostProductsPriceListsByIdArchiveResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type PostProductsPriceListsByIdArchive409ApplicationProblemPlusJSONResponse PriceListProblem
+
+func (response PostProductsPriceListsByIdArchive409ApplicationProblemPlusJSONResponse) VisitPostProductsPriceListsByIdArchiveResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProductsPriceListsByIdCustomersRequestObject struct {
+	Id   int32 `json:"id"`
+	Body *PutProductsPriceListsByIdCustomersJSONRequestBody
+}
+
+type PutProductsPriceListsByIdCustomersResponseObject interface {
+	VisitPutProductsPriceListsByIdCustomersResponse(w http.ResponseWriter) error
+}
+
+type PutProductsPriceListsByIdCustomers200JSONResponse PriceListResponse
+
+func (response PutProductsPriceListsByIdCustomers200JSONResponse) VisitPutProductsPriceListsByIdCustomersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProductsPriceListsByIdCustomers400ApplicationProblemPlusJSONResponse externalRef0.HttpValidationProblemDetails
+
+func (response PutProductsPriceListsByIdCustomers400ApplicationProblemPlusJSONResponse) VisitPutProductsPriceListsByIdCustomersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProductsPriceListsByIdCustomers401JSONResponse externalRef0.AuthErrorResponse
+
+func (response PutProductsPriceListsByIdCustomers401JSONResponse) VisitPutProductsPriceListsByIdCustomersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProductsPriceListsByIdCustomers403JSONResponse externalRef0.AuthErrorResponse
+
+func (response PutProductsPriceListsByIdCustomers403JSONResponse) VisitPutProductsPriceListsByIdCustomersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProductsPriceListsByIdCustomers404Response struct {
+}
+
+func (response PutProductsPriceListsByIdCustomers404Response) VisitPutProductsPriceListsByIdCustomersResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type PutProductsPriceListsByIdCustomers409ApplicationProblemPlusJSONResponse PriceListProblem
+
+func (response PutProductsPriceListsByIdCustomers409ApplicationProblemPlusJSONResponse) VisitPutProductsPriceListsByIdCustomersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProductsPriceListsByIdCustomers503ApplicationProblemPlusJSONResponse PriceListProblem
+
+func (response PutProductsPriceListsByIdCustomers503ApplicationProblemPlusJSONResponse) VisitPutProductsPriceListsByIdCustomersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProductsPriceListsByIdGroupsRequestObject struct {
+	Id   int32 `json:"id"`
+	Body *PutProductsPriceListsByIdGroupsJSONRequestBody
+}
+
+type PutProductsPriceListsByIdGroupsResponseObject interface {
+	VisitPutProductsPriceListsByIdGroupsResponse(w http.ResponseWriter) error
+}
+
+type PutProductsPriceListsByIdGroups200JSONResponse PriceListResponse
+
+func (response PutProductsPriceListsByIdGroups200JSONResponse) VisitPutProductsPriceListsByIdGroupsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProductsPriceListsByIdGroups400ApplicationProblemPlusJSONResponse externalRef0.HttpValidationProblemDetails
+
+func (response PutProductsPriceListsByIdGroups400ApplicationProblemPlusJSONResponse) VisitPutProductsPriceListsByIdGroupsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProductsPriceListsByIdGroups401JSONResponse externalRef0.AuthErrorResponse
+
+func (response PutProductsPriceListsByIdGroups401JSONResponse) VisitPutProductsPriceListsByIdGroupsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProductsPriceListsByIdGroups403JSONResponse externalRef0.AuthErrorResponse
+
+func (response PutProductsPriceListsByIdGroups403JSONResponse) VisitPutProductsPriceListsByIdGroupsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProductsPriceListsByIdGroups404Response struct {
+}
+
+func (response PutProductsPriceListsByIdGroups404Response) VisitPutProductsPriceListsByIdGroupsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type PutProductsPriceListsByIdGroups409ApplicationProblemPlusJSONResponse PriceListProblem
+
+func (response PutProductsPriceListsByIdGroups409ApplicationProblemPlusJSONResponse) VisitPutProductsPriceListsByIdGroupsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProductsPriceListsByIdGroups503ApplicationProblemPlusJSONResponse PriceListProblem
+
+func (response PutProductsPriceListsByIdGroups503ApplicationProblemPlusJSONResponse) VisitPutProductsPriceListsByIdGroupsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProductsPriceListsByIdRestoreRequestObject struct {
+	Id   int32 `json:"id"`
+	Body *PostProductsPriceListsByIdRestoreJSONRequestBody
+}
+
+type PostProductsPriceListsByIdRestoreResponseObject interface {
+	VisitPostProductsPriceListsByIdRestoreResponse(w http.ResponseWriter) error
+}
+
+type PostProductsPriceListsByIdRestore200JSONResponse PriceListResponse
+
+func (response PostProductsPriceListsByIdRestore200JSONResponse) VisitPostProductsPriceListsByIdRestoreResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProductsPriceListsByIdRestore401JSONResponse externalRef0.AuthErrorResponse
+
+func (response PostProductsPriceListsByIdRestore401JSONResponse) VisitPostProductsPriceListsByIdRestoreResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProductsPriceListsByIdRestore403JSONResponse externalRef0.AuthErrorResponse
+
+func (response PostProductsPriceListsByIdRestore403JSONResponse) VisitPostProductsPriceListsByIdRestoreResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProductsPriceListsByIdRestore404Response struct {
+}
+
+func (response PostProductsPriceListsByIdRestore404Response) VisitPostProductsPriceListsByIdRestoreResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type PostProductsPriceListsByIdRestore409ApplicationProblemPlusJSONResponse PriceListProblem
+
+func (response PostProductsPriceListsByIdRestore409ApplicationProblemPlusJSONResponse) VisitPostProductsPriceListsByIdRestoreResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsPriceListsByIdRowsRequestObject struct {
+	Id     int32 `json:"id"`
+	Params GetProductsPriceListsByIdRowsParams
+}
+
+type GetProductsPriceListsByIdRowsResponseObject interface {
+	VisitGetProductsPriceListsByIdRowsResponse(w http.ResponseWriter) error
+}
+
+type GetProductsPriceListsByIdRows200JSONResponse PaginatedResponseOfPriceListRowResponse
+
+func (response GetProductsPriceListsByIdRows200JSONResponse) VisitGetProductsPriceListsByIdRowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsPriceListsByIdRows400ApplicationProblemPlusJSONResponse externalRef0.HttpValidationProblemDetails
+
+func (response GetProductsPriceListsByIdRows400ApplicationProblemPlusJSONResponse) VisitGetProductsPriceListsByIdRowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsPriceListsByIdRows401JSONResponse externalRef0.AuthErrorResponse
+
+func (response GetProductsPriceListsByIdRows401JSONResponse) VisitGetProductsPriceListsByIdRowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsPriceListsByIdRows403JSONResponse externalRef0.AuthErrorResponse
+
+func (response GetProductsPriceListsByIdRows403JSONResponse) VisitGetProductsPriceListsByIdRowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsPriceListsByIdRows404Response struct {
+}
+
+func (response GetProductsPriceListsByIdRows404Response) VisitGetProductsPriceListsByIdRowsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type PostProductsPriceListsByIdRowsRequestObject struct {
+	Id   int32 `json:"id"`
+	Body *PostProductsPriceListsByIdRowsJSONRequestBody
+}
+
+type PostProductsPriceListsByIdRowsResponseObject interface {
+	VisitPostProductsPriceListsByIdRowsResponse(w http.ResponseWriter) error
+}
+
+type PostProductsPriceListsByIdRows201JSONResponse PriceListRowResponse
+
+func (response PostProductsPriceListsByIdRows201JSONResponse) VisitPostProductsPriceListsByIdRowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProductsPriceListsByIdRows400ApplicationProblemPlusJSONResponse externalRef0.HttpValidationProblemDetails
+
+func (response PostProductsPriceListsByIdRows400ApplicationProblemPlusJSONResponse) VisitPostProductsPriceListsByIdRowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProductsPriceListsByIdRows401JSONResponse externalRef0.AuthErrorResponse
+
+func (response PostProductsPriceListsByIdRows401JSONResponse) VisitPostProductsPriceListsByIdRowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProductsPriceListsByIdRows403JSONResponse externalRef0.AuthErrorResponse
+
+func (response PostProductsPriceListsByIdRows403JSONResponse) VisitPostProductsPriceListsByIdRowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProductsPriceListsByIdRows404Response struct {
+}
+
+func (response PostProductsPriceListsByIdRows404Response) VisitPostProductsPriceListsByIdRowsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type PostProductsPriceListsByIdRows409ApplicationProblemPlusJSONResponse PriceListProblem
+
+func (response PostProductsPriceListsByIdRows409ApplicationProblemPlusJSONResponse) VisitPostProductsPriceListsByIdRowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteProductsPriceListsByIdRowsByRowIdRequestObject struct {
+	Id    int32 `json:"id"`
+	RowId int32 `json:"rowId"`
+}
+
+type DeleteProductsPriceListsByIdRowsByRowIdResponseObject interface {
+	VisitDeleteProductsPriceListsByIdRowsByRowIdResponse(w http.ResponseWriter) error
+}
+
+type DeleteProductsPriceListsByIdRowsByRowId204Response struct {
+}
+
+func (response DeleteProductsPriceListsByIdRowsByRowId204Response) VisitDeleteProductsPriceListsByIdRowsByRowIdResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteProductsPriceListsByIdRowsByRowId401JSONResponse externalRef0.AuthErrorResponse
+
+func (response DeleteProductsPriceListsByIdRowsByRowId401JSONResponse) VisitDeleteProductsPriceListsByIdRowsByRowIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteProductsPriceListsByIdRowsByRowId403JSONResponse externalRef0.AuthErrorResponse
+
+func (response DeleteProductsPriceListsByIdRowsByRowId403JSONResponse) VisitDeleteProductsPriceListsByIdRowsByRowIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteProductsPriceListsByIdRowsByRowId404Response struct {
+}
+
+func (response DeleteProductsPriceListsByIdRowsByRowId404Response) VisitDeleteProductsPriceListsByIdRowsByRowIdResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type PutProductsPriceListsByIdRowsByRowIdRequestObject struct {
+	Id    int32 `json:"id"`
+	RowId int32 `json:"rowId"`
+	Body  *PutProductsPriceListsByIdRowsByRowIdJSONRequestBody
+}
+
+type PutProductsPriceListsByIdRowsByRowIdResponseObject interface {
+	VisitPutProductsPriceListsByIdRowsByRowIdResponse(w http.ResponseWriter) error
+}
+
+type PutProductsPriceListsByIdRowsByRowId200JSONResponse PriceListRowResponse
+
+func (response PutProductsPriceListsByIdRowsByRowId200JSONResponse) VisitPutProductsPriceListsByIdRowsByRowIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProductsPriceListsByIdRowsByRowId400ApplicationProblemPlusJSONResponse externalRef0.HttpValidationProblemDetails
+
+func (response PutProductsPriceListsByIdRowsByRowId400ApplicationProblemPlusJSONResponse) VisitPutProductsPriceListsByIdRowsByRowIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProductsPriceListsByIdRowsByRowId401JSONResponse externalRef0.AuthErrorResponse
+
+func (response PutProductsPriceListsByIdRowsByRowId401JSONResponse) VisitPutProductsPriceListsByIdRowsByRowIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProductsPriceListsByIdRowsByRowId403JSONResponse externalRef0.AuthErrorResponse
+
+func (response PutProductsPriceListsByIdRowsByRowId403JSONResponse) VisitPutProductsPriceListsByIdRowsByRowIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProductsPriceListsByIdRowsByRowId404Response struct {
+}
+
+func (response PutProductsPriceListsByIdRowsByRowId404Response) VisitPutProductsPriceListsByIdRowsByRowIdResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type PutProductsPriceListsByIdRowsByRowId409ApplicationProblemPlusJSONResponse PriceListProblem
+
+func (response PutProductsPriceListsByIdRowsByRowId409ApplicationProblemPlusJSONResponse) VisitPutProductsPriceListsByIdRowsByRowIdResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -4188,6 +6449,65 @@ func (response PutProductsByIdVariantsByVariantIdPackagingsByPackagingId409Appli
 	return err
 }
 
+type GetProductsByIdVariantsByVariantIdPriceListRowsRequestObject struct {
+	Id        int32 `json:"id"`
+	VariantId int32 `json:"variantId"`
+}
+
+type GetProductsByIdVariantsByVariantIdPriceListRowsResponseObject interface {
+	VisitGetProductsByIdVariantsByVariantIdPriceListRowsResponse(w http.ResponseWriter) error
+}
+
+type GetProductsByIdVariantsByVariantIdPriceListRows200JSONResponse []VariantPriceListRowResponse
+
+func (response GetProductsByIdVariantsByVariantIdPriceListRows200JSONResponse) VisitGetProductsByIdVariantsByVariantIdPriceListRowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsByIdVariantsByVariantIdPriceListRows401JSONResponse externalRef0.AuthErrorResponse
+
+func (response GetProductsByIdVariantsByVariantIdPriceListRows401JSONResponse) VisitGetProductsByIdVariantsByVariantIdPriceListRowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsByIdVariantsByVariantIdPriceListRows403JSONResponse externalRef0.AuthErrorResponse
+
+func (response GetProductsByIdVariantsByVariantIdPriceListRows403JSONResponse) VisitGetProductsByIdVariantsByVariantIdPriceListRowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductsByIdVariantsByVariantIdPriceListRows404Response struct {
+}
+
+func (response GetProductsByIdVariantsByVariantIdPriceListRows404Response) VisitGetProductsByIdVariantsByVariantIdPriceListRowsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
 type GetProductsByIdVariantsByVariantIdPricesRequestObject struct {
 	Id        int32 `json:"id"`
 	VariantId int32 `json:"variantId"`
@@ -4517,6 +6837,48 @@ type StrictServerInterface interface {
 	// PutProductsCategoriesById Update a category
 	// (PUT /api/v1/products/categories/{id})
 	PutProductsCategoriesById(ctx context.Context, request PutProductsCategoriesByIdRequestObject) (PutProductsCategoriesByIdResponseObject, error)
+	// GetProductsPriceCheck Check what a variant costs a customer, a quantity and a day
+	// (GET /api/v1/products/price-check)
+	GetProductsPriceCheck(ctx context.Context, request GetProductsPriceCheckRequestObject) (GetProductsPriceCheckResponseObject, error)
+	// GetProductsPriceLists List price lists
+	// (GET /api/v1/products/price-lists)
+	GetProductsPriceLists(ctx context.Context, request GetProductsPriceListsRequestObject) (GetProductsPriceListsResponseObject, error)
+	// PostProductsPriceLists Create a price list
+	// (POST /api/v1/products/price-lists)
+	PostProductsPriceLists(ctx context.Context, request PostProductsPriceListsRequestObject) (PostProductsPriceListsResponseObject, error)
+	// DeleteProductsPriceListsById Delete a price list without rows
+	// (DELETE /api/v1/products/price-lists/{id})
+	DeleteProductsPriceListsById(ctx context.Context, request DeleteProductsPriceListsByIdRequestObject) (DeleteProductsPriceListsByIdResponseObject, error)
+	// GetProductsPriceListsById Get a price list with its groups and customers
+	// (GET /api/v1/products/price-lists/{id})
+	GetProductsPriceListsById(ctx context.Context, request GetProductsPriceListsByIdRequestObject) (GetProductsPriceListsByIdResponseObject, error)
+	// PutProductsPriceListsById Update a price list
+	// (PUT /api/v1/products/price-lists/{id})
+	PutProductsPriceListsById(ctx context.Context, request PutProductsPriceListsByIdRequestObject) (PutProductsPriceListsByIdResponseObject, error)
+	// PostProductsPriceListsByIdArchive Archive a price list
+	// (POST /api/v1/products/price-lists/{id}/archive)
+	PostProductsPriceListsByIdArchive(ctx context.Context, request PostProductsPriceListsByIdArchiveRequestObject) (PostProductsPriceListsByIdArchiveResponseObject, error)
+	// PutProductsPriceListsByIdCustomers Replace the customers a price list is for
+	// (PUT /api/v1/products/price-lists/{id}/customers)
+	PutProductsPriceListsByIdCustomers(ctx context.Context, request PutProductsPriceListsByIdCustomersRequestObject) (PutProductsPriceListsByIdCustomersResponseObject, error)
+	// PutProductsPriceListsByIdGroups Replace the customer groups a price list is for
+	// (PUT /api/v1/products/price-lists/{id}/groups)
+	PutProductsPriceListsByIdGroups(ctx context.Context, request PutProductsPriceListsByIdGroupsRequestObject) (PutProductsPriceListsByIdGroupsResponseObject, error)
+	// PostProductsPriceListsByIdRestore Restore an archived price list
+	// (POST /api/v1/products/price-lists/{id}/restore)
+	PostProductsPriceListsByIdRestore(ctx context.Context, request PostProductsPriceListsByIdRestoreRequestObject) (PostProductsPriceListsByIdRestoreResponseObject, error)
+	// GetProductsPriceListsByIdRows List a price list's rows
+	// (GET /api/v1/products/price-lists/{id}/rows)
+	GetProductsPriceListsByIdRows(ctx context.Context, request GetProductsPriceListsByIdRowsRequestObject) (GetProductsPriceListsByIdRowsResponseObject, error)
+	// PostProductsPriceListsByIdRows Add a row to a price list
+	// (POST /api/v1/products/price-lists/{id}/rows)
+	PostProductsPriceListsByIdRows(ctx context.Context, request PostProductsPriceListsByIdRowsRequestObject) (PostProductsPriceListsByIdRowsResponseObject, error)
+	// DeleteProductsPriceListsByIdRowsByRowId Remove a row from a price list
+	// (DELETE /api/v1/products/price-lists/{id}/rows/{rowId})
+	DeleteProductsPriceListsByIdRowsByRowId(ctx context.Context, request DeleteProductsPriceListsByIdRowsByRowIdRequestObject) (DeleteProductsPriceListsByIdRowsByRowIdResponseObject, error)
+	// PutProductsPriceListsByIdRowsByRowId Update a row of a price list
+	// (PUT /api/v1/products/price-lists/{id}/rows/{rowId})
+	PutProductsPriceListsByIdRowsByRowId(ctx context.Context, request PutProductsPriceListsByIdRowsByRowIdRequestObject) (PutProductsPriceListsByIdRowsByRowIdResponseObject, error)
 	// GetProductsStatsAttention Get products dashboard attention items
 	// (GET /api/v1/products/stats/attention)
 	GetProductsStatsAttention(ctx context.Context, request GetProductsStatsAttentionRequestObject) (GetProductsStatsAttentionResponseObject, error)
@@ -4589,6 +6951,9 @@ type StrictServerInterface interface {
 	// PutProductsByIdVariantsByVariantIdPackagingsByPackagingId Change a packaging
 	// (PUT /api/v1/products/{id}/variants/{variantId}/packagings/{packagingId})
 	PutProductsByIdVariantsByVariantIdPackagingsByPackagingId(ctx context.Context, request PutProductsByIdVariantsByVariantIdPackagingsByPackagingIdRequestObject) (PutProductsByIdVariantsByVariantIdPackagingsByPackagingIdResponseObject, error)
+	// GetProductsByIdVariantsByVariantIdPriceListRows List a variant's own rows across price lists
+	// (GET /api/v1/products/{id}/variants/{variantId}/price-list-rows)
+	GetProductsByIdVariantsByVariantIdPriceListRows(ctx context.Context, request GetProductsByIdVariantsByVariantIdPriceListRowsRequestObject) (GetProductsByIdVariantsByVariantIdPriceListRowsResponseObject, error)
 	// GetProductsByIdVariantsByVariantIdPrices List prices of a variant
 	// (GET /api/v1/products/{id}/variants/{variantId}/prices)
 	GetProductsByIdVariantsByVariantIdPrices(ctx context.Context, request GetProductsByIdVariantsByVariantIdPricesRequestObject) (GetProductsByIdVariantsByVariantIdPricesResponseObject, error)
@@ -4835,6 +7200,427 @@ func (sh *strictHandler) PutProductsCategoriesById(w http.ResponseWriter, r *htt
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PutProductsCategoriesByIdResponseObject); ok {
 		if err := validResponse.VisitPutProductsCategoriesByIdResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProductsPriceCheck operation middleware
+func (sh *strictHandler) GetProductsPriceCheck(w http.ResponseWriter, r *http.Request, params GetProductsPriceCheckParams) {
+	var request GetProductsPriceCheckRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetProductsPriceCheck(ctx, request.(GetProductsPriceCheckRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProductsPriceCheck")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProductsPriceCheckResponseObject); ok {
+		if err := validResponse.VisitGetProductsPriceCheckResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProductsPriceLists operation middleware
+func (sh *strictHandler) GetProductsPriceLists(w http.ResponseWriter, r *http.Request, params GetProductsPriceListsParams) {
+	var request GetProductsPriceListsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetProductsPriceLists(ctx, request.(GetProductsPriceListsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProductsPriceLists")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProductsPriceListsResponseObject); ok {
+		if err := validResponse.VisitGetProductsPriceListsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PostProductsPriceLists operation middleware
+func (sh *strictHandler) PostProductsPriceLists(w http.ResponseWriter, r *http.Request) {
+	var request PostProductsPriceListsRequestObject
+
+	var body PostProductsPriceListsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PostProductsPriceLists(ctx, request.(PostProductsPriceListsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostProductsPriceLists")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PostProductsPriceListsResponseObject); ok {
+		if err := validResponse.VisitPostProductsPriceListsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteProductsPriceListsById operation middleware
+func (sh *strictHandler) DeleteProductsPriceListsById(w http.ResponseWriter, r *http.Request, id int32) {
+	var request DeleteProductsPriceListsByIdRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteProductsPriceListsById(ctx, request.(DeleteProductsPriceListsByIdRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteProductsPriceListsById")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteProductsPriceListsByIdResponseObject); ok {
+		if err := validResponse.VisitDeleteProductsPriceListsByIdResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProductsPriceListsById operation middleware
+func (sh *strictHandler) GetProductsPriceListsById(w http.ResponseWriter, r *http.Request, id int32) {
+	var request GetProductsPriceListsByIdRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetProductsPriceListsById(ctx, request.(GetProductsPriceListsByIdRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProductsPriceListsById")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProductsPriceListsByIdResponseObject); ok {
+		if err := validResponse.VisitGetProductsPriceListsByIdResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutProductsPriceListsById operation middleware
+func (sh *strictHandler) PutProductsPriceListsById(w http.ResponseWriter, r *http.Request, id int32) {
+	var request PutProductsPriceListsByIdRequestObject
+
+	request.Id = id
+
+	var body PutProductsPriceListsByIdJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutProductsPriceListsById(ctx, request.(PutProductsPriceListsByIdRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutProductsPriceListsById")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutProductsPriceListsByIdResponseObject); ok {
+		if err := validResponse.VisitPutProductsPriceListsByIdResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PostProductsPriceListsByIdArchive operation middleware
+func (sh *strictHandler) PostProductsPriceListsByIdArchive(w http.ResponseWriter, r *http.Request, id int32) {
+	var request PostProductsPriceListsByIdArchiveRequestObject
+
+	request.Id = id
+
+	var body PostProductsPriceListsByIdArchiveJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PostProductsPriceListsByIdArchive(ctx, request.(PostProductsPriceListsByIdArchiveRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostProductsPriceListsByIdArchive")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PostProductsPriceListsByIdArchiveResponseObject); ok {
+		if err := validResponse.VisitPostProductsPriceListsByIdArchiveResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutProductsPriceListsByIdCustomers operation middleware
+func (sh *strictHandler) PutProductsPriceListsByIdCustomers(w http.ResponseWriter, r *http.Request, id int32) {
+	var request PutProductsPriceListsByIdCustomersRequestObject
+
+	request.Id = id
+
+	var body PutProductsPriceListsByIdCustomersJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutProductsPriceListsByIdCustomers(ctx, request.(PutProductsPriceListsByIdCustomersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutProductsPriceListsByIdCustomers")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutProductsPriceListsByIdCustomersResponseObject); ok {
+		if err := validResponse.VisitPutProductsPriceListsByIdCustomersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutProductsPriceListsByIdGroups operation middleware
+func (sh *strictHandler) PutProductsPriceListsByIdGroups(w http.ResponseWriter, r *http.Request, id int32) {
+	var request PutProductsPriceListsByIdGroupsRequestObject
+
+	request.Id = id
+
+	var body PutProductsPriceListsByIdGroupsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutProductsPriceListsByIdGroups(ctx, request.(PutProductsPriceListsByIdGroupsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutProductsPriceListsByIdGroups")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutProductsPriceListsByIdGroupsResponseObject); ok {
+		if err := validResponse.VisitPutProductsPriceListsByIdGroupsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PostProductsPriceListsByIdRestore operation middleware
+func (sh *strictHandler) PostProductsPriceListsByIdRestore(w http.ResponseWriter, r *http.Request, id int32) {
+	var request PostProductsPriceListsByIdRestoreRequestObject
+
+	request.Id = id
+
+	var body PostProductsPriceListsByIdRestoreJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PostProductsPriceListsByIdRestore(ctx, request.(PostProductsPriceListsByIdRestoreRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostProductsPriceListsByIdRestore")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PostProductsPriceListsByIdRestoreResponseObject); ok {
+		if err := validResponse.VisitPostProductsPriceListsByIdRestoreResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProductsPriceListsByIdRows operation middleware
+func (sh *strictHandler) GetProductsPriceListsByIdRows(w http.ResponseWriter, r *http.Request, id int32, params GetProductsPriceListsByIdRowsParams) {
+	var request GetProductsPriceListsByIdRowsRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetProductsPriceListsByIdRows(ctx, request.(GetProductsPriceListsByIdRowsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProductsPriceListsByIdRows")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProductsPriceListsByIdRowsResponseObject); ok {
+		if err := validResponse.VisitGetProductsPriceListsByIdRowsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PostProductsPriceListsByIdRows operation middleware
+func (sh *strictHandler) PostProductsPriceListsByIdRows(w http.ResponseWriter, r *http.Request, id int32) {
+	var request PostProductsPriceListsByIdRowsRequestObject
+
+	request.Id = id
+
+	var body PostProductsPriceListsByIdRowsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PostProductsPriceListsByIdRows(ctx, request.(PostProductsPriceListsByIdRowsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostProductsPriceListsByIdRows")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PostProductsPriceListsByIdRowsResponseObject); ok {
+		if err := validResponse.VisitPostProductsPriceListsByIdRowsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteProductsPriceListsByIdRowsByRowId operation middleware
+func (sh *strictHandler) DeleteProductsPriceListsByIdRowsByRowId(w http.ResponseWriter, r *http.Request, id int32, rowId int32) {
+	var request DeleteProductsPriceListsByIdRowsByRowIdRequestObject
+
+	request.Id = id
+	request.RowId = rowId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteProductsPriceListsByIdRowsByRowId(ctx, request.(DeleteProductsPriceListsByIdRowsByRowIdRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteProductsPriceListsByIdRowsByRowId")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteProductsPriceListsByIdRowsByRowIdResponseObject); ok {
+		if err := validResponse.VisitDeleteProductsPriceListsByIdRowsByRowIdResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutProductsPriceListsByIdRowsByRowId operation middleware
+func (sh *strictHandler) PutProductsPriceListsByIdRowsByRowId(w http.ResponseWriter, r *http.Request, id int32, rowId int32) {
+	var request PutProductsPriceListsByIdRowsByRowIdRequestObject
+
+	request.Id = id
+	request.RowId = rowId
+
+	var body PutProductsPriceListsByIdRowsByRowIdJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutProductsPriceListsByIdRowsByRowId(ctx, request.(PutProductsPriceListsByIdRowsByRowIdRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutProductsPriceListsByIdRowsByRowId")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutProductsPriceListsByIdRowsByRowIdResponseObject); ok {
+		if err := validResponse.VisitPutProductsPriceListsByIdRowsByRowIdResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -5528,6 +8314,33 @@ func (sh *strictHandler) PutProductsByIdVariantsByVariantIdPackagingsByPackaging
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PutProductsByIdVariantsByVariantIdPackagingsByPackagingIdResponseObject); ok {
 		if err := validResponse.VisitPutProductsByIdVariantsByVariantIdPackagingsByPackagingIdResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProductsByIdVariantsByVariantIdPriceListRows operation middleware
+func (sh *strictHandler) GetProductsByIdVariantsByVariantIdPriceListRows(w http.ResponseWriter, r *http.Request, id int32, variantId int32) {
+	var request GetProductsByIdVariantsByVariantIdPriceListRowsRequestObject
+
+	request.Id = id
+	request.VariantId = variantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetProductsByIdVariantsByVariantIdPriceListRows(ctx, request.(GetProductsByIdVariantsByVariantIdPriceListRowsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProductsByIdVariantsByVariantIdPriceListRows")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProductsByIdVariantsByVariantIdPriceListRowsResponseObject); ok {
+		if err := validResponse.VisitGetProductsByIdVariantsByVariantIdPriceListRowsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

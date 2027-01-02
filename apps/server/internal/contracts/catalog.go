@@ -5,6 +5,7 @@ import (
 	"io"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -112,6 +113,85 @@ type Money struct {
 	Currency string
 }
 
+// PriceRequest asks ResolvePrices for the prices of one document's lines: who
+// buys, in what currency, when, and what (pricing and units design PU8).
+// Products reads neither the customer nor its group: the caller, which has
+// already read the customer, passes both ids, nil when there is none.
+type PriceRequest struct {
+	CustomerID *int32
+	GroupID    *uuid.UUID
+	Currency   string
+	// At is the pricing moment. A list's row is judged on the business
+	// calendar day it falls on, the list price at the instant itself.
+	At    time.Time
+	Lines []PriceLine
+}
+
+// PriceLine is one line to price. Quantity is exact decimal text in the
+// variant's unit, 0 or more. PackagingID and PackagingCount are the line's
+// packaging and how many of it, nil and "" without one; no list prices a
+// packaging yet, so they change nothing today. VATRatePercent is the line's
+// rate as exact decimal text ("25.00"), nil when unknown: a list including
+// VAT is turned into net with it and left out without it (PU14).
+type PriceLine struct {
+	VariantID      int32
+	Quantity       string
+	PackagingID    *int32
+	PackagingCount string
+	VATRatePercent *string
+}
+
+// The tiers of a resolved price, in the order they are tried (PU9): the lists
+// that name the customer, those that name its group, those for everyone, and
+// the variant's own list price.
+const (
+	PriceTierCustomer = "customer"
+	PriceTierGroup    = "group"
+	PriceTierEveryone = "everyone"
+	PriceTierList     = "list"
+)
+
+// PriceSkippedVATRateUnknown is ResolvedPrice.Skipped when a list including
+// VAT would have priced the line but the line's rate is unknown.
+const PriceSkippedVATRateUnknown = "vat_rate_unknown"
+
+// ResolvedPrice is one line's price and where it came from. Every amount is
+// exact decimal text.
+type ResolvedPrice struct {
+	// Net is the price excluding VAT per Per of the variant's unit, with two
+	// to eight decimals; nil when the line has no price.
+	Net *string
+	// Per is the quantity of the variant's unit Net is for, "1" for every
+	// price there is today.
+	Per string
+	// Tier is where the price came from (PriceTierCustomer and its siblings),
+	// "" without a price. ListID and ListName name the price list, nil and ""
+	// for the list price.
+	Tier     string
+	ListID   *int32
+	ListName string
+	// MinQuantity is the winning row's from-quantity with three decimals, ""
+	// for the list price.
+	MinQuantity string
+	// Percent is the percentage taken off the list price, with two decimals,
+	// nil when the row is a price.
+	Percent *string
+	// Lower is the lowest price of the other tiers when it is lower than Net
+	// (PU10), nil otherwise.
+	Lower *LowerPrice
+	// Skipped is PriceSkippedVATRateUnknown, or "".
+	Skipped string
+}
+
+// LowerPrice is a price of a less specific tier that is lower than the one
+// that applies.
+type LowerPrice struct {
+	Net      string
+	Tier     string
+	ListID   *int32
+	ListName string
+}
+
 // VariantSearch is SearchVariants' filter (orders design O6). Types are the
 // product types answered ("Goods", "Service"), every type when empty; Limit
 // is the most variants answered; IncludeInactive also answers variants of
@@ -157,6 +237,16 @@ type ProductCatalog interface {
 	// ListPrice is the variant's effective price in currency at the given
 	// moment, nil when it has none.
 	ListPrice(ctx context.Context, variantID int32, currency string, at time.Time) (*Money, error)
+	// ResolvePrices prices a document's lines from the price lists and the list
+	// price, by the one order of the pricing and units design (PU9): the
+	// customer's lists, its group's, everyone's, the list price; within a tier
+	// the lowest. It answers one ResolvedPrice per line, in the request's order,
+	// in a fixed number of queries whatever the number of lines. A variant that
+	// does not exist, or has no price in the currency, is a ResolvedPrice
+	// without Net, never an error; a quantity or a rate that is no decimal, or
+	// is below zero, is an error. Like the rest of the catalog it checks no
+	// permission: who may see what a customer pays is the caller's to decide.
+	ResolvePrices(ctx context.Context, req PriceRequest) ([]ResolvedPrice, error)
 	// VariantsOfProduct is every variant of the product in the catalog's
 	// order, empty when the product does not exist.
 	VariantsOfProduct(ctx context.Context, productID int32) ([]VariantEntry, error)

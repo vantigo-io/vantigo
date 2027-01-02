@@ -27,6 +27,9 @@ type catalog struct {
 	// objects is where the images' bytes live (objects.go), read by
 	// OpenProductImage.
 	objects objects
+	// calendar is the business calendar, by whose day ResolvePrices judges a
+	// price list's rows; Compose and Workers resolve it before the catalog.
+	calendar contracts.BusinessCalendar
 }
 
 var _ contracts.ProductCatalog = (*catalog)(nil)
@@ -34,7 +37,7 @@ var _ contracts.ProductCatalog = (*catalog)(nil)
 // newCatalog is Module's Products: the constructor Compose calls with the
 // dependencies it was given.
 func newCatalog(d module.Deps) contracts.ProductCatalog {
-	return &catalog{q: store.New(d.Pool), objects: newObjects(d)}
+	return &catalog{q: store.New(d.Pool), objects: newObjects(d), calendar: d.Calendar}
 }
 
 // Variant looks up a variant by id.
@@ -77,31 +80,22 @@ func (c *catalog) Variants(ctx context.Context, ids []int32) ([]contracts.Varian
 
 // ListPrice is the variant's effective price in currency at moment, nil
 // when it has none. It loads the variant's price rows with the same query
-// the Prices sub-resource uses (ListPricesByVariant), maps them through
-// domainPriceFromRow the same way responses.go's variantResponse does, and
-// reuses pricing.go's getEffectivePrice — the single source of the
-// campaign-beats-base, currency-case-insensitive rule — rather than
-// restating it here. The amount is the chosen row's numeric as exact decimal
-// text (orders design O6), never the float the rule compares with.
+// the Prices sub-resource uses (ListPricesByVariant) and picks the row by
+// effectivePriceRow (resolve_read.go), which reuses pricing.go's
+// getEffectivePrice — the single source of the campaign-beats-base,
+// currency-case-insensitive rule — and which ResolvePrices shares. The amount
+// is the chosen row's numeric as exact decimal text (orders design O6), never
+// the float the rule compares with.
 func (c *catalog) ListPrice(ctx context.Context, variantID int32, currency string, at time.Time) (*contracts.Money, error) {
 	rows, err := c.q.ListPricesByVariant(ctx, variantID)
 	if err != nil {
 		return nil, fmt.Errorf("products: catalog list price: %w", err)
 	}
-	prices := make([]productPrice, len(rows))
-	for i, r := range rows {
-		prices[i] = domainPriceFromRow(r)
-	}
-	price, ok := getEffectivePrice(prices, currency, at)
-	if !ok {
+	row := effectivePriceRow(rows, currency, at)
+	if row == nil {
 		return nil, nil
 	}
-	for _, r := range rows {
-		if r.ID == price.ID {
-			return &contracts.Money{Amount: ratFromNumeric(r.Amount).FloatString(2), Currency: r.Currency}, nil
-		}
-	}
-	return nil, fmt.Errorf("products: catalog list price: price %d is not among the variant's rows", price.ID)
+	return &contracts.Money{Amount: ratFromNumeric(row.Amount).FloatString(2), Currency: row.Currency}, nil
 }
 
 // variantEntry is a catalog row as the contract answers it; every catalog

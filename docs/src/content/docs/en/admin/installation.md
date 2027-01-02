@@ -1526,5 +1526,13 @@ cached copy has expired, so the server keeps needing outbound HTTPS to the clien
 needs changing in `vantigo.env` or the proxy
 ([API access › Connect Cursor, VS Code or another app](/en/admin/api-access/#connect-cursor-vs-code-or-another-app)).
 
+**The release with price lists.** It brings `00225_products_price_lists.sql`, four new tables in
+the `products` schema and nothing changed in the ones there. Two new permissions,
+`products:price-lists-view` and `products:price-lists-manage`, open price lists over the API;
+no existing role is given them, and `products:pricing-view` does not open them. There is no
+screen for price lists in this release, and quotes, orders, projects and hours are priced as
+before. Nothing needs changing in `vantigo.env`
+([Price lists](/en/reference/products/#price-lists)).
+
 For a complete backup, one-migrator, token rotation and Owner break-glass runbook, see
 [SSO and SCIM operations](/en/admin/sso-scim/).

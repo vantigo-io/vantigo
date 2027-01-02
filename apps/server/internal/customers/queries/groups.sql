@@ -206,3 +206,11 @@ WHERE id = @id
   AND (sqlc.narg(expected_revision)::int IS NULL OR revision = sqlc.narg(expected_revision)::int)
 RETURNING id, customer_number, name, status, legal_country, legal_id, legal_name, legal_source, legal_type,
           created_at, updated_at, type, revision, email, phone, website, owner_user_id;
+
+-- name: DirectoryGroups :many
+-- DirectoryGroups is contracts.CustomerDirectory.Groups: the groups among ids
+-- that exist, by name then id.
+SELECT id, name
+FROM customers.customer_groups
+WHERE id = ANY(@ids::uuid[])
+ORDER BY name, id;

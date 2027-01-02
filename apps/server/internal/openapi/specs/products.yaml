@@ -42,6 +42,496 @@ components:
                 - data
                 - pagination
             type: object
+        PaginatedResponseOfPriceListResponse:
+            properties:
+                data:
+                    items:
+                        $ref: '#/components/schemas/PriceListResponse'
+                    type: array
+                pagination:
+                    $ref: common.yaml#/components/schemas/PaginationMetadata
+            required:
+                - data
+                - pagination
+            type: object
+        PaginatedResponseOfPriceListRowResponse:
+            properties:
+                data:
+                    items:
+                        $ref: '#/components/schemas/PriceListRowResponse'
+                    type: array
+                pagination:
+                    $ref: common.yaml#/components/schemas/PaginationMetadata
+            required:
+                - data
+                - pagination
+            type: object
+        PriceCheckResponse:
+            description: The price a variant has for a customer, a quantity and a day, and what led to it.
+            properties:
+                currency:
+                    type: string
+                day:
+                    description: The business calendar day the price was judged on.
+                    format: date
+                    type: string
+                lower:
+                    $ref: '#/components/schemas/PriceCheckStep'
+                price:
+                    $ref: '#/components/schemas/PriceCheckStep'
+                quantity:
+                    format: double
+                    type: number
+                skippedPriceLists:
+                    description: The names of the lists left out because they include VAT and no rate is known.
+                    items:
+                        type: string
+                    type: array
+                steps:
+                    description: What every applicable list answers, and the list price, in the order they are tried. The first is the price that applies, and lower the lowest of a later tier when it is lower.
+                    items:
+                        $ref: '#/components/schemas/PriceCheckStep'
+                    type: array
+                variantId:
+                    format: int32
+                    type: integer
+                vatRatePercent:
+                    description: The VAT rate prices including VAT were turned into net with; absent when none is known.
+                    format: double
+                    nullable: true
+                    type: number
+            required:
+                - currency
+                - day
+                - quantity
+                - skippedPriceLists
+                - steps
+                - variantId
+            type: object
+        PriceCheckStep:
+            description: What one price list, or the list price, answers.
+            properties:
+                minQuantity:
+                    description: The from-quantity of the row that answered. Absent for the list price.
+                    format: double
+                    nullable: true
+                    type: number
+                net:
+                    description: The price excluding VAT per the variant's unit, with at most eight decimals.
+                    format: double
+                    type: number
+                percent:
+                    description: The percentage taken off the list price, when the row is one.
+                    format: double
+                    nullable: true
+                    type: number
+                priceListId:
+                    format: int32
+                    nullable: true
+                    type: integer
+                priceListName:
+                    nullable: true
+                    type: string
+                tier:
+                    enum:
+                        - customer
+                        - group
+                        - everyone
+                        - list
+                    type: string
+            required:
+                - net
+                - tier
+            type: object
+        PriceListCreateRequest:
+            properties:
+                audience:
+                    description: everyone, or selected customer groups and customers. Fixed at creation.
+                    enum:
+                        - everyone
+                        - selected
+                    type: string
+                currency:
+                    description: A three-letter ISO 4217 code.
+                    type: string
+                name:
+                    description: 1 to 100 characters, unique among the lists that are not archived, ignoring case.
+                    type: string
+                pricesIncludeVat:
+                    description: False when left out.
+                    nullable: true
+                    type: boolean
+            required:
+                - audience
+                - currency
+                - name
+            type: object
+        PriceListCustomer:
+            description: A customer a price list is for.
+            properties:
+                archived:
+                    type: boolean
+                id:
+                    format: int32
+                    type: integer
+                name:
+                    description: Absent when the customer is unknown, or the customers module is off.
+                    nullable: true
+                    type: string
+            required:
+                - archived
+                - id
+            type: object
+        PriceListCustomersRequest:
+            properties:
+                customerIds:
+                    description: Every customer the list is for; one left out is taken off.
+                    items:
+                        format: int32
+                        type: integer
+                    type: array
+                expectedRevision:
+                    description: The revision that was read. One that has moved on is a 409 revision_conflict.
+                    format: int32
+                    type: integer
+            required:
+                - customerIds
+                - expectedRevision
+            type: object
+        PriceListGroup:
+            description: A customer group a price list is for.
+            properties:
+                id:
+                    format: uuid
+                    type: string
+                name:
+                    description: Absent when the group was deleted, or the customers module is off.
+                    nullable: true
+                    type: string
+            required:
+                - id
+            type: object
+        PriceListGroupsRequest:
+            properties:
+                expectedRevision:
+                    description: The revision that was read. One that has moved on is a 409 revision_conflict.
+                    format: int32
+                    type: integer
+                groupIds:
+                    description: Every group the list is for; one left out is taken off.
+                    items:
+                        format: uuid
+                        type: string
+                    type: array
+            required:
+                - expectedRevision
+                - groupIds
+            type: object
+        PriceListProblem:
+            description: 'An RFC 9457 problem with the price lists'' refusal code: revision_conflict (409: the revision sent has moved on), price_list_name_taken (409: another list that is not archived has the name), price_list_has_rows (409: the currency or the VAT mode of a list with rows, or the delete of one), price_list_for_everyone (409: groups or customers for a list whose audience is everyone), price_overlap (409: another row of the same target and from-quantity applies in the same period), too_many_price_lists (409: 500 lists), too_many_price_list_rows (409: 20000 rows in one list) and dependency_unavailable (503: the customers module is off).'
+            properties:
+                code:
+                    nullable: true
+                    type: string
+                detail:
+                    nullable: true
+                    type: string
+                instance:
+                    nullable: true
+                    type: string
+                status:
+                    format: int32
+                    nullable: true
+                    type: integer
+                title:
+                    nullable: true
+                    type: string
+                type:
+                    nullable: true
+                    type: string
+            type: object
+        PriceListResponse:
+            description: 'A price list: prices for everyone, or for selected customer groups and customers.'
+            properties:
+                archived:
+                    type: boolean
+                audience:
+                    enum:
+                        - everyone
+                        - selected
+                    type: string
+                createdAt:
+                    format: date-time
+                    type: string
+                currency:
+                    type: string
+                customerCount:
+                    format: int32
+                    type: integer
+                customers:
+                    description: The customers the list is for, by name. Only on the answer of one list, and only for a caller who may see customers (customers:view); customerCount always says how many there are.
+                    items:
+                        $ref: '#/components/schemas/PriceListCustomer'
+                    type: array
+                groupCount:
+                    format: int32
+                    type: integer
+                groups:
+                    description: The groups the list is for, by name. Only on the answer of one list.
+                    items:
+                        $ref: '#/components/schemas/PriceListGroup'
+                    type: array
+                id:
+                    format: int32
+                    type: integer
+                name:
+                    type: string
+                pricesIncludeVat:
+                    description: Whether the list's amounts include VAT.
+                    type: boolean
+                revision:
+                    format: int32
+                    type: integer
+                rowCount:
+                    format: int32
+                    type: integer
+                updatedAt:
+                    format: date-time
+                    type: string
+            required:
+                - archived
+                - audience
+                - createdAt
+                - currency
+                - customerCount
+                - groupCount
+                - id
+                - name
+                - pricesIncludeVat
+                - revision
+                - rowCount
+                - updatedAt
+            type: object
+        PriceListRevisionRequest:
+            properties:
+                expectedRevision:
+                    description: The revision that was read. One that has moved on is a 409 revision_conflict.
+                    format: int32
+                    type: integer
+            required:
+                - expectedRevision
+            type: object
+        PriceListRowRequest:
+            description: A price for a variant, or a percentage off the list price for a variant, a category with its subcategories or the whole catalog.
+            properties:
+                amount:
+                    description: A price in the list's currency per the variant's unit, 0 or more with at most four decimals. Only on a variant; exactly one of amount and percent.
+                    format: double
+                    nullable: true
+                    type: number
+                categoryId:
+                    description: With target category only.
+                    format: int32
+                    nullable: true
+                    type: integer
+                minQuantity:
+                    description: The quantity the row applies from, in the variant's unit, 0 or more with at most three decimals. 0 when left out.
+                    format: double
+                    nullable: true
+                    type: number
+                percent:
+                    description: A percentage off the list price, 0 to 100 with at most two decimals. Exactly one of amount and percent.
+                    format: double
+                    nullable: true
+                    type: number
+                target:
+                    enum:
+                        - variant
+                        - category
+                        - all
+                    type: string
+                validFrom:
+                    description: The first business calendar day the row applies, inclusive.
+                    format: date
+                    nullable: true
+                    type: string
+                validTo:
+                    description: The last business calendar day the row applies, inclusive.
+                    format: date
+                    nullable: true
+                    type: string
+                variantId:
+                    description: With target variant only.
+                    format: int32
+                    nullable: true
+                    type: integer
+            required:
+                - target
+            type: object
+        PriceListRowResponse:
+            properties:
+                amount:
+                    description: A price in the list's currency per the variant's unit, 0 or more with at most four decimals. Only on a variant; exactly one of amount and percent.
+                    format: double
+                    nullable: true
+                    type: number
+                categoryId:
+                    format: int32
+                    nullable: true
+                    type: integer
+                categoryName:
+                    nullable: true
+                    type: string
+                id:
+                    format: int32
+                    type: integer
+                listPrice:
+                    description: The variant's list price now in the list's currency, excluding VAT. Only for a caller with products:pricing-view.
+                    format: double
+                    nullable: true
+                    type: number
+                minQuantity:
+                    description: The quantity the row applies from, in the variant's unit, 0 or more with at most three decimals.
+                    format: double
+                    type: number
+                percent:
+                    description: A percentage off the list price, 0 to 100 with at most two decimals. Exactly one of amount and percent.
+                    format: double
+                    nullable: true
+                    type: number
+                priceListId:
+                    format: int32
+                    type: integer
+                productId:
+                    format: int32
+                    nullable: true
+                    type: integer
+                productName:
+                    nullable: true
+                    type: string
+                revision:
+                    description: The row's own revision.
+                    format: int32
+                    type: integer
+                sku:
+                    nullable: true
+                    type: string
+                target:
+                    enum:
+                        - variant
+                        - category
+                        - all
+                    type: string
+                unit:
+                    nullable: true
+                    type: string
+                updatedAt:
+                    format: date-time
+                    type: string
+                validFrom:
+                    description: The first business calendar day the row applies, inclusive.
+                    format: date
+                    nullable: true
+                    type: string
+                validTo:
+                    description: The last business calendar day the row applies, inclusive.
+                    format: date
+                    nullable: true
+                    type: string
+                variantId:
+                    format: int32
+                    nullable: true
+                    type: integer
+            required:
+                - id
+                - minQuantity
+                - priceListId
+                - revision
+                - target
+                - updatedAt
+            type: object
+        PriceListRowUpdateRequest:
+            description: Replaces everything of a row but its target. A field left out is cleared.
+            properties:
+                amount:
+                    description: A price in the list's currency per the variant's unit, 0 or more with at most four decimals. Only on a variant; exactly one of amount and percent.
+                    format: double
+                    nullable: true
+                    type: number
+                expectedRevision:
+                    description: The revision that was read. One that has moved on is a 409 revision_conflict.
+                    format: int32
+                    type: integer
+                minQuantity:
+                    description: The quantity the row applies from, in the variant's unit, 0 or more with at most three decimals. 0 when left out.
+                    format: double
+                    nullable: true
+                    type: number
+                percent:
+                    description: A percentage off the list price, 0 to 100 with at most two decimals. Exactly one of amount and percent.
+                    format: double
+                    nullable: true
+                    type: number
+                validFrom:
+                    description: The first business calendar day the row applies, inclusive.
+                    format: date
+                    nullable: true
+                    type: string
+                validTo:
+                    description: The last business calendar day the row applies, inclusive.
+                    format: date
+                    nullable: true
+                    type: string
+            required:
+                - expectedRevision
+            type: object
+        PriceListUpdateRequest:
+            properties:
+                currency:
+                    description: Cannot change once the list has rows.
+                    type: string
+                expectedRevision:
+                    description: The revision that was read. One that has moved on is a 409 revision_conflict.
+                    format: int32
+                    type: integer
+                name:
+                    type: string
+                pricesIncludeVat:
+                    description: Cannot change once the list has rows.
+                    type: boolean
+            required:
+                - currency
+                - expectedRevision
+                - name
+                - pricesIncludeVat
+            type: object
+        VariantPriceListRowResponse:
+            description: A variant's own row in a price list that is not archived.
+            properties:
+                audience:
+                    enum:
+                        - everyone
+                        - selected
+                    type: string
+                currency:
+                    type: string
+                priceListId:
+                    format: int32
+                    type: integer
+                priceListName:
+                    type: string
+                pricesIncludeVat:
+                    type: boolean
+                row:
+                    $ref: '#/components/schemas/PriceListRowResponse'
+            required:
+                - audience
+                - currency
+                - priceListId
+                - priceListName
+                - pricesIncludeVat
+                - row
+            type: object
         ProductCategoryResponse:
             properties:
                 id:
@@ -1588,6 +2078,50 @@ paths:
             tags:
                 - Products
             x-vantigo-access: permission:products:variants-manage+products:variants-view
+    /api/v1/products/{id}/variants/{variantId}/price-list-rows:
+        get:
+            description: 'Only the rows of the variant itself, in lists that are not archived: a percentage on its category or on the whole catalog is on the list.'
+            operationId: getProductsByIdVariantsByVariantIdPriceListRows
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema:
+                      format: int32
+                      type: integer
+                - in: path
+                  name: variantId
+                  required: true
+                  schema:
+                      format: int32
+                      type: integer
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                items:
+                                    $ref: '#/components/schemas/VariantPriceListRowResponse'
+                                type: array
+                    description: OK
+                "401":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Forbidden
+                "404":
+                    description: Not Found
+            summary: List a variant's own rows across price lists
+            tags:
+                - Price lists
+            x-vantigo-access: permission:products:price-lists-view
     /api/v1/products/{id}/variants/{variantId}/prices:
         get:
             operationId: getProductsByIdVariantsByVariantIdPrices
@@ -2003,6 +2537,740 @@ paths:
             tags:
                 - Categories
             x-vantigo-access: permission:products:categories-manage+products:categories-view
+    /api/v1/products/price-check:
+        get:
+            description: 'Reads only. Answers the price by the one order of resolution: the customer''s price lists, its group''s, everyone''s, the list price.'
+            operationId: getProductsPriceCheck
+            parameters:
+                - in: query
+                  name: variantId
+                  required: true
+                  schema:
+                      format: int32
+                      type: integer
+                - description: A three-letter ISO 4217 code.
+                  in: query
+                  name: currency
+                  required: true
+                  schema:
+                      type: string
+                - description: In the variant's unit, 0 or more with at most three decimals. 1 when left out.
+                  in: query
+                  name: quantity
+                  schema:
+                      format: double
+                      type: number
+                - description: The customer that buys. Needs customers:view too.
+                  in: query
+                  name: customerId
+                  schema:
+                      format: int32
+                      type: integer
+                - description: A business calendar day. The moment now when left out or today; any other day is judged at noon.
+                  in: query
+                  name: day
+                  schema:
+                      format: date
+                      type: string
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PriceCheckResponse'
+                    description: OK
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/HttpValidationProblemDetails
+                    description: Bad Request
+                "401":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Forbidden
+                "404":
+                    description: Not Found
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListProblem'
+                    description: 'Service Unavailable — dependency_unavailable: a customer is named and the customers module is off.'
+            summary: Check what a variant costs a customer, a quantity and a day
+            tags:
+                - Price lists
+            x-vantigo-access: permission:products:price-lists-view+products:pricing-view
+    /api/v1/products/price-lists:
+        get:
+            operationId: getProductsPriceLists
+            parameters:
+                - in: query
+                  name: page
+                  schema:
+                      format: int32
+                      type: integer
+                - description: 1 to 100, 25 when left out.
+                  in: query
+                  name: pageSize
+                  schema:
+                      format: int32
+                      type: integer
+                - description: Matches the list's name.
+                  in: query
+                  name: search
+                  schema:
+                      type: string
+                - in: query
+                  name: currency
+                  schema:
+                      type: string
+                - in: query
+                  name: audience
+                  schema:
+                      enum:
+                          - everyone
+                          - selected
+                      type: string
+                - description: active when left out.
+                  in: query
+                  name: status
+                  schema:
+                      enum:
+                          - active
+                          - archived
+                          - all
+                      type: string
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PaginatedResponseOfPriceListResponse'
+                    description: OK
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/HttpValidationProblemDetails
+                    description: Bad Request
+                "401":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Forbidden
+            summary: List price lists
+            tags:
+                - Price lists
+            x-vantigo-access: permission:products:price-lists-view
+        post:
+            operationId: postProductsPriceLists
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PriceListCreateRequest'
+                required: true
+            responses:
+                "201":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListResponse'
+                    description: Created
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/HttpValidationProblemDetails
+                    description: Bad Request
+                "401":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Forbidden
+                "409":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListProblem'
+                    description: Conflict — price_list_name_taken, too_many_price_lists.
+            summary: Create a price list
+            tags:
+                - Price lists
+            x-vantigo-access: permission:products:price-lists-manage+products:price-lists-view
+    /api/v1/products/price-lists/{id}:
+        delete:
+            operationId: deleteProductsPriceListsById
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema:
+                      format: int32
+                      type: integer
+            responses:
+                "204":
+                    description: No Content
+                "401":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Forbidden
+                "404":
+                    description: Not Found
+                "409":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListProblem'
+                    description: Conflict — price_list_has_rows.
+            summary: Delete a price list without rows
+            tags:
+                - Price lists
+            x-vantigo-access: permission:products:price-lists-manage+products:price-lists-view
+        get:
+            operationId: getProductsPriceListsById
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema:
+                      format: int32
+                      type: integer
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListResponse'
+                    description: OK
+                "401":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Forbidden
+                "404":
+                    description: Not Found
+            summary: Get a price list with its groups and customers
+            tags:
+                - Price lists
+            x-vantigo-access: permission:products:price-lists-view
+        put:
+            operationId: putProductsPriceListsById
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema:
+                      format: int32
+                      type: integer
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PriceListUpdateRequest'
+                required: true
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListResponse'
+                    description: OK
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/HttpValidationProblemDetails
+                    description: Bad Request
+                "401":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Forbidden
+                "404":
+                    description: Not Found
+                "409":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListProblem'
+                    description: Conflict — revision_conflict, price_list_name_taken, price_list_has_rows.
+            summary: Update a price list
+            tags:
+                - Price lists
+            x-vantigo-access: permission:products:price-lists-manage+products:price-lists-view
+    /api/v1/products/price-lists/{id}/archive:
+        post:
+            description: An archived list prices nothing. Its rows, groups and customers are kept.
+            operationId: postProductsPriceListsByIdArchive
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema:
+                      format: int32
+                      type: integer
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PriceListRevisionRequest'
+                required: true
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListResponse'
+                    description: OK
+                "401":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Forbidden
+                "404":
+                    description: Not Found
+                "409":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListProblem'
+                    description: Conflict — revision_conflict.
+            summary: Archive a price list
+            tags:
+                - Price lists
+            x-vantigo-access: permission:products:price-lists-manage+products:price-lists-view
+    /api/v1/products/price-lists/{id}/restore:
+        post:
+            operationId: postProductsPriceListsByIdRestore
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema:
+                      format: int32
+                      type: integer
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PriceListRevisionRequest'
+                required: true
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListResponse'
+                    description: OK
+                "401":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Forbidden
+                "404":
+                    description: Not Found
+                "409":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListProblem'
+                    description: Conflict — revision_conflict, price_list_name_taken.
+            summary: Restore an archived price list
+            tags:
+                - Price lists
+            x-vantigo-access: permission:products:price-lists-manage+products:price-lists-view
+    /api/v1/products/price-lists/{id}/customers:
+        put:
+            description: Needs customers:view too. A customer added must exist and be neither archived nor merged into another; one the list already has may stay.
+            operationId: putProductsPriceListsByIdCustomers
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema:
+                      format: int32
+                      type: integer
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PriceListCustomersRequest'
+                required: true
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListResponse'
+                    description: OK
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/HttpValidationProblemDetails
+                    description: Bad Request
+                "401":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Forbidden
+                "404":
+                    description: Not Found
+                "409":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListProblem'
+                    description: Conflict — revision_conflict, price_list_for_everyone.
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListProblem'
+                    description: 'Service Unavailable — dependency_unavailable: the customers module is off.'
+            summary: Replace the customers a price list is for
+            tags:
+                - Price lists
+            x-vantigo-access: permission:products:price-lists-manage+products:price-lists-view
+    /api/v1/products/price-lists/{id}/groups:
+        put:
+            description: A group added must exist; a deleted one the list already has may stay.
+            operationId: putProductsPriceListsByIdGroups
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema:
+                      format: int32
+                      type: integer
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PriceListGroupsRequest'
+                required: true
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListResponse'
+                    description: OK
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/HttpValidationProblemDetails
+                    description: Bad Request
+                "401":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Forbidden
+                "404":
+                    description: Not Found
+                "409":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListProblem'
+                    description: Conflict — revision_conflict, price_list_for_everyone.
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListProblem'
+                    description: 'Service Unavailable — dependency_unavailable: the customers module is off.'
+            summary: Replace the customer groups a price list is for
+            tags:
+                - Price lists
+            x-vantigo-access: permission:products:price-lists-manage+products:price-lists-view
+    /api/v1/products/price-lists/{id}/rows:
+        get:
+            operationId: getProductsPriceListsByIdRows
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema:
+                      format: int32
+                      type: integer
+                - in: query
+                  name: page
+                  schema:
+                      format: int32
+                      type: integer
+                - description: 1 to 100, 25 when left out.
+                  in: query
+                  name: pageSize
+                  schema:
+                      format: int32
+                      type: integer
+                - description: Matches the product's name, the SKU, the barcode or the category's name.
+                  in: query
+                  name: search
+                  schema:
+                      type: string
+                - in: query
+                  name: target
+                  schema:
+                      enum:
+                          - variant
+                          - category
+                          - all
+                      type: string
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PaginatedResponseOfPriceListRowResponse'
+                    description: OK
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/HttpValidationProblemDetails
+                    description: Bad Request
+                "401":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Forbidden
+                "404":
+                    description: Not Found
+            summary: List a price list's rows
+            tags:
+                - Price lists
+            x-vantigo-access: permission:products:price-lists-view
+        post:
+            operationId: postProductsPriceListsByIdRows
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema:
+                      format: int32
+                      type: integer
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PriceListRowRequest'
+                required: true
+            responses:
+                "201":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListRowResponse'
+                    description: Created
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/HttpValidationProblemDetails
+                    description: Bad Request
+                "401":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Forbidden
+                "404":
+                    description: Not Found
+                "409":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListProblem'
+                    description: Conflict — price_overlap, too_many_price_list_rows.
+            summary: Add a row to a price list
+            tags:
+                - Price lists
+            x-vantigo-access: permission:products:price-lists-manage+products:price-lists-view
+    /api/v1/products/price-lists/{id}/rows/{rowId}:
+        delete:
+            operationId: deleteProductsPriceListsByIdRowsByRowId
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema:
+                      format: int32
+                      type: integer
+                - in: path
+                  name: rowId
+                  required: true
+                  schema:
+                      format: int32
+                      type: integer
+            responses:
+                "204":
+                    description: No Content
+                "401":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Forbidden
+                "404":
+                    description: Not Found
+            summary: Remove a row from a price list
+            tags:
+                - Price lists
+            x-vantigo-access: permission:products:price-lists-manage+products:price-lists-view
+        put:
+            operationId: putProductsPriceListsByIdRowsByRowId
+            parameters:
+                - in: path
+                  name: id
+                  required: true
+                  schema:
+                      format: int32
+                      type: integer
+                - in: path
+                  name: rowId
+                  required: true
+                  schema:
+                      format: int32
+                      type: integer
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PriceListRowUpdateRequest'
+                required: true
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListRowResponse'
+                    description: OK
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/HttpValidationProblemDetails
+                    description: Bad Request
+                "401":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: common.yaml#/components/schemas/AuthErrorResponse
+                    description: Forbidden
+                "404":
+                    description: Not Found
+                "409":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/PriceListProblem'
+                    description: Conflict — revision_conflict, price_overlap.
+            summary: Update a row of a price list
+            tags:
+                - Price lists
+            x-vantigo-access: permission:products:price-lists-manage+products:price-lists-view
     /api/v1/products/stats/attention:
         get:
             operationId: getProductsStatsAttention

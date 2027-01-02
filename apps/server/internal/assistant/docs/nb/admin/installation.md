@@ -1575,5 +1575,13 @@ tilkoblingene fornyes etter at den mellomlagrede kopien er utløpt, så serveren
 utgående HTTPS til klientvertene. Ingenting må endres i `vantigo.env` eller proxyen
 ([API-tilgang › Koble til Cursor, VS Code eller en annen app](/nb/admin/api-access/#koble-til-cursor-vs-code-eller-en-annen-app)).
 
+**Utgivelsen med prislister.** Den har `00225_products_price_lists.sql`, fire nye tabeller i
+skjemaet `products`, og endrer ingenting i dem som er der. To nye tillatelser,
+`products:price-lists-view` og `products:price-lists-manage`, åpner prislister over API-et;
+ingen eksisterende rolle får dem, og `products:pricing-view` åpner dem ikke. Det finnes ingen
+skjerm for prislister i denne utgivelsen, og tilbud, ordrer, prosjekter og timer prises som
+før. Ingenting må endres i `vantigo.env`
+([Price lists](/en/reference/products/#price-lists)).
+
 For en komplett driftsbok for sikkerhetskopi, én migrator, token-rotasjon og
 Owner-nødtilgang, se [SSO- og SCIM-drift](/nb/admin/sso-scim/).

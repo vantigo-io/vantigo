@@ -90,6 +90,11 @@ func (c *fakeCatalog) ProductImages(_ context.Context, product int32, use string
 	return out, nil
 }
 
+// ResolvePrices answers nothing: no module under test here prices from lists.
+func (*fakeCatalog) ResolvePrices(context.Context, contracts.PriceRequest) ([]contracts.ResolvedPrice, error) {
+	return nil, nil
+}
+
 func (c *fakeCatalog) OpenProductImage(_ context.Context, id int32) (io.ReadCloser, contracts.ProductImage, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

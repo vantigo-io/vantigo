@@ -710,6 +710,10 @@ func TestProductsBaseline_AppliesAndIsIdempotent(t *testing.T) {
 	defer pool.Close()
 
 	wantTables := []string{
+		"price_list_customers", // 00225_products_price_lists.sql, with the next three
+		"price_list_groups",
+		"price_list_rows",
+		"price_lists",
 		"product_categories",
 		"product_images", // 00131_products_images.sql, Messenger delivery P
 		"product_prices",

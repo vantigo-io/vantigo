@@ -539,8 +539,8 @@ file](/en/reference/customers/#export-and-import-from-a-file).
 Når to oppføringer er samme kunde, åpner du den du vil beholde og trykker **Slå
 sammen…** (`customers:merge`). I **Slå et duplikat sammen med {navn}** søker du etter
 duplikatet etter navn eller nummer. Dialogen forklarer hva som skjer: duplikatets
-kontakter, adresser, tidslinje, merkelapper og vedlegg — og det Prosjekter, Energi og
-Kommunikasjon har for det — flyttes hit; opplysningene om det blir stående lesbare i
+kontakter, adresser, tidslinje, merkelapper og vedlegg — og det Prosjekter, Energi,
+Kommunikasjon og Produkter har for det — flyttes hit; opplysningene om det blir stående lesbare i
 denne kundens tidslinje; og det arkiveres. Denne kunden beholder alle sine egne
 opplysninger.
 

@@ -182,6 +182,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{id}/variants/{variantId}/price-list-rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a variant's own rows across price lists
+         * @description Only the rows of the variant itself, in lists that are not archived: a percentage on its category or on the whole catalog is on the list.
+         */
+        get: operations["getProductsByIdVariantsByVariantIdPriceListRows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/{id}/variants/{variantId}/prices": {
         parameters: {
             query?: never;
@@ -259,6 +279,176 @@ export interface paths {
          * @description Restricted while the category has subcategories or assigned products.
          */
         delete: operations["deleteProductsCategoriesById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/price-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check what a variant costs a customer, a quantity and a day
+         * @description Reads only. Answers the price by the one order of resolution: the customer's price lists, its group's, everyone's, the list price.
+         */
+        get: operations["getProductsPriceCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/price-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List price lists */
+        get: operations["getProductsPriceLists"];
+        put?: never;
+        /** Create a price list */
+        post: operations["postProductsPriceLists"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/price-lists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a price list with its groups and customers */
+        get: operations["getProductsPriceListsById"];
+        /** Update a price list */
+        put: operations["putProductsPriceListsById"];
+        post?: never;
+        /** Delete a price list without rows */
+        delete: operations["deleteProductsPriceListsById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/price-lists/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a price list
+         * @description An archived list prices nothing. Its rows, groups and customers are kept.
+         */
+        post: operations["postProductsPriceListsByIdArchive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/price-lists/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore an archived price list */
+        post: operations["postProductsPriceListsByIdRestore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/price-lists/{id}/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace the customers a price list is for
+         * @description Needs customers:view too. A customer added must exist and be neither archived nor merged into another; one the list already has may stay.
+         */
+        put: operations["putProductsPriceListsByIdCustomers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/price-lists/{id}/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace the customer groups a price list is for
+         * @description A group added must exist; a deleted one the list already has may stay.
+         */
+        put: operations["putProductsPriceListsByIdGroups"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/price-lists/{id}/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a price list's rows */
+        get: operations["getProductsPriceListsByIdRows"];
+        put?: never;
+        /** Add a row to a price list */
+        post: operations["postProductsPriceListsByIdRows"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/price-lists/{id}/rows/{rowId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update a row of a price list */
+        put: operations["putProductsPriceListsByIdRowsByRowId"];
+        post?: never;
+        /** Remove a row from a price list */
+        delete: operations["deleteProductsPriceListsByIdRowsByRowId"];
         options?: never;
         head?: never;
         patch?: never;
@@ -376,6 +566,303 @@ export interface components {
         PaginatedResponseOfProductResponse: {
             data: components["schemas"]["ProductResponse"][];
             pagination: components["schemas"]["PaginationMetadata"];
+        };
+        PaginatedResponseOfPriceListResponse: {
+            data: components["schemas"]["PriceListResponse"][];
+            pagination: components["schemas"]["PaginationMetadata"];
+        };
+        PaginatedResponseOfPriceListRowResponse: {
+            data: components["schemas"]["PriceListRowResponse"][];
+            pagination: components["schemas"]["PaginationMetadata"];
+        };
+        /** @description The price a variant has for a customer, a quantity and a day, and what led to it. */
+        PriceCheckResponse: {
+            currency: string;
+            /**
+             * Format: date
+             * @description The business calendar day the price was judged on.
+             */
+            day: string;
+            lower?: components["schemas"]["PriceCheckStep"];
+            price?: components["schemas"]["PriceCheckStep"];
+            /** Format: double */
+            quantity: number;
+            /** @description The names of the lists left out because they include VAT and no rate is known. */
+            skippedPriceLists: string[];
+            /** @description What every applicable list answers, and the list price, in the order they are tried. The first is the price that applies, and lower the lowest of a later tier when it is lower. */
+            steps: components["schemas"]["PriceCheckStep"][];
+            /** Format: int32 */
+            variantId: number;
+            /**
+             * Format: double
+             * @description The VAT rate prices including VAT were turned into net with; absent when none is known.
+             */
+            vatRatePercent?: number | null;
+        };
+        /** @description What one price list, or the list price, answers. */
+        PriceCheckStep: {
+            /**
+             * Format: double
+             * @description The from-quantity of the row that answered. Absent for the list price.
+             */
+            minQuantity?: number | null;
+            /**
+             * Format: double
+             * @description The price excluding VAT per the variant's unit, with at most eight decimals.
+             */
+            net: number;
+            /**
+             * Format: double
+             * @description The percentage taken off the list price, when the row is one.
+             */
+            percent?: number | null;
+            /** Format: int32 */
+            priceListId?: number | null;
+            priceListName?: string | null;
+            /** @enum {string} */
+            tier: "customer" | "group" | "everyone" | "list";
+        };
+        PriceListCreateRequest: {
+            /**
+             * @description everyone, or selected customer groups and customers. Fixed at creation.
+             * @enum {string}
+             */
+            audience: "everyone" | "selected";
+            /** @description A three-letter ISO 4217 code. */
+            currency: string;
+            /** @description 1 to 100 characters, unique among the lists that are not archived, ignoring case. */
+            name: string;
+            /** @description False when left out. */
+            pricesIncludeVat?: boolean | null;
+        };
+        /** @description A customer a price list is for. */
+        PriceListCustomer: {
+            archived: boolean;
+            /** Format: int32 */
+            id: number;
+            /** @description Absent when the customer is unknown, or the customers module is off. */
+            name?: string | null;
+        };
+        PriceListCustomersRequest: {
+            /** @description Every customer the list is for; one left out is taken off. */
+            customerIds: number[];
+            /**
+             * Format: int32
+             * @description The revision that was read. One that has moved on is a 409 revision_conflict.
+             */
+            expectedRevision: number;
+        };
+        /** @description A customer group a price list is for. */
+        PriceListGroup: {
+            /** Format: uuid */
+            id: string;
+            /** @description Absent when the group was deleted, or the customers module is off. */
+            name?: string | null;
+        };
+        PriceListGroupsRequest: {
+            /**
+             * Format: int32
+             * @description The revision that was read. One that has moved on is a 409 revision_conflict.
+             */
+            expectedRevision: number;
+            /** @description Every group the list is for; one left out is taken off. */
+            groupIds: string[];
+        };
+        /** @description An RFC 9457 problem with the price lists' refusal code: revision_conflict (409: the revision sent has moved on), price_list_name_taken (409: another list that is not archived has the name), price_list_has_rows (409: the currency or the VAT mode of a list with rows, or the delete of one), price_list_for_everyone (409: groups or customers for a list whose audience is everyone), price_overlap (409: another row of the same target and from-quantity applies in the same period), too_many_price_lists (409: 500 lists), too_many_price_list_rows (409: 20000 rows in one list) and dependency_unavailable (503: the customers module is off). */
+        PriceListProblem: {
+            code?: string | null;
+            detail?: string | null;
+            instance?: string | null;
+            /** Format: int32 */
+            status?: number | null;
+            title?: string | null;
+            type?: string | null;
+        };
+        /** @description A price list: prices for everyone, or for selected customer groups and customers. */
+        PriceListResponse: {
+            archived: boolean;
+            /** @enum {string} */
+            audience: "everyone" | "selected";
+            /** Format: date-time */
+            createdAt: string;
+            currency: string;
+            /** Format: int32 */
+            customerCount: number;
+            /** @description The customers the list is for, by name. Only on the answer of one list, and only for a caller who may see customers (customers:view); customerCount always says how many there are. */
+            customers?: components["schemas"]["PriceListCustomer"][];
+            /** Format: int32 */
+            groupCount: number;
+            /** @description The groups the list is for, by name. Only on the answer of one list. */
+            groups?: components["schemas"]["PriceListGroup"][];
+            /** Format: int32 */
+            id: number;
+            name: string;
+            /** @description Whether the list's amounts include VAT. */
+            pricesIncludeVat: boolean;
+            /** Format: int32 */
+            revision: number;
+            /** Format: int32 */
+            rowCount: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        PriceListRevisionRequest: {
+            /**
+             * Format: int32
+             * @description The revision that was read. One that has moved on is a 409 revision_conflict.
+             */
+            expectedRevision: number;
+        };
+        /** @description A price for a variant, or a percentage off the list price for a variant, a category with its subcategories or the whole catalog. */
+        PriceListRowRequest: {
+            /**
+             * Format: double
+             * @description A price in the list's currency per the variant's unit, 0 or more with at most four decimals. Only on a variant; exactly one of amount and percent.
+             */
+            amount?: number | null;
+            /**
+             * Format: int32
+             * @description With target category only.
+             */
+            categoryId?: number | null;
+            /**
+             * Format: double
+             * @description The quantity the row applies from, in the variant's unit, 0 or more with at most three decimals. 0 when left out.
+             */
+            minQuantity?: number | null;
+            /**
+             * Format: double
+             * @description A percentage off the list price, 0 to 100 with at most two decimals. Exactly one of amount and percent.
+             */
+            percent?: number | null;
+            /** @enum {string} */
+            target: "variant" | "category" | "all";
+            /**
+             * Format: date
+             * @description The first business calendar day the row applies, inclusive.
+             */
+            validFrom?: string | null;
+            /**
+             * Format: date
+             * @description The last business calendar day the row applies, inclusive.
+             */
+            validTo?: string | null;
+            /**
+             * Format: int32
+             * @description With target variant only.
+             */
+            variantId?: number | null;
+        };
+        PriceListRowResponse: {
+            /**
+             * Format: double
+             * @description A price in the list's currency per the variant's unit, 0 or more with at most four decimals. Only on a variant; exactly one of amount and percent.
+             */
+            amount?: number | null;
+            /** Format: int32 */
+            categoryId?: number | null;
+            categoryName?: string | null;
+            /** Format: int32 */
+            id: number;
+            /**
+             * Format: double
+             * @description The variant's list price now in the list's currency, excluding VAT. Only for a caller with products:pricing-view.
+             */
+            listPrice?: number | null;
+            /**
+             * Format: double
+             * @description The quantity the row applies from, in the variant's unit, 0 or more with at most three decimals.
+             */
+            minQuantity: number;
+            /**
+             * Format: double
+             * @description A percentage off the list price, 0 to 100 with at most two decimals. Exactly one of amount and percent.
+             */
+            percent?: number | null;
+            /** Format: int32 */
+            priceListId: number;
+            /** Format: int32 */
+            productId?: number | null;
+            productName?: string | null;
+            /**
+             * Format: int32
+             * @description The row's own revision.
+             */
+            revision: number;
+            sku?: string | null;
+            /** @enum {string} */
+            target: "variant" | "category" | "all";
+            unit?: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            /**
+             * Format: date
+             * @description The first business calendar day the row applies, inclusive.
+             */
+            validFrom?: string | null;
+            /**
+             * Format: date
+             * @description The last business calendar day the row applies, inclusive.
+             */
+            validTo?: string | null;
+            /** Format: int32 */
+            variantId?: number | null;
+        };
+        /** @description Replaces everything of a row but its target. A field left out is cleared. */
+        PriceListRowUpdateRequest: {
+            /**
+             * Format: double
+             * @description A price in the list's currency per the variant's unit, 0 or more with at most four decimals. Only on a variant; exactly one of amount and percent.
+             */
+            amount?: number | null;
+            /**
+             * Format: int32
+             * @description The revision that was read. One that has moved on is a 409 revision_conflict.
+             */
+            expectedRevision: number;
+            /**
+             * Format: double
+             * @description The quantity the row applies from, in the variant's unit, 0 or more with at most three decimals. 0 when left out.
+             */
+            minQuantity?: number | null;
+            /**
+             * Format: double
+             * @description A percentage off the list price, 0 to 100 with at most two decimals. Exactly one of amount and percent.
+             */
+            percent?: number | null;
+            /**
+             * Format: date
+             * @description The first business calendar day the row applies, inclusive.
+             */
+            validFrom?: string | null;
+            /**
+             * Format: date
+             * @description The last business calendar day the row applies, inclusive.
+             */
+            validTo?: string | null;
+        };
+        PriceListUpdateRequest: {
+            /** @description Cannot change once the list has rows. */
+            currency: string;
+            /**
+             * Format: int32
+             * @description The revision that was read. One that has moved on is a 409 revision_conflict.
+             */
+            expectedRevision: number;
+            name: string;
+            /** @description Cannot change once the list has rows. */
+            pricesIncludeVat: boolean;
+        };
+        /** @description A variant's own row in a price list that is not archived. */
+        VariantPriceListRowResponse: {
+            /** @enum {string} */
+            audience: "everyone" | "selected";
+            currency: string;
+            /** Format: int32 */
+            priceListId: number;
+            priceListName: string;
+            pricesIncludeVat: boolean;
+            row: components["schemas"]["PriceListRowResponse"];
         };
         ProductCategoryResponse: {
             /** Format: int32 */
@@ -1830,6 +2317,54 @@ export interface operations {
             };
         };
     };
+    getProductsByIdVariantsByVariantIdPriceListRows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                variantId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantPriceListRowResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getProductsByIdVariantsByVariantIdPrices: {
         parameters: {
             query?: never;
@@ -2335,6 +2870,890 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
+            };
+        };
+    };
+    getProductsPriceCheck: {
+        parameters: {
+            query: {
+                variantId: number;
+                /** @description A three-letter ISO 4217 code. */
+                currency: string;
+                /** @description In the variant's unit, 0 or more with at most three decimals. 1 when left out. */
+                quantity?: number;
+                /** @description The customer that buys. Needs customers:view too. */
+                customerId?: number;
+                /** @description A business calendar day. The moment now when left out or today; any other day is judged at noon. */
+                day?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceCheckResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable — dependency_unavailable: a customer is named and the customers module is off. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["PriceListProblem"];
+                };
+            };
+        };
+    };
+    getProductsPriceLists: {
+        parameters: {
+            query?: {
+                page?: number;
+                /** @description 1 to 100, 25 when left out. */
+                pageSize?: number;
+                /** @description Matches the list's name. */
+                search?: string;
+                currency?: string;
+                audience?: "everyone" | "selected";
+                /** @description active when left out. */
+                status?: "active" | "archived" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponseOfPriceListResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+        };
+    };
+    postProductsPriceLists: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Conflict — price_list_name_taken, too_many_price_lists. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["PriceListProblem"];
+                };
+            };
+        };
+    };
+    getProductsPriceListsById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    putProductsPriceListsById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict — revision_conflict, price_list_name_taken, price_list_has_rows. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["PriceListProblem"];
+                };
+            };
+        };
+    };
+    deleteProductsPriceListsById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict — price_list_has_rows. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["PriceListProblem"];
+                };
+            };
+        };
+    };
+    postProductsPriceListsByIdArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListRevisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict — revision_conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["PriceListProblem"];
+                };
+            };
+        };
+    };
+    postProductsPriceListsByIdRestore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListRevisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict — revision_conflict, price_list_name_taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["PriceListProblem"];
+                };
+            };
+        };
+    };
+    putProductsPriceListsByIdCustomers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListCustomersRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict — revision_conflict, price_list_for_everyone. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["PriceListProblem"];
+                };
+            };
+            /** @description Service Unavailable — dependency_unavailable: the customers module is off. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["PriceListProblem"];
+                };
+            };
+        };
+    };
+    putProductsPriceListsByIdGroups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListGroupsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict — revision_conflict, price_list_for_everyone. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["PriceListProblem"];
+                };
+            };
+            /** @description Service Unavailable — dependency_unavailable: the customers module is off. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["PriceListProblem"];
+                };
+            };
+        };
+    };
+    getProductsPriceListsByIdRows: {
+        parameters: {
+            query?: {
+                page?: number;
+                /** @description 1 to 100, 25 when left out. */
+                pageSize?: number;
+                /** @description Matches the product's name, the SKU, the barcode or the category's name. */
+                search?: string;
+                target?: "variant" | "category" | "all";
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponseOfPriceListRowResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    postProductsPriceListsByIdRows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListRowRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListRowResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict — price_overlap, too_many_price_list_rows. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["PriceListProblem"];
+                };
+            };
+        };
+    };
+    putProductsPriceListsByIdRowsByRowId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                rowId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListRowUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListRowResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict — revision_conflict, price_overlap. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["PriceListProblem"];
+                };
+            };
+        };
+    };
+    deleteProductsPriceListsByIdRowsByRowId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                rowId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

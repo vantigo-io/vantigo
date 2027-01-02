@@ -186,6 +186,11 @@ func (d *contactsDirectory) Contact(_ context.Context, id int32) (*contracts.Con
 	return &c, nil
 }
 
+// Groups answers no group: nothing under test here reads a price list's.
+func (*contactsDirectory) Groups(context.Context, []uuid.UUID) ([]contracts.CustomerGroupEntry, error) {
+	return []contracts.CustomerGroupEntry{}, nil
+}
+
 func (d *contactsDirectory) ContactsForCustomer(_ context.Context, customerID int32) ([]contracts.ContactEntry, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()

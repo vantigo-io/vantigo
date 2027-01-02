@@ -107,6 +107,7 @@ describe("CustomerMergeModal", () => {
                 { kind: "customers.timelineEntries", count: 14 },
                 { kind: "customers.tags", count: 0 },
                 { kind: "projects.projects", count: 2 },
+                { kind: "products.priceLists", count: 1 },
                 { kind: "somewhere.else", count: 1 },
               ],
             })
@@ -127,7 +128,7 @@ describe("CustomerMergeModal", () => {
       body: JSON.stringify({ sourceId: 1005, revision: 4 }),
     });
     expect(await screen.findByText("#5 Acme Norge AS was merged into this customer.")).toBeInTheDocument();
-    for (const moved of ["3 contacts", "14 timeline entries", "2 projects", "1 × somewhere.else"]) {
+    for (const moved of ["3 contacts", "14 timeline entries", "2 projects", "1 price list", "1 × somewhere.else"]) {
       expect(screen.getByText(moved)).toBeInTheDocument();
     }
     expect(screen.queryByText(/^0 /)).not.toBeInTheDocument();

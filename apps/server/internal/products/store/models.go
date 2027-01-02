@@ -11,6 +11,47 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type ProductsPriceList struct {
+	ID               int32
+	Name             string
+	Currency         string
+	Audience         string
+	PricesIncludeVat bool
+	ArchivedAt       *time.Time
+	Revision         int32
+	CreatedAt        time.Time
+	CreatedBy        uuid.UUID
+	UpdatedAt        time.Time
+	UpdatedBy        uuid.UUID
+}
+
+type ProductsPriceListCustomer struct {
+	PriceListID int32
+	CustomerID  int32
+}
+
+type ProductsPriceListGroup struct {
+	PriceListID int32
+	GroupID     uuid.UUID
+}
+
+type ProductsPriceListRow struct {
+	ID          int32
+	PriceListID int32
+	Target      string
+	VariantID   *int32
+	CategoryID  *int32
+	PackagingID *int32
+	MinQuantity pgtype.Numeric
+	Amount      pgtype.Numeric
+	Percent     pgtype.Numeric
+	ValidFrom   pgtype.Date
+	ValidTo     pgtype.Date
+	Revision    int32
+	UpdatedAt   time.Time
+	UpdatedBy   uuid.UUID
+}
+
 type ProductsProduct struct {
 	ID            int32
 	Name          string

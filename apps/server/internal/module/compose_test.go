@@ -708,6 +708,11 @@ func (*fakeDirectory) ContactsByEmail(context.Context, string) ([]contracts.Cont
 	return nil, nil
 }
 
+// Groups answers no group: nothing under test here reads a price list's.
+func (*fakeDirectory) Groups(context.Context, []uuid.UUID) ([]contracts.CustomerGroupEntry, error) {
+	return []contracts.CustomerGroupEntry{}, nil
+}
+
 func (*fakeDirectory) ContactsForCustomer(context.Context, int32) ([]contracts.ContactEntry, error) {
 	return nil, nil
 }
@@ -3330,6 +3335,11 @@ func TestCompose_PresetConsumptionSurvivesWhenNoProvider(t *testing.T) {
 // ProductImages and OpenProductImage are the catalog's image calls (messenger
 // design N15), which this test never asks.
 func (*fakeProductCatalog) ProductImages(context.Context, int32, string) ([]contracts.ProductImage, error) {
+	return nil, nil
+}
+
+// ResolvePrices answers nothing: no module under test here prices from lists.
+func (*fakeProductCatalog) ResolvePrices(context.Context, contracts.PriceRequest) ([]contracts.ResolvedPrice, error) {
 	return nil, nil
 }
 

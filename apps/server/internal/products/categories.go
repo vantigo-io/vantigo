@@ -297,11 +297,20 @@ func (s *server) DeleteProductsCategoriesById(ctx context.Context, req gen.Delet
 				"Category has products", "Reassign or uncategorise the products before deleting the category.",
 				http.StatusConflict)), nil
 		}
+		hasRows, rErr := q.CategoryHasPriceListRows(ctx, req.Id)
+		if rErr != nil {
+			return nil, fmt.Errorf("products: check price lists: %w", rErr)
+		}
+		if hasRows {
+			return gen.DeleteProductsCategoriesById409ApplicationProblemPlusJSONResponse(apicommon.ProblemStatus(
+				"Category has price list rows", "Remove the category from the price lists before deleting it.",
+				http.StatusConflict)), nil
+		}
 		// Lost an actual race: whatever blocked the delete a moment ago is
-		// already gone by the time these two follow-up checks ran. Still a
+		// already gone by the time these follow-up checks ran. Still a
 		// real conflict from the caller's point of view — the delete did
-		// fail — so it still answers 409, just with neither of .NET's two
-		// specific titles, since neither reason is true any more.
+		// fail — so it still answers 409, just with none of the
+		// specific titles, since no reason is true any more.
 		return gen.DeleteProductsCategoriesById409ApplicationProblemPlusJSONResponse(apicommon.ProblemStatus(
 			"Category is still referenced",
 			"The category could not be deleted because something still referenced it. Try again.",

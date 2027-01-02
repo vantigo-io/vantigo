@@ -535,8 +535,8 @@ file](/en/reference/customers/#export-and-import-from-a-file).
 When two records are the same customer, open the one to keep and press **Merge…**
 (`customers:merge`). In **Merge a duplicate into {name}**, search for the duplicate by
 name or number. The dialog explains what happens: the duplicate's contacts, addresses,
-timeline, tags and attachments — and what Projects, Energy and Communications hold for it — move to
-this customer; its own details stay readable in this customer's timeline; and it is
+timeline, tags and attachments — and what Projects, Energy, Communications and Products hold for
+it — move to this customer; its own details stay readable in this customer's timeline; and it is
 archived. This customer keeps every detail of its own.
 
 **Merge** is held back, and the dialog says why, when the two are of different types

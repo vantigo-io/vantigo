@@ -665,6 +665,7 @@ var mergeKindNouns = map[string][2]string{
 	mergeKindTimelineEntries:                 {"timeline entry", "timeline entries"},
 	mergeKindTags:                            {"tag", "tags"},
 	mergeKindAttachments:                     {"attachment", "attachments"},
+	"products.priceLists":                    {"price list", "price lists"},
 	"projects.projects":                      {"project", "projects"},
 	"energy.supplyPeriods":                   {"supply period", "supply periods"},
 	"invoices.invoices":                      {"invoice document", "invoice documents"},

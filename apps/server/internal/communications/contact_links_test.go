@@ -37,6 +37,11 @@ func (contactsDirectory) Contact(_ context.Context, id int32) (*contracts.Contac
 	return nil, nil
 }
 
+// Groups answers no group: nothing under test here reads a price list's.
+func (contactsDirectory) Groups(context.Context, []uuid.UUID) ([]contracts.CustomerGroupEntry, error) {
+	return []contracts.CustomerGroupEntry{}, nil
+}
+
 func (contactsDirectory) ContactsForCustomer(_ context.Context, customerID int32) ([]contracts.ContactEntry, error) {
 	if customerID == 1001 {
 		return []contracts.ContactEntry{{ID: 2001, FirstName: "Test", LastName: "Contact 2001"}}, nil
