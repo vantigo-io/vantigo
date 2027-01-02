@@ -85,7 +85,7 @@ Branch `feat/invoices-billing-schedules`. SB1–SB5, SB7, SB11–SB19, SB21–SB
 
 1. `mig/<next free>_invoices_billing_schedules.sql`: the four tables of design §9, their
    checks, indexes and the history's trigger; `billing_runs.schedule_id` and
-   `occurrence_id`; the down.
+   `occurrence_id`; the fence's column on `billing_run_items` (step 5); the down.
 2. `inv/billing_calendar.go`: pure functions — the latest planned date at or before a moment,
    the next *n*, the business-day move, the `through` rules. No database, no clock.
 3. `inv/queries/billing_schedules.sql` and `inv/billing_schedules.go`: the handlers,
@@ -95,6 +95,20 @@ Branch `feat/invoices-billing-schedules`. SB1–SB5, SB7, SB11–SB19, SB21–SB
 5. `inv/billing_schedules_worker.go`: note, claim, run (SB12), the grace, the codes. Clock
    from `Deps.Clock`; add the file to `.golangci.yml`'s clock allow-list only if it needs the
    nil fallback.
+
+   **Fence scheduled runs from old workers**, in this PR, before anything can issue. A worker
+   of an earlier release claims every queued item whose `next_attempt_at` has passed and
+   ignores settings it does not know: confirmed for `documents`, where it bills both kinds, and
+   it would ignore `review_limit` in PR 3 the same way. So a scheduled run's items get a
+   `next_attempt_at` in the far future — a real date, not `infinity`, which pgx cannot scan
+   into the `time.Time` the old reads use — and their real due time in a new nullable column
+   that only the new queries read. `ClaimBillingRunItem`, `RetryBillingRunItem` and
+   `ReleaseBillingRunItem` take and write that column where it is set, and never move
+   `next_attempt_at` back. A manual run's items leave it null and work as before.
+
+   Checked by PR 1's reviewer against the old code: the old worker leaves such an item queued,
+   and the old Cancel still works. After a rollback the run waits, holding the one place for an
+   unfinished run, until someone cancels it; the upgrade notes say so.
 6. `inv/module.go` (register it under the switch), `srv/config/config.go`
    (`INVOICES_BILLING_SCHEDULES_ENABLED`), `inv/meta.go`, `inv/live.go`
    (`schedule.changed`).
@@ -114,6 +128,9 @@ Branch `feat/invoices-billing-schedules`. SB1–SB5, SB7, SB11–SB19, SB21–SB
 - `billing_schedules_worker_test.go` and `..._races_test.go`: two workers; a crash on each
   side of the commit; races with a manual run; grace; superseding; each waiting code; access
   lost and taken over; a pool of one.
+- `billing_worker_test.go`: the fence. The previous release's claim statement, kept in the test
+  as text, finds no item of a scheduled run — when it is made, after a retry and after a
+  release — while the new claim does; cancel ends it; a manual run's item is found by both.
 - `customer_slots_test.go`: merge onto a named customer and erasure of the last one, which
   must not become everyone.
 - `attention_test.go`: each type appears and clears.
@@ -124,6 +141,8 @@ Branch `feat/invoices-billing-schedules`. SB1–SB5, SB7, SB11–SB19, SB21–SB
 
 - `en/reference/invoices.md`: a *Schedules* section after *Billing runs*; permissions,
   endpoints, attention, retention, API keys; *What comes next*.
+- `en/admin/installation.md` and `nb/`: in the release's upgrade notes, what a rollback leaves of
+  a scheduled run.
 - `en/admin/configuration.md`, `en/admin/installation.md` and both `nb/`: the switch, the
   worker in the list of those safe on several instances, and **turn it off on a copy of
   production**.

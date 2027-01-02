@@ -17,7 +17,7 @@ import (
 // Delivery B's review (orders design O36, O39, as amended): Invoices owns
 // the cleanup of the allocations it took — the ledger, the reconcile, a
 // billing run item's retry — and keeps a line billing an allocation as the
-// allocation is; an order in another currency is blocked, not refused whole;
+// allocation is; an order in a currency not turned on is blocked, not refused whole;
 // a combined draft states one delivery address.
 
 // takenRow is an allocation's ledger row: whether it is there, and released.

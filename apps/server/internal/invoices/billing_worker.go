@@ -388,8 +388,8 @@ func (c *billingClaim) bill(ctx context.Context) (itemOutcome, error) {
 // again, so this item's documents of an earlier attempt are not drafted
 // twice, and are carried on instead. What the run does not take — its orders
 // or its subscriptions (scheduled billing design SB6) — is passed over
-// without a word and stays due. An order in another currency than the
-// settings' is left out and named in the outcome's detail. Nothing left and
+// without a word and stays due. An order in a currency neither NOK nor
+// turned on in the settings is left out and named in the outcome's detail. Nothing left and
 // nothing made before is skipped: currency_not_enabled when only such
 // orders are due, orders_held_by_drafts when drafts of the customer hold
 // what the run takes of its orders, else no_orders_due. Every line of every order

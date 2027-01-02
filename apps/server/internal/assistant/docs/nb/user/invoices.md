@@ -780,8 +780,8 @@ siden av **Ny faktura** øverst i fakturalisten, som vises når Ordre-modulen er
    nummer, **Deres ref.** og **Levering**-dato, avkrysset. Fjern krysset for dem som skal
    vente. En ordre som ikke kan faktureres nå, er grået ut og sier hvorfor: *Ordren er et
    utkast: bekreft den før den faktureres.*, *Ordren er satt på vent.* eller — for en ordre
-   i en annen valuta enn fakturainnstillingenes — *Ordren er i en annen valuta enn
-   fakturaene lages i, så den kan ikke faktureres her.*
+   i en valuta som verken er NOK eller slått på i fakturainnstillingene — *Ordren er i en
+   valuta som ikke er slått på i innstillingene.*
 2. **Linjer.** Linjene til hver valgte ordre, med **Gjenstår å fakturere**, **Faktureres
    nå**, **Gjenstår etter**, enhetsprisen og **Beløp**. **Faktureres nå** starter med alt
    som gjenstår. Sett det ned for å fakturere deler av en linje — **delfakturering**: det
@@ -879,7 +879,7 @@ dag ved etterskuddsfakturering — og ingen som starter mer enn tolv måneder fr
 over **Fakturakjøringer** og kjøringens side sier hva hver kjøring fakturerer.
 
 En ordre på vent eller som fortsatt er et utkast, tas ikke med. Det gjør heller ikke en
-ordre i en valuta som ikke er slått på i fakturainnstillingene: kundens rad nevner den —
+ordre i en valuta som verken er NOK eller slått på i fakturainnstillingene: kundens rad nevner den —
 *Orders 2212 (EUR) are in a currency not turned on in the settings …* — og blir **Hoppet
 over** med *Valutaen er ikke slått på i innstillingene.* når ingenting annet skulle
 faktureres. En ordre i en valuta som er slått på, faktureres i den, på en egen faktura.
@@ -905,7 +905,7 @@ linjen når det gjelder én — *Ordre 2210, linje 3: …*:
 - *Det er mer enn det som gjenstår å fakturere på linjen. Sett ned antallet.* — noen har
   fakturert deler av den i mellomtiden.
 - *Linjen kan ikke lenger faktureres: den er allerede fakturert, eller ordren er endret.*
-- en ordre er ikke i NOK (velg bare ordrene veiviseren tilbyr), mva-koden på linjen tilbys ikke lenger, en faktura ville fått mer
+- en ordre er i en valuta som ikke er slått på i innstillingene (velg bare ordrene veiviseren tilbyr), mva-koden på linjen tilbys ikke lenger, en faktura ville fått mer
   enn 500 linjer (velg færre linjer, eller én faktura per ordre), eller kunden kan ikke
   faktureres, som for **Ny faktura**.
 

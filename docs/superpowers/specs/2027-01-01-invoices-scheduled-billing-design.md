@@ -189,6 +189,12 @@ There is no general scheduler and no cron expression anywhere, and this adds nei
      `billing_runs.occurrence_id` is unique as the last guard.
 
   What the customer sees twice is prevented lower down, by the holds in §1.
+
+  A scheduled run's items are **out of reach of a worker from a release before schedules**.
+  During a rolling upgrade such a worker still claims any item that is due, and would carry it
+  without the review limit, the per-customer permission check or whatever else it does not
+  know, with no person watching. The items are therefore written so that only a worker that
+  knows schedules finds them due (the plan's PR 2).
 - **SB13 — Overlap with other runs.** Only one run is unfinished at a time.
   - An occurrence that meets one waits with `billing_run_active` and is tried each minute.
   - A person who starts a run while a scheduled one is going gets today's 409 with the run's

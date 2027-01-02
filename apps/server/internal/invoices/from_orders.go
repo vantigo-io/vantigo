@@ -74,9 +74,9 @@ func orderLineConflict(code string, lineID int64, detail string) *gen.InvoicesCo
 //
 // The wizard's first two steps (O37, O39): exactly one of customerId,
 // orderId and every; Orders' DueOrders for it, the customers named as the
-// directory names them. An order in another currency than the settings' is
-// answered blocked currency_not_supported, as Orders answers a draft or one
-// on hold. Nothing is written and nothing allocated.
+// directory names them. An order in a currency neither NOK nor turned on in
+// the settings is answered blocked currency_not_enabled, as Orders answers a
+// draft or one on hold. Nothing is written and nothing allocated.
 func (s *server) GetInvoicesFromOrdersDue(ctx context.Context, req gen.GetInvoicesFromOrdersDueRequestObject) (gen.GetInvoicesFromOrdersDueResponseObject, error) {
 	p := req.Params
 	due := contracts.DueOrdersRequest{Every: p.Every != nil && *p.Every}

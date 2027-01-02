@@ -772,9 +772,9 @@ Open the wizard from the order — **Invoice** on a confirmed order in Orders
    more — and every order of theirs with lines left to invoice is listed with its number,
    **Your ref.** and **Delivery** date, ticked. Untick the ones to leave for later. An
    order that cannot be invoiced now is greyed out and says why: *A draft order: confirm it
-   before invoicing it.*, *The order is on hold.*, or — for an order in another currency
-   than the invoice settings' — *The order is in another currency than invoices are made
-   in, so it cannot be invoiced here.*
+   before invoicing it.*, *The order is on hold.*, or — for an order in a currency that
+   is neither NOK nor turned on in the invoice settings — *The order is in a currency not
+   turned on in the settings.*
 2. **Lines.** Each chosen order's lines, with **Left to invoice**, **To invoice**,
    **Remaining after**, the unit price and the **Amount**. **To invoice** starts at all
    that is left. Lower it to invoice part of a line — **part invoicing**: what remains
@@ -870,8 +870,8 @@ A subscription is invoiced for every period due through the run's day — its fi
 arrears — and none starting more than twelve months ahead. The list of **Billing runs** and
 the run's page say what each run invoices.
 
-An order on hold or still a draft is left out. So is an order in a currency that is not
-turned on in the invoice settings: the customer's row names it — *Orders 2212 (EUR) are in a
+An order on hold or still a draft is left out. So is an order in a currency that is neither
+NOK nor turned on in the invoice settings: the customer's row names it — *Orders 2212 (EUR) are in a
 currency not turned on in the settings …* — and is **Skipped** with *The currency is not
 turned on in the settings.* when nothing else was due. An order in a currency that is turned
 on is invoiced in it, on an invoice of its own. The run is
@@ -896,7 +896,7 @@ order and line when it is about one — *Order 2210, line 3: …*:
 - *That is more than is left to invoice of the line. Lower the quantity.* — someone
   invoiced part of it meanwhile.
 - *The line can no longer be invoiced: it is invoiced already, or its order changed.*
-- an order is not in NOK (choose only the orders the wizard offers), the line's VAT code is no longer offered, an invoice would have
+- an order is in a currency not turned on in the settings (choose only the orders the wizard offers), the line's VAT code is no longer offered, an invoice would have
   more than 500 lines (choose fewer lines, or one invoice per order), or the customer
   cannot be invoiced, as for **New invoice**.
 
