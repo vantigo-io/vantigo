@@ -36,11 +36,28 @@ func newCustomerReferenceHolder(d module.Deps) contracts.CustomerReferenceHolder
 // advances, so a page opened before the merge answers revision_conflict rather
 // than writing the absorbed customer back. The survivor may end on more lists
 // than before, and pays the lowest of them: a merge drops no agreement.
+//
+// A customer can be put on a list while it is being merged away, by a write
+// that asked the directory before the merge committed. The two exclude each
+// other on an advisory lock, each taking it before any price list: the write
+// first, the merge then finds the row it added; the merge first, the write then
+// finds the customer in price_list_merged_customers, recorded here in the
+// merge's transaction, and refuses it. Nothing is left to do after either
+// commit. The order cannot deadlock: a write holds nothing when it asks for the
+// advisory lock and waits afterwards for its one list only, which no merge can
+// hold meanwhile, and nothing else takes the advisory lock. Two merges take
+// it at the same place in the holders' order.
 func (h customerReferenceHolder) RepointCustomer(ctx context.Context, tx pgx.Tx, from, into int32) ([]contracts.RepointedReferences, error) {
 	if from == into {
 		return []contracts.RepointedReferences{{Kind: customerReferenceKindPriceLists}}, nil
 	}
 	q := store.New(tx)
+	if err := q.LockPriceListCustomersForMerge(ctx); err != nil {
+		return nil, fmt.Errorf("products: lock price lists' customers: %w", err)
+	}
+	if err := q.RecordMergedCustomer(ctx, store.RecordMergedCustomerParams{CustomerID: from, MergedInto: into}); err != nil {
+		return nil, fmt.Errorf("products: record that customer %d was merged into %d: %w", from, into, err)
+	}
 	lists, err := q.LockCustomerPriceLists(ctx, from)
 	if err != nil {
 		return nil, fmt.Errorf("products: lock customer %d's price lists: %w", from, err)

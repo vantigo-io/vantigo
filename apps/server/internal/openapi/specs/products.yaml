@@ -83,7 +83,7 @@ components:
                     format: double
                     type: number
                 skippedPriceLists:
-                    description: The names of the lists left out because they include VAT and no rate is known.
+                    description: 'The names of the lists that have a row for the variant and were left out, because they include VAT and no rate is known. price may still be the right one: a list tried earlier may have given it.'
                     items:
                         type: string
                     type: array
@@ -185,10 +185,11 @@ components:
         PriceListCustomersRequest:
             properties:
                 customerIds:
-                    description: Every customer the list is for; one left out is taken off.
+                    description: Every customer the list is for, at most 1000; one left out is taken off.
                     items:
                         format: int32
                         type: integer
+                    maxItems: 1000
                     type: array
                 expectedRevision:
                     description: The revision that was read. One that has moved on is a 409 revision_conflict.
@@ -277,7 +278,7 @@ components:
                     format: int32
                     type: integer
                 groups:
-                    description: The groups the list is for, by name. Only on the answer of one list.
+                    description: The groups the list is for, by name. Only on the answer of one list, and only for a caller who may see customers (customers:view); groupCount always says how many there are.
                     items:
                         $ref: '#/components/schemas/PriceListGroup'
                     type: array
@@ -3001,7 +3002,7 @@ paths:
             x-vantigo-access: permission:products:price-lists-manage+products:price-lists-view
     /api/v1/products/price-lists/{id}/groups:
         put:
-            description: A group added must exist; a deleted one the list already has may stay.
+            description: Needs customers:view too. A group added must exist; a deleted one the list already has may stay.
             operationId: putProductsPriceListsByIdGroups
             parameters:
                 - in: path

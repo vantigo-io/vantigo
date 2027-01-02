@@ -24,24 +24,33 @@ import (
 // it turned off a list still reads, with ids for names, and changing the sets
 // is 503 dependency_unavailable.
 
-// customersView is the customers module's key for seeing customers. Which
-// customers have an agreed price is customer data, so naming them, in an
-// answer or a request, needs it beside the price lists' own keys (PU32). It is
+// maxPriceListCustomers is how many customers one list names. More than that is
+// what a customer group is for.
+const maxPriceListCustomers = 1000
+
+// customersView is the customers module's key for seeing customers and their
+// groups. Which of them have an agreed price is customer data, so naming them,
+// in an answer or a request, needs it beside the price lists' own keys (PU32);
+// the customers module's own list of groups needs it too. It is
 // checked here and not in the contract's x-vantigo-access: the router refuses
 // a rule naming a permission that is not in the composed catalog, and the
 // catalog has it only while the customers module is on.
 const customersView = "customers:view"
 
-// maySeeCustomers reports whether the caller may be told which customers a
-// list is for. With the customers module off nobody holds its key, and only
+// maySeeCustomers reports whether the caller may be told which customers and
+// groups a list is for. With the customers module off nobody holds its key, and only
 // ids are left to tell: the price list key alone opens those.
 func (s *server) maySeeCustomers(ctx context.Context) bool {
 	return s.deps.Directory == nil || s.hasPermission(ctx, customersView)
 }
 
 // priceListGroups is the list's groups by name, a deleted one — or every one,
-// with the customers module off — without a name, last.
+// with the customers module off — without a name, last; nil for a caller who may
+// not see them.
 func (s *server) priceListGroups(ctx context.Context, q *store.Queries, listID int32) (*[]gen.PriceListGroup, error) {
+	if !s.maySeeCustomers(ctx) {
+		return nil, nil
+	}
 	ids, err := q.PriceListGroupIDs(ctx, listID)
 	if err != nil {
 		return nil, fmt.Errorf("products: price list groups: %w", err)
@@ -137,8 +146,9 @@ func (s *server) selectedPriceList(ctx context.Context, q *store.Queries, id, ex
 // PutProductsPriceListsByIdGroups Replace the customer groups a price list is for
 // (PUT /api/v1/products/price-lists/{id}/groups)
 //
-// A group added must exist. One the list already has may stay though it was
-// deleted since (PU35).
+// Naming a group needs customers:view beside the price list keys. A group added
+// must exist; one the list already has may stay though it was deleted since
+// (PU35).
 func (s *server) PutProductsPriceListsByIdGroups(ctx context.Context, req gen.PutProductsPriceListsByIdGroupsRequestObject) (gen.PutProductsPriceListsByIdGroupsResponseObject, error) {
 	if req.Body.GroupIds == nil {
 		// Left out is not an empty set: it would take everyone off the list.
@@ -151,6 +161,8 @@ func (s *server) PutProductsPriceListsByIdGroups(ctx context.Context, req gen.Pu
 		return nil, err
 	case refused == nil:
 		return gen.PutProductsPriceListsByIdGroups200JSONResponse(out), nil
+	case refused.forbidden:
+		return gen.PutProductsPriceListsByIdGroups403JSONResponse(apicommon.ForbiddenBody()), nil
 	case refused.notFound:
 		return gen.PutProductsPriceListsByIdGroups404Response{}, nil
 	case refused.errs != nil:
@@ -163,6 +175,9 @@ func (s *server) PutProductsPriceListsByIdGroups(ctx context.Context, req gen.Pu
 
 func (s *server) replaceGroups(ctx context.Context, id, expectedRevision int32, groupIDs []uuid.UUID) (gen.PriceListResponse, *priceListRefusal, error) {
 	var none gen.PriceListResponse
+	if !s.maySeeCustomers(ctx) {
+		return none, &priceListRefusal{forbidden: true}, nil
+	}
 	q := store.New(s.deps.Pool)
 	if refused, err := s.selectedPriceList(ctx, q, id, expectedRevision); refused != nil || err != nil {
 		return none, refused, err
@@ -200,7 +215,9 @@ func (s *server) replaceGroups(ctx context.Context, id, expectedRevision int32, 
 //
 // Naming a customer needs customers:view beside the price list keys. A
 // customer added must exist and be neither archived — an anonymised person is
-// — nor merged away; one the list already has may stay whatever it has become.
+// — nor merged away; one the list already has may stay whatever it has become. A
+// merge that commits after the directory was asked is found under the lock the
+// merge takes (customer_holder.go).
 func (s *server) PutProductsPriceListsByIdCustomers(ctx context.Context, req gen.PutProductsPriceListsByIdCustomersRequestObject) (gen.PutProductsPriceListsByIdCustomersResponseObject, error) {
 	if req.Body.CustomerIds == nil {
 		// Left out is not an empty set: it would take everyone off the list.
@@ -230,6 +247,9 @@ func (s *server) replaceCustomers(ctx context.Context, id, expectedRevision int3
 	if !s.maySeeCustomers(ctx) {
 		return none, &priceListRefusal{forbidden: true}, nil
 	}
+	if len(customerIDs) > maxPriceListCustomers {
+		return none, invalidPriceList("customerIds", fmt.Sprintf("A price list names at most %d customers, but %d were given. Use a customer group for more.", maxPriceListCustomers, len(customerIDs))), nil
+	}
 	q := store.New(s.deps.Pool)
 	if refused, err := s.selectedPriceList(ctx, q, id, expectedRevision); refused != nil || err != nil {
 		return none, refused, err
@@ -256,12 +276,25 @@ func (s *server) replaceCustomers(ctx context.Context, id, expectedRevision int3
 		case !ok:
 			return none, invalidPriceList("customerIds", fmt.Sprintf("Customer %d does not exist.", customerID)), nil
 		case e.MergedInto != nil:
-			return none, invalidPriceList("customerIds", fmt.Sprintf("Customer %d was merged into customer %d.", customerID, *e.MergedInto)), nil
+			return none, mergedCustomer(customerID, *e.MergedInto), nil
 		case e.Archived:
 			return none, invalidPriceList("customerIds", fmt.Sprintf("Customer %d is archived.", customerID)), nil
 		}
 	}
-	return s.writePriceList(ctx, id, &expectedRevision, func(txq *store.Queries, list store.ProductsPriceList, w priceListWriter) (store.ProductsPriceList, error) {
+	lockOutMerges := func(txq *store.Queries) error {
+		if err := txq.LockPriceListCustomersShared(ctx); err != nil {
+			return fmt.Errorf("products: lock price lists' customers: %w", err)
+		}
+		merged, err := txq.MergedCustomers(ctx, added)
+		if err != nil {
+			return fmt.Errorf("products: read merged customers: %w", err)
+		}
+		if len(merged) > 0 {
+			return mergedCustomer(merged[0].CustomerID, merged[0].MergedInto)
+		}
+		return nil
+	}
+	return s.writePriceListAfter(ctx, id, &expectedRevision, lockOutMerges, func(txq *store.Queries, list store.ProductsPriceList, w priceListWriter) (store.ProductsPriceList, error) {
 		if err := txq.DeletePriceListCustomers(ctx, id); err != nil {
 			return list, fmt.Errorf("products: clear price list customers: %w", err)
 		}
@@ -270,6 +303,10 @@ func (s *server) replaceCustomers(ctx context.Context, id, expectedRevision int3
 		}
 		return touchPriceList(ctx, txq, list, w)
 	})
+}
+
+func mergedCustomer(id, into int32) *priceListRefusal {
+	return invalidPriceList("customerIds", fmt.Sprintf("Customer %d was merged into customer %d.", id, into))
 }
 
 func touchPriceList(ctx context.Context, txq *store.Queries, list store.ProductsPriceList, w priceListWriter) (store.ProductsPriceList, error) {

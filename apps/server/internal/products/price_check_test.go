@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
@@ -365,4 +366,58 @@ func countQueries(spans []sdktrace.ReadOnlySpan) int {
 		}
 	}
 	return n
+}
+
+// TestResolverRows_ReadsNoListWhole is the plan of the resolver's rows query as
+// the server sends it — the statement pgx prepared, planned for its parameters
+// and generically — over three lists of 20,000 rows of other variants: each of
+// the query's three ways in has an index, so no list is read whole.
+func TestResolverRows_ReadsNoListWhole(t *testing.T) {
+	t.Parallel()
+	h, c := priceListHarness(t, modtest.WithPoolMaxConns(1))
+	category := insertCategory(t, h, "Drikke", nil)
+	v := insertVariant(t, h, "Kaffe", &category, map[string]string{"NOK": "100"})
+	h.Exec(t, `INSERT INTO products.product_variants (product_id, sku, unit, option_values, created_at, updated_at)
+		SELECT $1, 'OTHER-' || n, 'stk', '{}', now(), now() FROM generate_series(1, 20000) n`, v.productID)
+	h.Exec(t, `INSERT INTO products.price_lists (name, currency, audience, created_at, created_by, updated_at, updated_by)
+		SELECT 'Liste ' || n, 'NOK', 'everyone', now(), $1, now(), $1 FROM generate_series(1, 3) n`, uuid.New())
+	for n := range 3 {
+		h.Exec(t, `INSERT INTO products.price_list_rows (price_list_id, target, variant_id, amount, updated_at, updated_by)
+			SELECT l.id, 'variant', v.id, 90, now(), $1 FROM products.price_lists l CROSS JOIN products.product_variants v
+			WHERE l.name = $2 AND v.sku LIKE 'OTHER-%'`, uuid.New(), fmt.Sprintf("Liste %d", n+1))
+	}
+	h.Exec(t, `ANALYZE products.price_list_rows`)
+	h.Exec(t, `ANALYZE products.price_lists`)
+	l := createList(t, c, "Prosent", "NOK", "everyone", false)
+	addRow(t, c, l.Id, map[string]any{"target": "all", "percent": 10})
+
+	ctx := context.Background()
+	got, err := products.Module().Products(h.Deps()).ResolvePrices(ctx, contracts.PriceRequest{Currency: "NOK", At: h.Now(), Lines: []contracts.PriceLine{{VariantID: v.variantID, Quantity: "1"}}})
+	if err != nil || *got[0].Net != "90.00" {
+		t.Fatalf("%+v, %v; want 90.00", got, err)
+	}
+	// The pool's one connection holds the statement just run.
+	var name string
+	if err := h.Pool().QueryRow(ctx, `SELECT name FROM pg_prepared_statements WHERE statement LIKE '-- name: ResolverRows %'`).Scan(&name); err != nil {
+		t.Fatalf("the resolver's prepared statement: %v", err)
+	}
+	listIDs := modtest.One[string](t, h, `SELECT array_agg(id)::text FROM products.price_lists`)
+	for _, mode := range []string{"force_custom_plan", "force_generic_plan"} {
+		if _, err := h.Pool().Exec(ctx, `SET plan_cache_mode = `+mode); err != nil {
+			t.Fatal(err)
+		}
+		rows, err := h.Pool().Query(ctx, fmt.Sprintf(`EXPLAIN (ANALYZE, BUFFERS) EXECUTE %q('%s', ARRAY[%d], ARRAY[%d], DATE '2027-02-15')`, name, listIDs, v.variantID, category), pgx.QueryExecModeSimpleProtocol)
+		if err != nil {
+			t.Fatal(err)
+		}
+		plan, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := strings.Join(plan, "\n")
+		t.Logf("%s\n%s", mode, text)
+		if !strings.Contains(text, "ix_price_list_rows_all") || strings.Contains(text, "ix_price_list_rows_list") || strings.Contains(text, "Seq Scan on price_list_rows") {
+			t.Errorf("%s reads whole lists:\n%s", mode, text)
+		}
+	}
 }

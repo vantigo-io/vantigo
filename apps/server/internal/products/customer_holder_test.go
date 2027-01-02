@@ -127,6 +127,107 @@ func TestCustomerReferences_TheSurvivorPaysTheLowerAgreement(t *testing.T) {
 	}
 }
 
+// setCustomersAsync replaces a list's customers in the background.
+func setCustomersAsync(c *modtest.Client, l priceListJSON, ids ...int32) (<-chan *modtest.Response, <-chan struct{}) {
+	out, finished := make(chan *modtest.Response, 1), make(chan struct{})
+	go func() {
+		defer close(finished)
+		out <- c.Do(http.MethodPut, listPath(l.Id, "customers"), map[string]any{"customerIds": ids, "expectedRevision": l.Revision})
+	}()
+	return out, finished
+}
+
+// TestPriceListCustomers_AddedWhileMerged_MergeFirst is a customer put on a
+// list while its merge is under way: the directory still says it exists, the
+// write waits for the merge, and then refuses the customer — or, the merge
+// rolled back, takes it.
+func TestPriceListCustomers_AddedWhileMerged_MergeFirst(t *testing.T) {
+	t.Parallel()
+	for name, commits := range map[string]bool{"committed": true, "rolled back": false} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			h, c := priceListHarness(t)
+			l := createList(t, c, "Avtale", "NOK", "selected", false)
+			var answer <-chan *modtest.Response
+			inCallersTx(t, h, commits, func(tx pgx.Tx) {
+				if _, err := products.Module().CustomerReferences(h.Deps()).RepointCustomer(context.Background(), tx, customerBakeri, customerNordlys); err != nil {
+					t.Fatal(err)
+				}
+				var finished <-chan struct{}
+				answer, finished = setCustomersAsync(c, l, customerPlain, customerBakeri)
+				awaitLockWaiters(t, h, 1, finished)
+			})
+			r := <-answer
+			if !commits {
+				if r.Status != http.StatusOK {
+					t.Errorf("after a merge rolled back: status %d body %s, want 200", r.Status, r.Body)
+				}
+				return
+			}
+			var problem struct {
+				Errors map[string][]string `json:"errors"`
+			}
+			r.JSON(&problem)
+			if r.Status != http.StatusBadRequest || len(problem.Errors["customerIds"]) != 1 {
+				t.Errorf("status %d body %s, want a 400 on customerIds", r.Status, r.Body)
+			}
+			if got := customersOf(t, h, l.Id); len(got) != 0 {
+				t.Errorf("the list is for %v after the refusal, want nobody", got)
+			}
+		})
+	}
+}
+
+// TestPriceListCustomers_AddedWhileMerged_WriteFirst is the other order: the
+// write has begun when the merge comes, so the merge waits for it and then
+// moves the customer it added.
+func TestPriceListCustomers_AddedWhileMerged_WriteFirst(t *testing.T) {
+	t.Parallel()
+	h, c := priceListHarness(t)
+	l := createList(t, c, "Avtale", "NOK", "selected", false)
+	ctx := context.Background()
+	gate, err := h.Pool().Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = gate.Rollback(ctx) }()
+	if _, err := gate.Exec(ctx, `SELECT id FROM products.price_lists WHERE id = $1 FOR UPDATE`, l.Id); err != nil {
+		t.Fatal(err)
+	}
+	answer, finished := setCustomersAsync(c, l, customerBakeri)
+	awaitLockWaiters(t, h, 1, finished) // the write waits for the list
+
+	type merge struct {
+		moved []contracts.RepointedReferences
+		err   error
+	}
+	merged, mergeDone := make(chan merge, 1), make(chan struct{})
+	go func() {
+		defer close(mergeDone)
+		var m merge
+		m.err = pgx.BeginFunc(ctx, h.Pool(), func(tx pgx.Tx) error {
+			var err error
+			m.moved, err = products.Module().CustomerReferences(h.Deps()).RepointCustomer(ctx, tx, customerBakeri, customerNordlys)
+			return err
+		})
+		merged <- m
+	}()
+	awaitLockWaiters(t, h, 2, mergeDone) // and the merge for the write
+	if err := gate.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if r := <-answer; r.Status != http.StatusOK {
+		t.Errorf("the write: status %d body %s, want 200", r.Status, r.Body)
+	}
+	m := <-merged
+	if m.err != nil || !slices.Equal(m.moved, []contracts.RepointedReferences{{Kind: "products.priceLists", Count: 1}}) {
+		t.Errorf("the merge moved %+v, %v; want the list just written", m.moved, m.err)
+	}
+	if got := customersOf(t, h, l.Id); !slices.Equal(got, []int32{customerNordlys}) {
+		t.Errorf("the list is for %v, want the survivor", got)
+	}
+}
+
 func TestCustomerPersonalData_PriceLists(t *testing.T) {
 	t.Parallel()
 	h, c := priceListHarness(t)

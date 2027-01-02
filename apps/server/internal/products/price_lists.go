@@ -179,8 +179,8 @@ func priceListResponses(ctx context.Context, q *store.Queries, lists []store.Pro
 	return out, nil
 }
 
-// priceListDetail is one list with its groups and, for a caller who may see
-// customers, its customers (price_list_audience.go).
+// priceListDetail is one list with, for a caller who may see customers, its
+// groups and customers (price_list_audience.go).
 func (s *server) priceListDetail(ctx context.Context, list store.ProductsPriceList) (gen.PriceListResponse, error) {
 	q := store.New(s.deps.Pool)
 	responses, err := priceListResponses(ctx, q, []store.ProductsPriceList{list})
@@ -200,10 +200,24 @@ func (s *server) priceListDetail(ctx context.Context, list store.ProductsPriceLi
 // writePriceList runs write in a transaction that holds the list's row, with
 // the revision the caller read checked when it gave one, and answers the list
 // as it then is.
-func (s *server) writePriceList(ctx context.Context, id int32, expectedRevision *int32, write func(txq *store.Queries, list store.ProductsPriceList, w priceListWriter) (store.ProductsPriceList, error)) (gen.PriceListResponse, *priceListRefusal, error) {
+func (s *server) writePriceList(ctx context.Context, id int32, expectedRevision *int32, write priceListWrite) (gen.PriceListResponse, *priceListRefusal, error) {
+	return s.writePriceListAfter(ctx, id, expectedRevision, nil, write)
+}
+
+// priceListWrite writes a locked list and answers it as written.
+type priceListWrite func(txq *store.Queries, list store.ProductsPriceList, w priceListWriter) (store.ProductsPriceList, error)
+
+// writePriceListAfter is writePriceList with a step of the same transaction
+// before the list is locked, when first is given.
+func (s *server) writePriceListAfter(ctx context.Context, id int32, expectedRevision *int32, first func(txq *store.Queries) error, write priceListWrite) (gen.PriceListResponse, *priceListRefusal, error) {
 	var written store.ProductsPriceList
 	err := db.WithTx(ctx, s.deps.Pool, pgx.TxOptions{}, func(tx pgx.Tx) error {
 		txq := store.New(tx)
+		if first != nil {
+			if err := first(txq); err != nil {
+				return err
+			}
+		}
 		list, err := lockPriceList(ctx, txq, id)
 		if err != nil {
 			return err

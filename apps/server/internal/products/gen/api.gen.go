@@ -318,7 +318,7 @@ type PriceCheckResponse struct {
 	Price    *PriceCheckStep `json:"price,omitempty"`
 	Quantity float64         `json:"quantity"`
 
-	// SkippedPriceLists The names of the lists left out because they include VAT and no rate is known.
+	// SkippedPriceLists The names of the lists that have a row for the variant and were left out, because they include VAT and no rate is known. price may still be the right one: a list tried earlier may have given it.
 	SkippedPriceLists []string `json:"skippedPriceLists"`
 
 	// Steps What every applicable list answers, and the list price, in the order they are tried. The first is the price that applies, and lower the lowest of a later tier when it is lower.
@@ -376,7 +376,7 @@ type PriceListCustomer struct {
 
 // PriceListCustomersRequest defines model for PriceListCustomersRequest.
 type PriceListCustomersRequest struct {
-	// CustomerIds Every customer the list is for; one left out is taken off.
+	// CustomerIds Every customer the list is for, at most 1000; one left out is taken off.
 	CustomerIds []int32 `json:"customerIds"`
 
 	// ExpectedRevision The revision that was read. One that has moved on is a 409 revision_conflict.
@@ -422,7 +422,7 @@ type PriceListResponse struct {
 	Customers  *[]PriceListCustomer `json:"customers,omitempty"`
 	GroupCount int32                `json:"groupCount"`
 
-	// Groups The groups the list is for, by name. Only on the answer of one list.
+	// Groups The groups the list is for, by name. Only on the answer of one list, and only for a caller who may see customers (customers:view); groupCount always says how many there are.
 	Groups *[]PriceListGroup `json:"groups,omitempty"`
 	Id     int32             `json:"id"`
 	Name   string            `json:"name"`

@@ -57,6 +57,8 @@ CI run again right before merging. New refusals and labels in en and nb.
   `variant-picker.tsx`, `grid-dialog.tsx`, the three editors, `i18n.ts`.
 - **Tests:** §15's Orders and neighbours; with no lists, every existing pricing test passes
   unchanged.
+- **Note from P1:** `ResolvedPrice.Skipped` does not mean the price is unreliable. It says that a
+  list including VAT was left out, also when a more specific tier had already given the price.
 - **Docs:** `reference/orders.md`; `user/orders.md` en and nb.
 - **Verify:** in the app, one quote through §4.1's rows 3 to 6, sent, the list changed, accepted
   and invoiced: the price and its origin never move, and the amounts match to the øre.
@@ -67,6 +69,10 @@ CI run again right before merging. New refusals and labels in en and nb.
   `price-lists.$priceListId.tsx`, the product page's card and *Check a price*, `i18n/`, exports;
   `host/`: the routes, `apps.ts`, the spotlight, the card on the customer page; the demo seed
   `apps/server/cmd/vantigo/seed_price_lists.go` and its test.
+- **Notes from P1:** a list's revision does not show that its rows changed; each row has its own, so
+  a page that shows rows must read them again. The customer page's card needs a filter on
+  `GET /price-lists` for the lists that apply to a customer, which the API does not have: an
+  addition to `openapi/products.yaml` and `srv/products/price_lists.go`.
 - **Docs:** `user/products.md` and `user/customers.md` en and nb; `reference/products.md`.
 - **Verify:** by keyboard, in both languages and themes, with and without each permission and
   with Customers off.

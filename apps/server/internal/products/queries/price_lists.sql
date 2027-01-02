@@ -224,6 +224,25 @@ WHERE price_list_id = ANY(@list_ids::int[])
   AND (valid_from IS NULL OR valid_from <= @day::date)
   AND (valid_to IS NULL OR valid_to >= @day::date);
 
+-- name: LockPriceListCustomersShared :exec
+-- LockPriceListCustomersShared is the lock a write adding customers to a list
+-- holds, against a merge (LockPriceListCustomersForMerge) and not against
+-- another such write.
+SELECT pg_advisory_xact_lock_shared(hashtext('products:price-list-customers'));
+
+-- name: LockPriceListCustomersForMerge :exec
+SELECT pg_advisory_xact_lock(hashtext('products:price-list-customers'));
+
+-- name: RecordMergedCustomer :exec
+INSERT INTO products.price_list_merged_customers (customer_id, merged_into)
+VALUES (@customer_id, @merged_into)
+ON CONFLICT (customer_id) DO UPDATE SET merged_into = EXCLUDED.merged_into;
+
+-- name: MergedCustomers :many
+SELECT customer_id, merged_into FROM products.price_list_merged_customers
+WHERE customer_id = ANY(@ids::int[])
+ORDER BY customer_id;
+
 -- name: LockCustomerPriceLists :many
 -- LockCustomerPriceLists locks the lists that name the customer, in id order,
 -- as every writer of a list's audience does one at a time.

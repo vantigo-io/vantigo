@@ -335,7 +335,7 @@ There can be 500 lists, archived ones included, and 20,000 rows in each.
 
 ### Whom a list is for
 
-A `selected` list is for any number of customer groups and customers; with neither, it is for
+A `selected` list is for any number of customer groups and at most 1,000 customers; with neither, it is for
 nobody. Each set is replaced whole. Products keeps the ids and no foreign key, since both are
 Customers' rows, and asks `contracts.CustomerDirectory` for the names. What is **added** must exist,
 and a customer must be neither archived nor merged into another. What the list already has may
@@ -427,7 +427,9 @@ decimal text, and the line's VAT rate, nil when unknown (`PackagingID` and `Pack
 nothing yet: no list prices a packaging). It answers one `ResolvedPrice` per line, in order: `Net` as
 exact text with two to eight decimals, nil without a price; `Per`, the quantity it is for, always
 `"1"`; `Tier`, `ListID`, `ListName`, `MinQuantity` and `Percent`; `Lower`; and `Skipped`,
-`vat_rate_unknown` when a list including VAT would have priced the line but was left out.
+`vat_rate_unknown` when a list including VAT has a row for the line but was left out. `Skipped`
+does not say that `Net` is wrong: it is set too when a more specific tier has already given the
+price, which the skipped list would not have changed.
 
 It runs on the pool, before the caller opens a transaction, in a fixed number of queries whatever
 the number of lines. An unknown variant is a line without a price; a quantity or a rate that is not a
@@ -441,7 +443,8 @@ one variant: `price`, `lower`, and `steps`, what every applicable list and the l
 the order they are tried. `quantity` is 1 when left out. `day` is a business calendar day: left out
 or today it is judged now, any other day with the list price at noon. The VAT rate is Invoices' for
 the product's tax category (`contracts.SalesTax`); with Invoices off, or the category mapped to no
-code, lists including VAT are named in `skippedPriceLists`.
+code, lists including VAT that have a row for the variant are named in `skippedPriceLists`, whether
+or not one of them would have given the price.
 
 ### Who may read and write price lists
 
@@ -452,9 +455,10 @@ code, lists including VAT are named in `skippedPriceLists`.
 | Every write | `price-lists-manage` + `price-lists-view` |
 
 An agreed price is more private than a list price, so `pricing-view` alone opens none of it.
-**Which customers** a list is for is customer data and takes `customers:view` too: without it a
-list answers `customerCount` and no `customers`, and replacing the customers, or checking the price
-of a named customer, is 403. That key is checked by the handler, since it is not in the catalog while
+**Which customers and customer groups** a list is for is customer data and takes `customers:view`
+too, as Customers' own list of groups does: without it a list answers `customerCount` and
+`groupCount` but neither `customers` nor `groups`, and replacing either, or checking the price of a
+named customer, is 403. That key is checked by the handler, since it is not in the catalog while
 Customers is off. A variant row carries `listPrice`, the list price now, for a caller with
 `pricing-view`.
 
@@ -464,7 +468,7 @@ Field errors are a 400 keyed by field. The others carry a `code`:
 
 | Status | Code | When |
 | --- | --- | --- |
-| 409 | `revision_conflict` | The `expectedRevision` sent has moved on. A list's revision advances with the list and its audience; a row has its own, so two people can edit two rows. |
+| 409 | `revision_conflict` | The `expectedRevision` sent has moved on. A list's revision advances with the list and its audience; a row has its own, so two people can edit two rows, and a list's revision does not say that its rows have changed. A delete takes no revision, as no delete in Products does. |
 | 409 | `price_list_name_taken` | Another list not archived has the name, on a create, a rename or a restore. |
 | 409 | `price_list_has_rows` | The currency or VAT mode of a list with rows, or its delete. |
 | 409 | `price_list_for_everyone` | Groups or customers for a list whose audience is `everyone`. |
@@ -482,9 +486,14 @@ writers cannot both find a step free. The directory is read before the transacti
 
 When two customers are **merged**, the survivor is put on every list the other was on, once on a
 list both were on, and the lists' revisions advance (`products.priceLists`). It then has both
-agreements, and the lowest price applies. A customer put on a list while it is being merged away can
-stay there under its old id, as [any reference written during a merge](/en/reference/customers/#one-transaction-every-module)
-can; the list shows it as archived.
+agreements, and the lowest price applies.
+
+A customer put on a list **while it is being merged away** is not lost. Replacing a list's customers
+and a merge exclude each other on a transaction advisory lock, which each takes before any price
+list's row. If the write comes first, the merge moves the customer it added. If the merge does, the
+write reads `products.price_list_merged_customers`, where the merge recorded the customer in its own
+transaction, and refuses it with the 400 any merged-away customer gets. Both are settled when the
+transaction commits; nothing is left to do afterwards.
 
 A private person's **export** names the lists that name them, and an **anonymisation** takes the
 person off them. The lists and their names stay, so do not name a list after a private person.

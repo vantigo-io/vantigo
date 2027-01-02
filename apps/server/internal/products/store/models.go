@@ -35,6 +35,11 @@ type ProductsPriceListGroup struct {
 	GroupID     uuid.UUID
 }
 
+type ProductsPriceListMergedCustomer struct {
+	CustomerID int32
+	MergedInto int32
+}
+
 type ProductsPriceListRow struct {
 	ID          int32
 	PriceListID int32

@@ -152,7 +152,8 @@ const (
 )
 
 // PriceSkippedVATRateUnknown is ResolvedPrice.Skipped when a list including
-// VAT would have priced the line but the line's rate is unknown.
+// VAT has a row for the line but was left out, the line's rate being unknown. It
+// does not say that Net is wrong: a more specific tier may have given it.
 const PriceSkippedVATRateUnknown = "vat_rate_unknown"
 
 // ResolvedPrice is one line's price and where it came from. Every amount is

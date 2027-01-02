@@ -669,6 +669,53 @@ func (q *Queries) LockPriceListCreation(ctx context.Context) error {
 	return err
 }
 
+const lockPriceListCustomersForMerge = `-- name: LockPriceListCustomersForMerge :exec
+SELECT pg_advisory_xact_lock(hashtext('products:price-list-customers'))
+`
+
+func (q *Queries) LockPriceListCustomersForMerge(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockPriceListCustomersForMerge)
+	return err
+}
+
+const lockPriceListCustomersShared = `-- name: LockPriceListCustomersShared :exec
+SELECT pg_advisory_xact_lock_shared(hashtext('products:price-list-customers'))
+`
+
+// LockPriceListCustomersShared is the lock a write adding customers to a list
+// holds, against a merge (LockPriceListCustomersForMerge) and not against
+// another such write.
+func (q *Queries) LockPriceListCustomersShared(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockPriceListCustomersShared)
+	return err
+}
+
+const mergedCustomers = `-- name: MergedCustomers :many
+SELECT customer_id, merged_into FROM products.price_list_merged_customers
+WHERE customer_id = ANY($1::int[])
+ORDER BY customer_id
+`
+
+func (q *Queries) MergedCustomers(ctx context.Context, ids []int32) ([]ProductsPriceListMergedCustomer, error) {
+	rows, err := q.db.Query(ctx, mergedCustomers, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ProductsPriceListMergedCustomer
+	for rows.Next() {
+		var i ProductsPriceListMergedCustomer
+		if err := rows.Scan(&i.CustomerID, &i.MergedInto); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const priceListCounts = `-- name: PriceListCounts :many
 SELECT l.id,
        (SELECT count(*) FROM products.price_list_rows r WHERE r.price_list_id = l.id) AS row_count,
@@ -805,6 +852,22 @@ func (q *Queries) PriceListRowOverlaps(ctx context.Context, arg PriceListRowOver
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const recordMergedCustomer = `-- name: RecordMergedCustomer :exec
+INSERT INTO products.price_list_merged_customers (customer_id, merged_into)
+VALUES ($1, $2)
+ON CONFLICT (customer_id) DO UPDATE SET merged_into = EXCLUDED.merged_into
+`
+
+type RecordMergedCustomerParams struct {
+	CustomerID int32
+	MergedInto int32
+}
+
+func (q *Queries) RecordMergedCustomer(ctx context.Context, arg RecordMergedCustomerParams) error {
+	_, err := q.db.Exec(ctx, recordMergedCustomer, arg.CustomerID, arg.MergedInto)
+	return err
 }
 
 const removeCustomerFromPriceLists = `-- name: RemoveCustomerFromPriceLists :execrows

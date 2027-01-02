@@ -43,6 +43,16 @@ CREATE TABLE products.price_list_customers (
 );
 CREATE INDEX ix_price_list_customers_customer ON products.price_list_customers (customer_id);
 
+-- The customers merged away since this table came, each with the one it was
+-- merged into. A merge writes its row here in its own transaction, and a write
+-- that adds customers to a list reads it in its own: the customer directory is
+-- asked before that transaction opens, so it cannot tell of a merge that
+-- commits in between.
+CREATE TABLE products.price_list_merged_customers (
+    customer_id integer PRIMARY KEY,
+    merged_into integer NOT NULL
+);
+
 -- One price or percentage. valid_from and valid_to are business calendar days,
 -- both inclusive (PU6). A list is deleted only when it is empty, so the key to
 -- it refuses. packaging_id is always NULL until a price per packaging exists,
@@ -77,10 +87,14 @@ CREATE TABLE products.price_list_rows (
 CREATE INDEX ix_price_list_rows_list ON products.price_list_rows (price_list_id, id);
 CREATE INDEX ix_price_list_rows_variant ON products.price_list_rows (variant_id, price_list_id);
 CREATE INDEX ix_price_list_rows_category ON products.price_list_rows (category_id, price_list_id);
+-- The rows of the whole catalog, which every price looks for in every list that
+-- applies: without it the resolver would read those lists whole.
+CREATE INDEX ix_price_list_rows_all ON products.price_list_rows (price_list_id) WHERE target = 'all';
 CREATE INDEX ix_price_list_rows_packaging ON products.price_list_rows (packaging_id) WHERE packaging_id IS NOT NULL;
 
 -- +goose Down
 DROP TABLE products.price_list_rows;
+DROP TABLE products.price_list_merged_customers;
 DROP TABLE products.price_list_customers;
 DROP TABLE products.price_list_groups;
 DROP TABLE products.price_lists;

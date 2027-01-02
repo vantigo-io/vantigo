@@ -388,6 +388,20 @@ func TestPriceLists_Audience(t *testing.T) {
 	refuseField(t, c, http.MethodPut, listPath(l.Id, "customers"), map[string]any{"expectedRevision": 3}, "customerIds")
 	refuseField(t, c, http.MethodPut, listPath(l.Id, "groups"), map[string]any{"expectedRevision": 3}, "groupIds")
 
+	// A list names at most 1,000 customers, a repeated one counted once.
+	many := make([]int32, 1001)
+	for i := range many {
+		many[i] = int32(i + 1)
+	}
+	refuseField(t, c, http.MethodPut, listPath(l.Id, "customers"), map[string]any{"customerIds": many, "expectedRevision": 3}, "customerIds")
+	h.Exec(t, `INSERT INTO products.price_list_customers (price_list_id, customer_id) SELECT $1, n FROM generate_series(1, 999) n`, l.Id)
+	full := append(slices.Clone(many[:999]), customerNordlys)
+	l = setCustomers(t, c, l, full...)
+	if l.CustomerCount != 1000 {
+		t.Errorf("%d customers, want 1000 accepted", l.CustomerCount)
+	}
+	l = setCustomers(t, c, l, customerNordlys)
+
 	// What the list already has may stay though it was archived or deleted since
 	// (PU35), and can be taken off.
 	gone := uuid.New()
@@ -420,7 +434,7 @@ func TestPriceLists_Permissions(t *testing.T) {
 	t.Parallel()
 	h, c := priceListHarness(t)
 	v := insertVariant(t, h, "Kaffe", nil, map[string]string{"NOK": "100"})
-	l := setCustomers(t, c, createList(t, c, "Avtale", "NOK", "selected", false), customerNordlys)
+	l := setGroups(t, c, setCustomers(t, c, createList(t, c, "Avtale", "NOK", "selected", false), customerNordlys), resellers)
 	row := addRow(t, c, l.Id, map[string]any{"target": "variant", "variantId": v.variantID, "amount": 88})
 
 	check := fmt.Sprintf("/api/v1/products/price-check?variantId=%d&currency=NOK", v.variantID)
@@ -480,6 +494,9 @@ func TestPriceLists_Permissions(t *testing.T) {
 	r := call(t, blind, http.MethodGet, listPath(l.Id), nil, http.StatusOK, nil)
 	var seen priceListJSON
 	r.JSON(&seen)
+	if seen.Groups != nil || seen.GroupCount != 1 || strings.Contains(string(r.Body), resellers.String()) || strings.Contains(string(r.Body), "Resellers") {
+		t.Errorf("without customers:view the list answers its groups: %s", r.Body)
+	}
 	if seen.Customers != nil || seen.CustomerCount != 1 || strings.Contains(string(r.Body), "Nordlys") || strings.Contains(string(r.Body), fmt.Sprint(customerNordlys)) {
 		t.Errorf("without customers:view the list answers %s", r.Body)
 	}
@@ -489,11 +506,14 @@ func TestPriceLists_Permissions(t *testing.T) {
 	if n := h.Count(t, `SELECT count(*) FROM products.price_list_customers WHERE price_list_id = $1`, l.Id); n != 1 {
 		t.Errorf("%d customers on the list after the refusals, want 1", n)
 	}
-	// And the groups, which are no customer's data, can still be changed
-	// without touching the customers.
-	l = setGroups(t, blind, l, resellers)
-	if l.CustomerCount != 1 || l.Customers != nil {
-		t.Errorf("after the groups were replaced: %+v, want the customer kept and unnamed", l)
+	refuse(t, blind, http.MethodPut, listPath(l.Id, "groups"), map[string]any{"groupIds": []uuid.UUID{}, "expectedRevision": l.Revision}, http.StatusForbidden, "forbidden")
+	if n := h.Count(t, `SELECT count(*) FROM products.price_list_groups WHERE price_list_id = $1`, l.Id); n != 1 {
+		t.Errorf("%d groups on the list after the refusal, want 1", n)
+	}
+	// Every other write answers the list under the same rule.
+	call(t, blind, http.MethodPut, listPath(l.Id), map[string]any{"name": "Ny", "currency": "NOK", "pricesIncludeVat": false, "expectedRevision": l.Revision}, http.StatusOK, &seen)
+	if seen.Groups != nil || seen.Customers != nil {
+		t.Errorf("an update answers %+v, want neither groups nor customers", seen)
 	}
 }
 
@@ -746,6 +766,9 @@ func TestPriceListRows_WhatTheyPriceIsDeleted(t *testing.T) {
 	r := admin.Do(http.MethodDelete, fmt.Sprintf("/api/v1/products/categories/%d", category), nil)
 	if r.Status != http.StatusConflict || !strings.Contains(string(r.Body), "Category has price list rows") {
 		t.Errorf("status %d body %s, want 409 Category has price list rows", r.Status, r.Body)
+	}
+	if !strings.Contains(string(r.Body), "archived") {
+		t.Errorf("the refusal %s does not say the list may be archived", r.Body)
 	}
 	call(t, admin, http.MethodDelete, fmt.Sprintf("/api/v1/products/%d/variants/%d", v.productID, v.variantID), nil, http.StatusNoContent, nil)
 	if n := h.Count(t, `SELECT count(*) FROM products.price_list_rows WHERE target = 'variant'`); n != 0 {

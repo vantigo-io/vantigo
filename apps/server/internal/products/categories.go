@@ -303,7 +303,7 @@ func (s *server) DeleteProductsCategoriesById(ctx context.Context, req gen.Delet
 		}
 		if hasRows {
 			return gen.DeleteProductsCategoriesById409ApplicationProblemPlusJSONResponse(apicommon.ProblemStatus(
-				"Category has price list rows", "Remove the category from the price lists before deleting it.",
+				"Category has price list rows", "Remove the category from the price lists before deleting it. The list may be an archived one.",
 				http.StatusConflict)), nil
 		}
 		// Lost an actual race: whatever blocked the delete a moment ago is

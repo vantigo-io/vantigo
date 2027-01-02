@@ -408,7 +408,7 @@ export interface paths {
         get?: never;
         /**
          * Replace the customer groups a price list is for
-         * @description A group added must exist; a deleted one the list already has may stay.
+         * @description Needs customers:view too. A group added must exist; a deleted one the list already has may stay.
          */
         put: operations["putProductsPriceListsByIdGroups"];
         post?: never;
@@ -587,7 +587,7 @@ export interface components {
             price?: components["schemas"]["PriceCheckStep"];
             /** Format: double */
             quantity: number;
-            /** @description The names of the lists left out because they include VAT and no rate is known. */
+            /** @description The names of the lists that have a row for the variant and were left out, because they include VAT and no rate is known. price may still be the right one: a list tried earlier may have given it. */
             skippedPriceLists: string[];
             /** @description What every applicable list answers, and the list price, in the order they are tried. The first is the price that applies, and lower the lowest of a later tier when it is lower. */
             steps: components["schemas"]["PriceCheckStep"][];
@@ -644,7 +644,7 @@ export interface components {
             name?: string | null;
         };
         PriceListCustomersRequest: {
-            /** @description Every customer the list is for; one left out is taken off. */
+            /** @description Every customer the list is for, at most 1000; one left out is taken off. */
             customerIds: number[];
             /**
              * Format: int32
@@ -692,7 +692,7 @@ export interface components {
             customers?: components["schemas"]["PriceListCustomer"][];
             /** Format: int32 */
             groupCount: number;
-            /** @description The groups the list is for, by name. Only on the answer of one list. */
+            /** @description The groups the list is for, by name. Only on the answer of one list, and only for a caller who may see customers (customers:view); groupCount always says how many there are. */
             groups?: components["schemas"]["PriceListGroup"][];
             /** Format: int32 */
             id: number;
